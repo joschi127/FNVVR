@@ -369,7 +369,7 @@ namespace dxvk {
       renderer->m_worldTiles->setSubmitter(&renderer->m_submitter);
 
       if (renderer->m_worldTiles->initialize())
-        renderer->m_worldTiles->setConfig(panel.worldTiles, panel.hudHeadTiles);
+        renderer->m_worldTiles->setConfig(panel.worldTiles, panel.hudHeadTiles, panel.hudStandTiles, panel.hudStand);
       else
         renderer->m_worldTiles = nullptr;
     }

@@ -52,3 +52,20 @@ head and off the hand panels with `d3d9.vrHudHeadTiles` (a list of name prefixes
 - [FNVVR-Coop-Compat](https://github.com/joschi127/FNVVR-Coop-Compat) sets the traits on New Vegas True
   Co-op's name plates (`NVCoopMark0..3`, marked as a person's) and chat above heads (`NVCoopAbove0..4`), see its
   [behaviour.md](https://github.com/joschi127/FNVVR-Coop-Compat/blob/vr-compat/docs/behaviour.md).
+
+## Screen-fixed lines standing in the room
+
+Some mods put lines of text in a corner of the HUD, such as New Vegas True Co-op's lines of what other players say
+in conversations (`NVCoopTalk0..3`) and its chat (`NVCoopChat`). On the HUD panel in front of the head they are small
+and follow the head. With `d3d9.vrHudStandTiles = NVCoopTalk,NVCoopChat` FNVVR hides them from the flat HUD and draws
+their lines larger on a panel of their own, in the tiles' colour, on a dark area (`d3d9.vrHudStandOpacity`):
+
+- A tile named like an entry, or an entry and a number, is a line; its text, or the text of its first child that has
+  one (a rect holding a text), is shown while it is visible and not transparent. Other tiles whose names start with an
+  entry (`NVCoopTalkEdge0x1`, `NVCoopTalkBar0`) are the lines' decoration and only hidden.
+- The lines are in the order of the list, then from the top of the screen down; long lines wrap, the newest eight are kept.
+- The panel appears in the middle of the view, `d3d9.vrHudStandBelow` degrees below it and `d3d9.vrHudStandDistance`
+  metres away, when the first line appears, and then stands still in the room so that the head can turn to read it. It
+  comes back to the middle of the view once all lines were gone, or when a line changes while the head turned farther
+  away than `d3d9.vrHudStandTurnAgain` degrees.
+- Nothing changes for the other mod: it keeps drawing its tiles as on the flat screen.

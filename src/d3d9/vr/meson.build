@@ -226,6 +226,7 @@ if add_languages('cpp', native: true, required: false)
     'tests/test_vr_texts.cpp',
     'tests/test_vr_action_filter.cpp',
     'tests/test_vr_voice_gesture.cpp',
+    'tests/test_vr_stand_tiles.cpp',
     'tests/test_vr_menu_pointer.cpp',
     'tests/test_vr_minigame_space.cpp',
     'tests/test_vr_caravan_pick.cpp',

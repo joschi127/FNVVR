@@ -63,6 +63,110 @@ namespace dxvk {
   }
 
 
+  VrPose vrStandTilePose(const VrStandTileConfig& config, const VrPose& head) {
+    VrVector3 forward = vrRotate(head.orientation, { 0.0f, 0.0f, -1.0f });
+    float level = std::sqrt(forward.x * forward.x + forward.z * forward.z);
+    float pitch = std::atan2(forward.y, level);
+    float below = std::clamp(config.below, -60.0f, 60.0f) * 3.14159265f / 180.0f;
+    float slope = std::clamp(pitch - below, -1.2f, 1.2f);
+
+    // Straight up or down: the heading of the head's up axis instead
+    VrVector3 flat = level > 1.0e-4f
+      ? VrVector3 { forward.x / level, 0.0f, forward.z / level }
+      : vrRotate(vrHeading(head.orientation), { 0.0f, 0.0f, -1.0f });
+
+    VrVector3 dir = { flat.x * std::cos(slope), std::sin(slope), flat.z * std::cos(slope) };
+    float distance = std::clamp(config.distance, 0.3f, 10.0f);
+    return vrComputePanelPoseTowards(head, head.position + dir, distance, 1.25f);
+  }
+
+
+  float vrAngleFromView(const VrPose& head, const VrVector3& point) {
+    VrVector3 forward = vrRotate(head.orientation, { 0.0f, 0.0f, -1.0f });
+    VrVector3 to = point - head.position;
+    float length = vrLength(to);
+
+    if (length < 1.0e-5f)
+      return 0.0f;
+
+    return std::acos(std::clamp(vrDot(forward, to) / length, -1.0f, 1.0f));
+  }
+
+
+  bool VrStandTilePlacer::update(const VrStandTileConfig& config, bool shown, bool changed, const VrPose& head) {
+    if (!shown) {
+      m_shown = false;
+      return false;
+    }
+
+    float again = std::clamp(config.turnAgain, 5.0f, 180.0f) * 3.14159265f / 180.0f;
+
+    if (!m_shown || (changed && vrAngleFromView(head, m_pose.position) > again)) {
+      m_pose  = vrStandTilePose(config, head);
+      m_shown = true;
+      return true;
+    }
+
+    return false;
+  }
+
+
+  bool vrTileIsNumberedLine(const char* name, const std::vector<std::string>& entries) {
+    if (!name)
+      return false;
+
+    for (const std::string& entry : entries) {
+      if (entry.empty() || std::strncmp(name, entry.c_str(), entry.size()) != 0)
+        continue;
+
+      const char* rest = name + entry.size();
+
+      while (*rest >= '0' && *rest <= '9')
+        rest++;
+
+      if (!*rest)
+        return true;
+    }
+
+    return false;
+  }
+
+
+  std::vector<std::string> vrWrapText(const std::string& text, float width,
+      const std::function<float (const std::string&)>& measure) {
+    std::vector<std::string> out;
+
+    for (const std::string& paragraph : vrTileTextLines(text)) {
+      std::string line;
+      size_t at = 0;
+
+      while (at < paragraph.size()) {
+        size_t space = paragraph.find(' ', at);
+        size_t end = space == std::string::npos ? paragraph.size() : space;
+        std::string word = paragraph.substr(at, end - at);
+        at = end + 1;
+
+        if (word.empty())
+          continue;
+
+        std::string tried = line.empty() ? word : line + " " + word;
+
+        if (line.empty() || measure(tried) <= width) {
+          line = tried;
+        } else {
+          out.push_back(line);
+          line = word;
+        }
+      }
+
+      if (!line.empty())
+        out.push_back(line);
+    }
+
+    return out;
+  }
+
+
   bool vrTileNameMatches(const char* name, const std::vector<std::string>& prefixes) {
     if (!name)
       return false;

@@ -92,6 +92,7 @@ namespace dxvk {
         case VrPanelId::Terminal:      return "terminal";
         case VrPanelId::CaravanValues: return "Caravan values";
         case VrPanelId::Compass:       return "compass";
+        case VrPanelId::HudStand:      return "conversation and chat";
         case VrPanelId::PipBoyHint:    return "Pip-Boy hint";
         case VrPanelId::PipBoyLampBar: return "Pip-Boy lamp bar";
         default:

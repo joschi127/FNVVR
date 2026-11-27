@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -89,5 +90,96 @@ namespace dxvk {
    * \brief A colour 0xRRGGBB, opaque
    */
   VrColour vrColourFromRgb(uint32_t rgb);
+
+  /**
+   * \brief How screen-fixed HUD tiles of other mods are shown standing in
+   *    the room, see VrWorldTiles (d3d9.vrHudStandTiles)
+   *
+   * Such as a co-op mod's lines of what other players said in conversations
+   * and its chat: small in a corner of the flat screen and fixed to the
+   * head in VR, they are hard to read. FNVVR draws their lines on a panel
+   * that appears in the middle of the view, a little below it, when the
+   * first line appears, and then stands still in the room: the head can
+   * turn to read it. It appears in the middle of the view again once all
+   * lines were gone, or when a line changes while the head turned far away.
+   */
+  struct VrStandTileConfig {
+    /// Distance from the head, in metres
+    float distance  = 1.5f;
+    /// How far below the middle of the view, in degrees
+    float below     = 10.0f;
+    /// Width of the panel's image in the world, in metres
+    float width     = 1.2f;
+    /// Opacity of the dark area behind the lines, 0 to 1
+    float opacity   = 0.55f;
+    /// A line that changes while the head turned farther from the panel than
+    /// this brings it back to the middle of the view, in degrees
+    float turnAgain = 60.0f;
+  };
+
+  /**
+   * \brief Where a standing panel appears: in the middle of the view, a
+   *    little below it, facing the head and level
+   */
+  VrPose vrStandTilePose(const VrStandTileConfig& config, const VrPose& head);
+
+  /**
+   * \brief Angle between the head's forward axis and the way to a point,
+   *    in radians
+   */
+  float vrAngleFromView(const VrPose& head, const VrVector3& point);
+
+  /**
+   * \brief Keeps a standing panel where it appeared, see VrStandTileConfig
+   */
+  class VrStandTilePlacer {
+
+  public:
+
+    /**
+     * \brief Updates the panel's place for a frame
+     *
+     * \param [in] shown Whether there are lines to show
+     * \param [in] changed Whether the lines changed this frame
+     * \param [in] head Head pose in tracking space
+     * \returns Whether the panel was placed anew
+     */
+    bool update(const VrStandTileConfig& config, bool shown, bool changed, const VrPose& head);
+
+    const VrPose& pose() const {
+      return m_pose;
+    }
+
+    bool shown() const {
+      return m_shown;
+    }
+
+  private:
+
+    bool   m_shown = false;
+    VrPose m_pose  = { };
+
+  };
+
+  /**
+   * \brief Checks whether a HUD tile is one of the line tiles in a list
+   *
+   * A tile is when its name is a list entry, or an entry followed by a
+   * number ("NVCoopTalk2" for "NVCoopTalk"). Other tiles whose names only
+   * start with an entry ("NVCoopTalkEdge2x1") are decoration of the lines:
+   * hidden as well, but their text is not shown.
+   */
+  bool vrTileIsNumberedLine(const char* name, const std::vector<std::string>& entries);
+
+  /**
+   * \brief Breaks a text into lines no wider than a width, at spaces
+   *
+   * The game's own line breaks are kept. A word wider than the width stands
+   * on a line of its own.
+   *
+   * \param [in] measure Width of a piece of text
+   */
+  std::vector<std::string> vrWrapText(const std::string& text, float width,
+    const std::function<float (const std::string&)>& measure);
 
 }

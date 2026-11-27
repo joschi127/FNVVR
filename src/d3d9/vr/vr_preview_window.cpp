@@ -146,7 +146,7 @@ namespace dxvk {
     static const VrPanelId Order[] = {
       VrPanelId::Menu, VrPanelId::WorldTile0, VrPanelId::WorldTile1, VrPanelId::WorldTile2, VrPanelId::WorldTile3,
       VrPanelId::WorldTile4, VrPanelId::WorldTile5, VrPanelId::WorldTile6, VrPanelId::WorldTile7,
-      VrPanelId::WorldTile8, VrPanelId::Compass, VrPanelId::Terminal, VrPanelId::CaravanValues, VrPanelId::PipBoyLampBar,
+      VrPanelId::WorldTile8, VrPanelId::Compass, VrPanelId::HudStand, VrPanelId::Terminal, VrPanelId::CaravanValues, VrPanelId::PipBoyLampBar,
       VrPanelId::PipBoyHint, VrPanelId::HudHead, VrPanelId::HudWrist, VrPanelId::HudPrompt,
       VrPanelId::HudCharge, VrPanelId::HudAmmo, VrPanelId::QuickWheel,
     };

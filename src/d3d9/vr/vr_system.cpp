@@ -188,6 +188,15 @@ namespace dxvk {
     worldTiles.maxDistance  = std::max(config.getOption<float>("d3d9.vrWorldTileMaxDistance", worldTiles.hideDistance), 1.0f);
     panel.hudHeadTiles = vrSplitNameList(config.getOption<std::string>("d3d9.vrHudHeadTiles", ""));
 
+    // Screen-fixed lines of other mods (conversation, chat) on a panel standing in the room
+    panel.hudStandTiles = vrSplitNameList(config.getOption<std::string>("d3d9.vrHudStandTiles", ""));
+    VrStandTileConfig& stand = panel.hudStand;
+    stand.distance  = std::clamp(config.getOption<float>("d3d9.vrHudStandDistance", stand.distance), 0.3f, 10.0f);
+    stand.below     = std::clamp(config.getOption<float>("d3d9.vrHudStandBelow", stand.below), -60.0f, 60.0f);
+    stand.width     = std::clamp(config.getOption<float>("d3d9.vrHudStandWidth", stand.width), 0.2f, 5.0f);
+    stand.opacity   = std::clamp(config.getOption<float>("d3d9.vrHudStandOpacity", stand.opacity), 0.0f, 1.0f);
+    stand.turnAgain = std::clamp(config.getOption<float>("d3d9.vrHudStandTurnAgain", stand.turnAgain), 5.0f, 180.0f);
+
     // Talking switched by a gesture, for a mod with voice chat (off, toggle, hold)
     std::string voiceGesture = config.getOption<std::string>("d3d9.vrVoiceGesture", "off");
     if (!voiceGesture.empty() && !vrParseVoiceGestureMode(voiceGesture.c_str(), panel.voiceGesture))

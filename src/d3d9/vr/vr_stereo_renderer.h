@@ -119,6 +119,9 @@ namespace dxvk {
     VrWorldTileConfig        worldTiles;
     /// Names (prefixes) of HUD tiles shown on the head's panel only
     std::vector<std::string> hudHeadTiles;
+    /// Names of HUD tiles whose lines stand in the room, see VrStandTileConfig
+    std::vector<std::string> hudStandTiles;
+    VrStandTileConfig        hudStand;
     /// The compass along the top of the view, see VrCompass
     VrCompassConfig          compass;
     /// Talking switched by the right hand at the Pip-Boy and A, see VrVoiceGesture

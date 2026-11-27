@@ -44,6 +44,19 @@ namespace dxvk {
     // Bounds of the walk through the HUD's top-level tiles, far above what it holds
     constexpr uint32_t MaxHudChildren = 1024;
 
+    // The standing panel of other mods' lines (conversation, chat): its
+    // image, the capitals' height and the room around the text, in pixels
+    constexpr uint32_t StandWidth    = 1024;
+    constexpr uint32_t StandHeight   = 448;
+    constexpr float    StandCapitals = 30.0f;
+    constexpr float    StandPad      = 22.0f;
+    // At most this many lines, the newest kept
+    constexpr size_t   StandMaxLines = 8;
+    // A line tile below this alpha (of 255) counts as hidden
+    constexpr float    StandMinAlpha = 12.0f;
+    // A line tile's own children searched for its text (a rect holding a text)
+    constexpr uint32_t MaxLineChildren = 8;
+
     template<typename T>
     T readField(uintptr_t base, uintptr_t offset) {
       return *reinterpret_cast<const T*>(base + offset);
@@ -72,7 +85,8 @@ namespace dxvk {
 
 
   VrWorldTiles::VrWorldTiles(VrPainter& painter, IVRBackend& backend, VrGameImages& images)
-  : m_painter(painter), m_backend(backend), m_images(images), m_list(ImageWidth, ImageHeight) { }
+  : m_painter(painter), m_backend(backend), m_images(images), m_list(ImageWidth, ImageHeight),
+    m_standList(StandWidth, StandHeight) { }
 
 
   VrWorldTiles::~VrWorldTiles() {
@@ -123,9 +137,23 @@ namespace dxvk {
   }
 
 
-  void VrWorldTiles::setConfig(const VrWorldTileConfig& config, const std::vector<std::string>& headOnlyTiles) {
+  void VrWorldTiles::setConfig(const VrWorldTileConfig& config, const std::vector<std::string>& headOnlyTiles,
+      const std::vector<std::string>& standTiles, const VrStandTileConfig& standConfig) {
     m_config = config;
     m_headOnlyNames = headOnlyTiles;
+    m_standNames = standTiles;
+    m_standConfig = standConfig;
+  }
+
+
+  VrColour VrWorldTiles::tileColour(uintptr_t tile) const {
+    if (number(tile, m_traitSystemColour, 1.0f) != 0.0f)
+      return VrGameImages::hudColour();
+
+    return {
+      std::clamp(number(tile, m_traitRed, 255.0f) / 255.0f, 0.0f, 1.0f),
+      std::clamp(number(tile, m_traitGreen, 255.0f) / 255.0f, 0.0f, 1.0f),
+      std::clamp(number(tile, m_traitBlue, 255.0f) / 255.0f, 0.0f, 1.0f), 1.0f };
   }
 
 
@@ -134,6 +162,8 @@ namespace dxvk {
 
     std::vector<uintptr_t> world;
     std::vector<uintptr_t> headOnly;
+    std::vector<uintptr_t> stand;
+    m_standLines.clear();
 
     uintptr_t hud = m_available ? hudTile() : 0;
 
@@ -157,8 +187,53 @@ namespace dxvk {
         if (!tile)
           continue;
 
-        if (!m_headOnlyNames.empty()
-         && vrTileNameMatches(readField<const char*>(tile, VrGame::TileName), m_headOnlyNames))
+        const char* name = readField<const char*>(tile, VrGame::TileName);
+
+        // Lines shown standing in the room: hidden flat with their decoration
+        // (only with the game's font, else they stay flat)
+        if (font && !m_standNames.empty() && vrTileNameMatches(name, m_standNames)) {
+          stand.push_back(tile);
+
+          if (vrTileIsNumberedLine(name, m_standNames)
+           && number(tile, VrGame::TileTraitVisible, 1.0f) != 0.0f
+           && number(tile, VrGame::TileTraitAlpha, 255.0f) >= StandMinAlpha) {
+            // The text is the tile's, or that of a child (a rect holding a text)
+            const char* chars = nullptr;
+            uintptr_t   from  = tile;
+            uintptr_t   text  = value(tile, VrGame::TileTraitString);
+            chars = text ? readField<const char*>(text, 0x0C) : nullptr;
+
+            uint32_t children = 0;
+
+            for (uintptr_t child = readField<uintptr_t>(tile, VrGame::TileChildren);
+                 (!chars || !*chars) && child && ++children <= MaxLineChildren; child = readField<uintptr_t>(child, 0)) {
+              uintptr_t childTile = readField<uintptr_t>(child, 8);
+              uintptr_t childText = childTile ? value(childTile, VrGame::TileTraitString) : 0;
+              chars = childText ? readField<const char*>(childText, 0x0C) : nullptr;
+              from  = childTile;
+            }
+
+            if (chars && *chars && !vrTileTextLines(chars).empty()) {
+              StandLine line;
+              line.text   = chars;
+              line.colour = tileColour(from);
+              line.y      = number(tile, VrGame::TileTraitY, 0.0f);
+
+              for (uint32_t e = 0; e < m_standNames.size(); e++) {
+                if (vrTileIsNumberedLine(name, { m_standNames[e] })) {
+                  line.entry = e;
+                  break;
+                }
+              }
+
+              m_standLines.push_back(std::move(line));
+            }
+          }
+
+          continue;
+        }
+
+        if (!m_headOnlyNames.empty() && vrTileNameMatches(name, m_headOnlyNames))
           headOnly.push_back(tile);
 
         if (!m_config.enabled || number(tile, m_traitFlag, 0.0f) == 0.0f)
@@ -218,15 +293,27 @@ namespace dxvk {
       m_loggedFound = true;
     }
 
+    // In the order of the list, then from the top of the screen down
+    std::stable_sort(m_standLines.begin(), m_standLines.end(), [] (const StandLine& a, const StandLine& b) {
+      return a.entry != b.entry ? a.entry < b.entry : a.y < b.y;
+    });
+
+    if (!m_loggedStand && !m_standLines.empty()) {
+      Logger::info(str::format("VR: HUD lines of another mod shown standing in the room (", m_standLines.size(), " now)"));
+      m_loggedStand = true;
+    }
+
     std::lock_guard<std::mutex> guard(m_cullMutex);
     m_cullWorld    = std::move(world);
     m_cullHeadOnly = std::move(headOnly);
+    m_cullStand    = std::move(stand);
   }
 
 
   void VrWorldTiles::tilesToCull(bool headPass, std::vector<uintptr_t>& tiles) const {
     std::lock_guard<std::mutex> guard(m_cullMutex);
     tiles.insert(tiles.end(), m_cullWorld.begin(), m_cullWorld.end());
+    tiles.insert(tiles.end(), m_cullStand.begin(), m_cullStand.end());
 
     if (!headPass)
       tiles.insert(tiles.end(), m_cullHeadOnly.begin(), m_cullHeadOnly.end());
@@ -312,8 +399,15 @@ namespace dxvk {
 
 
   void VrWorldTiles::show(bool shown, const VrPose& reference, const VrGameCameraPose& camera, const VrPose& head) {
+    showStand(shown, head);
+
     if (!shown || !m_config.enabled) {
-      hide();
+      for (Slot& slot : m_slots) {
+        if (slot.panel)
+          slot.panel->hide();
+        slot.placed = false;
+      }
+
       return;
     }
 
@@ -400,6 +494,9 @@ namespace dxvk {
       if (slot.panel)
         slot.panel->setSubmitter(submitter);
     }
+
+    if (m_standPanel)
+      m_standPanel->setSubmitter(submitter);
   }
 
 
@@ -408,6 +505,138 @@ namespace dxvk {
       if (slot.panel)
         slot.panel->hide();
       slot.placed = false;
+    }
+
+    if (m_standPanel)
+      m_standPanel->hide();
+    m_standPlaced = false;
+    m_standPlacer.update(m_standConfig, false, false, VrPose());
+  }
+
+
+  bool VrWorldTiles::paintStand() {
+    const VrPaintFont* font = m_images.font();
+
+    if (!font)
+      return false;
+
+    if (!m_standPanel) {
+      m_standPanel = std::make_unique<VrPaintPanel>(m_painter, m_backend, VrPanelId::HudStand);
+      m_standPanel->setSubmitter(m_submitter);
+    }
+
+    float capitals = std::max(font->metrics.glyph('A').ascent, 1.0f);
+    float scale    = StandCapitals / capitals;
+    float lineStep = std::max(font->metrics.lineHeight() * scale, 1.0f);
+    float maxWidth = float(StandWidth) - 2.0f * StandPad;
+
+    struct Row { std::string text; VrColour colour; };
+    std::vector<Row> rows;
+
+    for (const StandLine& line : m_standLines) {
+      auto measure = [&] (const std::string& s) { return VrPaintList::measureText(*font, s, scale); };
+
+      for (std::string& wrapped : vrWrapText(line.text, maxWidth, measure))
+        rows.push_back({ std::move(wrapped), line.colour });
+    }
+
+    // The newest lines, as many as fit
+    size_t fit = std::min<size_t>(StandMaxLines, size_t((float(StandHeight) - 2.0f * StandPad) / lineStep));
+
+    if (rows.size() > fit)
+      rows.erase(rows.begin(), rows.begin() + (rows.size() - fit));
+
+    float textWidth = 0.0f;
+
+    for (const Row& row : rows)
+      textWidth = std::max(textWidth, VrPaintList::measureText(*font, row.text, scale));
+
+    // The block in the middle of the image, the dark area behind it
+    float blockHeight = lineStep * float(rows.size());
+    float left   = 0.5f * (float(StandWidth) - textWidth);
+    float top    = 0.5f * (float(StandHeight) - blockHeight);
+
+    m_standList.clear();
+
+    if (m_standConfig.opacity > 0.0f && !rows.empty()) {
+      m_standList.fillRoundedRect(left - StandPad, top - 0.6f * StandPad, left + textWidth + StandPad,
+        top + blockHeight + 0.6f * StandPad, 0.8f * StandPad, { 0.0f, 0.0f, 0.0f, std::clamp(m_standConfig.opacity, 0.0f, 1.0f) });
+    }
+
+    float baseline = top + 0.5f * lineStep + 0.5f * StandCapitals;
+
+    for (const Row& row : rows) {
+      m_standList.drawText(*font, row.text, left, baseline, scale, row.colour);
+      baseline += lineStep;
+    }
+
+    if (!m_standPanel->paint(m_standList)) {
+      if (!m_loggedFailure) {
+        Logger::err("VR: Failed to draw the HUD lines standing in the room");
+        m_loggedFailure = true;
+      }
+
+      return false;
+    }
+
+    return true;
+  }
+
+
+  void VrWorldTiles::showStand(bool shown, const VrPose& head) {
+    bool any = shown && !m_standLines.empty();
+
+    // What the panel shows: the lines and their colours
+    std::string key;
+
+    for (const StandLine& line : m_standLines) {
+      key += line.text;
+      key += '\x1F';
+      key += std::to_string(colourKey(line.colour));
+      key += '\x1E';
+    }
+
+    bool changed = any && (!m_standDrawn || key != m_standDrawnKey);
+    bool placed  = m_standPlacer.update(m_standConfig, any, changed, head);
+
+    if (!any) {
+      if (m_standPanel)
+        m_standPanel->hide();
+      m_standPlaced = false;
+
+      // Let go of the texture once there is nothing to show; the next lines make it again
+      if (m_standPanel && m_standDrawn && !shown) {
+        // Only hidden: the HUD comes back with the same lines after a menu
+      } else if (m_standPanel && m_standDrawn && m_standLines.empty()) {
+        m_standPanel->release();
+        m_standDrawn = false;
+        m_standDrawnKey.clear();
+      }
+
+      return;
+    }
+
+    if (changed) {
+      if (!paintStand()) {
+        if (m_standPanel)
+          m_standPanel->hide();
+        m_standPlaced = false;
+        m_standDrawn  = false;
+        return;
+      }
+
+      m_standDrawn    = true;
+      m_standDrawnKey = key;
+      m_standPlaced   = false;
+    }
+
+    float width = std::clamp(m_standConfig.width, 0.2f, 5.0f);
+
+    if (!m_standPlaced || !m_standPanel->shown()) {
+      m_standPanel->show(m_standPlacer.pose(), width);
+      m_standPlaced = true;
+    } else if (placed) {
+      m_standPanel->move(m_standPlacer.pose(), width);
     }
   }
 

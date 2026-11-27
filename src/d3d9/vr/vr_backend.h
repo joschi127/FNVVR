@@ -90,6 +90,9 @@ namespace dxvk {
     WorldTile8,
     /// The compass along the top of the view
     Compass,
+    /// Screen-fixed HUD tiles of other mods, such as a co-op mod's lines of
+    /// conversation and chat, standing in the room (see VrWorldTiles)
+    HudStand,
     /// HUD messages, objectives and subtitles, in front of the head
     HudHead,
     /// Health bar and compass, on the back of the right hand
@@ -112,7 +115,7 @@ namespace dxvk {
     PipBoyLampBar,
   };
 
-  constexpr uint32_t VrPanelCount = 21;
+  constexpr uint32_t VrPanelCount = 22;
 
   /// How many HUD tiles anchored in the world are shown at the same time
   constexpr uint32_t VrWorldTileCount = 9;

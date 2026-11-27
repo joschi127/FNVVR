@@ -42,6 +42,11 @@ namespace dxvk {
    * menus (d3d9.vrHudHeadTiles): screen-fixed tiles of other mods, such as a
    * chat line, belong in front of the head.
    *
+   * And it shows the lines of tiles named in another list (d3d9.vrHudStandTiles)
+   * on a panel standing in the room, see VrStandTileConfig: their flat tiles
+   * are hidden from every interface pass (with tiles whose names only start
+   * with an entry, their decoration), their text is drawn larger on the panel.
+   *
    * update and show run on the game's main thread; the tiles to cull may be
    * asked for by the interface pass on another thread. The tiles are read
    * again each frame just before the eyes' interface passes; a mod that
@@ -67,7 +72,8 @@ namespace dxvk {
      */
     bool initialize();
 
-    void setConfig(const VrWorldTileConfig& config, const std::vector<std::string>& headOnlyTiles);
+    void setConfig(const VrWorldTileConfig& config, const std::vector<std::string>& headOnlyTiles,
+      const std::vector<std::string>& standTiles, const VrStandTileConfig& standConfig);
 
     /**
      * \brief Reads the HUD's tiles, once per frame before the interface is drawn
@@ -152,6 +158,31 @@ namespace dxvk {
     void resolveTraits();
 
     bool paintSlot(Slot& slot, const VrWorldTileInfo& info);
+
+    struct StandLine {
+      std::string text;
+      VrColour    colour = { };
+      uint32_t    entry  = 0;
+      float       y      = 0.0f;
+    };
+
+    std::vector<std::string> m_standNames;
+    VrStandTileConfig        m_standConfig;
+    std::vector<StandLine>   m_standLines;
+    std::vector<uintptr_t>   m_cullStand;
+    std::unique_ptr<VrPaintPanel> m_standPanel;
+    VrPaintList              m_standList;
+    VrStandTilePlacer        m_standPlacer;
+    std::string              m_standDrawnKey;
+    bool                     m_standDrawn  = false;
+    bool                     m_standPlaced = false;
+    bool                     m_loggedStand = false;
+
+    void showStand(bool shown, const VrPose& head);
+
+    bool paintStand();
+
+    VrColour tileColour(uintptr_t tile) const;
 
   };
 
