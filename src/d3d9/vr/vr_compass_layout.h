@@ -246,7 +246,7 @@ namespace dxvk {
   };
 
   /**
-   * rief Metres between two points of the game world, on the ground
+   * \brief Metres between two points of the game world, on the ground
    *
    * Horizontal only, as on the map; the game's units are about 70 to the
    * metre (an inch of 1.43 cm).
@@ -254,7 +254,7 @@ namespace dxvk {
   int32_t vrCompassMetres(const VrVector3& from, const VrVector3& to);
 
   /**
-   * rief The distance as the compass writes it
+   * \brief The distance as the compass writes it
    *
    * Whole metres below a kilometre ("237m"), then kilometres with one
    * decimal ("1.2km"); empty for a negative distance.
@@ -262,7 +262,7 @@ namespace dxvk {
   std::string vrCompassDistanceText(int32_t metres);
 
   /**
-   * rief The distance as the compass redraws it: whole metres below 100,
+   * \brief The distance as the compass redraws it: whole metres below 100,
    *    then in steps that change its text (10 m to 1 km, 100 m above)
    */
   int32_t vrCompassDistanceStep(int32_t metres);

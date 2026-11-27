@@ -499,8 +499,10 @@ namespace dxvk {
 
 
   int32_t vrCompassDistanceStep(int32_t metres) {
-    if (metres < 1000)
+    if (metres < 100)
       return metres;
+    if (metres < 1000)
+      return (metres + 5) / 10 * 10;
     return (metres + 50) / 100 * 100;
   }
 
@@ -654,7 +656,7 @@ namespace dxvk {
           float left      = x + space;
 
           if (left + textWidth > width - 2.0f)
-            left = x - space - textWidth;
+            left = std::max(x - space - textWidth, 0.0f);
 
           float base = rowTop + 0.5f * rowHeight + 0.5f * 17.0f * size;
           list.drawText(*font, text, left, std::min(base, height - 1.0f), textScale, c);

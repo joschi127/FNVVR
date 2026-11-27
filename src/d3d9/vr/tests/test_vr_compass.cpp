@@ -554,7 +554,9 @@ TEST_CASE(compass_marker_distance_in_metres_and_kilometres) {
   CHECK(vrCompassDistanceText(12960) == "13.0km");
 
   // Redrawn only when the text changes
-  CHECK(vrCompassDistanceStep(237) == 237);
+  CHECK(vrCompassDistanceStep(87) == 87);
+  CHECK(vrCompassDistanceStep(237) == 240);
+  CHECK(vrCompassDistanceStep(234) == 230);
   CHECK(vrCompassDistanceStep(1249) == vrCompassDistanceStep(1201));
   CHECK(vrCompassDistanceText(vrCompassDistanceStep(1249)) == vrCompassDistanceText(1249));
   CHECK(vrCompassDistanceText(vrCompassDistanceStep(1250)) == vrCompassDistanceText(1250));

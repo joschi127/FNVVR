@@ -167,6 +167,8 @@ namespace dxvk {
     };
 
     std::vector<std::string> m_standNames;
+    /// Each entry alone, to tell which one a line belongs to without a new list per line
+    std::vector<std::vector<std::string>> m_standSingles;
     VrStandTileConfig        m_standConfig;
     std::vector<StandLine>   m_standLines;
     std::vector<uintptr_t>   m_cullStand;

@@ -142,6 +142,10 @@ namespace dxvk {
     m_config = config;
     m_headOnlyNames = headOnlyTiles;
     m_standNames = standTiles;
+    m_standSingles.clear();
+
+    for (const std::string& name : standTiles)
+      m_standSingles.push_back({ name });
     m_standConfig = standConfig;
   }
 
@@ -220,7 +224,7 @@ namespace dxvk {
               line.y      = number(tile, VrGame::TileTraitY, 0.0f);
 
               for (uint32_t e = 0; e < m_standNames.size(); e++) {
-                if (vrTileIsNumberedLine(name, { m_standNames[e] })) {
+                if (vrTileIsNumberedLine(name, m_standSingles[e])) {
                   line.entry = e;
                   break;
                 }
