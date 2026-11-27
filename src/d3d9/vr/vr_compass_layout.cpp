@@ -649,7 +649,8 @@ namespace dxvk {
           float size      = std::clamp(config.markerSize, 0.5f, 1.5f);
           float textScale = 17.0f * size / capitals;
           float textWidth = VrPaintList::measureText(*font, text, textScale);
-          float space     = 9.0f * size * (kind == VrCompassMarkerKind::Quest ? std::clamp(config.questScale, 0.5f, 2.0f) : 1.0f);
+          // Clear of the arrow, about half the row's height wide
+          float space     = 0.45f * rowHeight * (kind == VrCompassMarkerKind::Quest ? std::clamp(config.questScale, 0.5f, 2.0f) : 1.0f) + 3.0f;
           float left      = x + space;
 
           if (left + textWidth > width - 2.0f)
