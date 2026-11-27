@@ -78,6 +78,8 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   the look, the running trace (preferred over a still one), yellow at 40 % and the heartbeat at 15 % were all
   good, and the ECG was preferred over the tick marks, so it became the default (`d3d9.vrHealthBarEcg = False`
   brings back the ticks). No measurable frame rate cost in the emulator.
+- Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
+  right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of
   view reduced in Virtual Desktop): the width is a share of the horizontal field of view, the top edge a share
   of its upper half. `dxvk.conf` overrides them in degrees (`auto` or not set: from the field of view); the dark
