@@ -109,7 +109,7 @@ namespace dxvk {
     /// How far below the middle of the view, in degrees
     float below     = 10.0f;
     /// Width of the panel's image in the world, in metres
-    float width     = 1.2f;
+    float width     = 1.5f;
     /// Opacity of the dark area behind the lines, 0 to 1
     float opacity   = 0.55f;
     /// A line that changes while the head turned farther from the panel than

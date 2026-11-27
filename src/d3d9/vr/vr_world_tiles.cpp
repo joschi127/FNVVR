@@ -46,10 +46,10 @@ namespace dxvk {
 
     // The standing panel of other mods' lines (conversation, chat): its
     // image, the capitals' height and the room around the text, in pixels
-    constexpr uint32_t StandWidth    = 1024;
-    constexpr uint32_t StandHeight   = 448;
-    constexpr float    StandCapitals = 30.0f;
-    constexpr float    StandPad      = 22.0f;
+    constexpr uint32_t StandWidth    = 1280;
+    constexpr uint32_t StandHeight   = 600;
+    constexpr float    StandCapitals = 44.0f;
+    constexpr float    StandPad      = 28.0f;
     // At most this many lines, the newest kept
     constexpr size_t   StandMaxLines = 8;
     // A line tile below this alpha (of 255) counts as hidden
