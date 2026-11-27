@@ -80,6 +80,13 @@ namespace dxvk {
     GetDeviceStateFn g_realGetDeviceState = nullptr;
     bool g_rawGiven = false;
 
+    // Scripts look at the button only now and then (the Mod Configuration
+    // Menu missed presses of a few frames): a click lasts at least this long
+    // for them, in milliseconds
+    constexpr DWORD MinScriptClickMs = 150;
+    DWORD g_rawPressedAt = 0;
+    bool  g_rawButton    = false;
+
     HRESULT __stdcall getDeviceStateHook(void* device, DWORD size, void* data) {
       HRESULT hr = g_realGetDeviceState(device, size, data);
 
@@ -94,7 +101,8 @@ namespace dxvk {
           hr = S_OK;
         }
 
-        g_rawGiven = false;
+        g_rawGiven  = false;
+        g_rawButton = false;
         return hr;
       }
 
@@ -109,7 +117,17 @@ namespace dxvk {
       mouse->lX = 0;
       mouse->lY = 0;
       mouse->lZ = g_state.wheel;
-      mouse->rgbButtons[0] = g_state.button ? 0x80 : 0;
+
+      DWORD now = GetTickCount();
+
+      if (g_state.button && !g_rawButton) {
+        g_rawButton    = true;
+        g_rawPressedAt = now;
+      } else if (!g_state.button && g_rawButton && now - g_rawPressedAt >= MinScriptClickMs) {
+        g_rawButton = false;
+      }
+
+      mouse->rgbButtons[0] = g_rawButton ? 0x80 : 0;
       g_rawGiven = true;
       return hr;
     }

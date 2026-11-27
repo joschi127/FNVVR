@@ -39,6 +39,73 @@ namespace dxvk {
     // that losing their tracking does not bring the keyboard shortcuts back
     bool       g_showsGamepadControls = false;
 
+    // The laser drives the cursor in a start or pause menu that holds one of
+    // the tiles named in Options::mouseModeTiles: the controls shown follow
+    // the interface's mode (the mouse's) there
+    bool       g_mouseModeMenu = false;
+    bool       g_loggedMouseModeMenu = false;
+
+    constexpr uint32_t StartMenuId = 0x3F5;
+    // Bounds of the walk through the start menu's tiles, far above what it holds
+    constexpr uint32_t MaxMenuChildren = 512;
+
+    using IsMenuActiveFn = bool (__cdecl*)(uint32_t menuId, uint32_t unused);
+
+    template<typename T>
+    T readField(uintptr_t base, uintptr_t offset) {
+      return *reinterpret_cast<const T*>(base + offset);
+    }
+
+    // Whether the start menu's tile, or one of its children and theirs, has
+    // one of the names (two levels: a mod's menu included in the start menu)
+    bool startMenuHolds(const std::vector<std::string>& names) {
+      if (names.empty() || !reinterpret_cast<IsMenuActiveFn>(VrGame::IsMenuActive)(StartMenuId, 0))
+        return false;
+
+      uintptr_t tiles = readField<uintptr_t>(VrGame::MenuTiles, 0);
+      uintptr_t root  = tiles ? readField<uintptr_t>(tiles, (StartMenuId - VrGame::FirstMenuId) * sizeof(uintptr_t)) : 0;
+
+      if (!root)
+        return false;
+
+      auto named = [&] (uintptr_t tile) {
+        const char* name = readField<const char*>(tile, VrGame::TileName);
+
+        if (!name)
+          return false;
+
+        for (const std::string& entry : names) {
+          if (entry == name)
+            return true;
+        }
+
+        return false;
+      };
+
+      uint32_t visited = 0;
+
+      for (uintptr_t entry = readField<uintptr_t>(root, VrGame::TileChildren);
+           entry && ++visited <= MaxMenuChildren; entry = readField<uintptr_t>(entry, 0)) {
+        uintptr_t tile = readField<uintptr_t>(entry, 8);
+
+        if (!tile)
+          continue;
+
+        if (named(tile))
+          return true;
+
+        for (uintptr_t child = readField<uintptr_t>(tile, VrGame::TileChildren);
+             child && ++visited <= MaxMenuChildren; child = readField<uintptr_t>(child, 0)) {
+          uintptr_t childTile = readField<uintptr_t>(child, 8);
+
+          if (childTile && named(childTile))
+            return true;
+        }
+      }
+
+      return false;
+    }
+
     // Replaces the gamepad connection message boxes. The caller pops the
     // arguments, so ignoring them is safe.
     void __cdecl skipMessageBox() { }
@@ -191,6 +258,10 @@ namespace dxvk {
     // What the player reads stays on the gamepad in cursor mode: the lasers
     // are the mouse, but the buttons shown are still those of the controllers
     bool __cdecl showsGamepadControls() {
+      // A menu that picks its handling by the controls shown: the mouse's
+      if (g_mouseModeMenu)
+        return reinterpret_cast<Has360ControllerFn>(VrGame::Has360Controller)();
+
       return g_showsGamepadControls
         || reinterpret_cast<Has360ControllerFn>(VrGame::Has360Controller)();
     }
@@ -284,6 +355,16 @@ namespace dxvk {
 
   void VrGamepadHook::setCursorMode(bool enabled) {
     g_cursorMode = enabled;
+
+    // Looked for only while the laser drives the cursor
+    bool mouseMode = enabled && !g_options.mouseModeTiles.empty() && startMenuHolds(g_options.mouseModeTiles);
+
+    if (mouseMode && !g_loggedMouseModeMenu) {
+      Logger::info("VR: A menu tile of d3d9.vrLaserMouseModeTiles is in the pause menu: its controls follow the mouse while the laser points");
+      g_loggedMouseModeMenu = true;
+    }
+
+    g_mouseModeMenu = mouseMode;
   }
 
 

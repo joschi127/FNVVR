@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "vr_controller_pad.h"
 #include "vr_emulator_rig.h"
 
@@ -48,6 +51,13 @@ namespace dxvk {
       bool hidePad     = false;
       /// Report the state of the VR controllers while they are in use
       bool controllers = false;
+      /// Names of menu tiles (d3d9.vrLaserMouseModeTiles): while the laser
+      /// drives the cursor and the start or pause menu holds a tile of such
+      /// a name, the controls shown follow the interface's mouse mode
+      /// instead of staying on the gamepad. A mod's menu that decides by the
+      /// game's &xbox; between gamepad and mouse handling (such as the Mod
+      /// Configuration Menu) then takes the laser's clicks.
+      std::vector<std::string> mouseModeTiles;
     };
 
     /**

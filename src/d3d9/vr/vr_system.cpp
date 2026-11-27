@@ -355,6 +355,7 @@ namespace dxvk {
       VrGamepadHook::Options gamepad;
       gamepad.hidePad     = config.getOption<bool>("d3d9.vrHideGamepad", true);
       gamepad.controllers = config.getOption<bool>("d3d9.vrControllers", true);
+      gamepad.mouseModeTiles = vrSplitNameList(config.getOption<std::string>("d3d9.vrLaserMouseModeTiles", ""));
 
       // The controllers point at the menu panel with the game's cursor
       if ((gamepad.hidePad || gamepad.controllers) && VrGamepadHook::install(gamepad) && gamepad.controllers) {
