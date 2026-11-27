@@ -489,6 +489,36 @@ namespace dxvk {
   }
 
 
+  int32_t vrCompassMetres(const VrVector3& from, const VrVector3& to) {
+    constexpr float UnitsPerMetre = 70.0f;
+    float dx = to.x - from.x;
+    float dy = to.y - from.y;
+    float metres = std::sqrt(dx * dx + dy * dy) / UnitsPerMetre;
+    return std::isfinite(metres) ? int32_t(std::min(metres, 1.0e6f) + 0.5f) : -1;
+  }
+
+
+  int32_t vrCompassDistanceStep(int32_t metres) {
+    if (metres < 1000)
+      return metres;
+    return (metres + 50) / 100 * 100;
+  }
+
+
+  std::string vrCompassDistanceText(int32_t metres) {
+    char text[24];
+
+    if (metres < 0)
+      return std::string();
+
+    if (metres < 1000)
+      std::snprintf(text, sizeof(text), "%dm", int(metres));
+    else
+      std::snprintf(text, sizeof(text), "%d.%dkm", int((metres + 50) / 1000), int((metres + 50) % 1000 / 100));
+    return text;
+  }
+
+
   float vrCompassOffset(float bearing, float heading) {
     return wrap(bearing - heading);
   }
@@ -611,6 +641,23 @@ namespace dxvk {
           else
             list.strokePolygon(arrow, 5, 3.0f, c);
         }
+
+        // The distance, small beside the marker, on the side away from the
+        // nearer end of the strip so that it stays in the image
+        if (font && config.markerDistance && marker.metres >= 0) {
+          std::string text = vrCompassDistanceText(marker.metres);
+          float size      = std::clamp(config.markerSize, 0.5f, 1.5f);
+          float textScale = 17.0f * size / capitals;
+          float textWidth = VrPaintList::measureText(*font, text, textScale);
+          float space     = 9.0f * size * (kind == VrCompassMarkerKind::Quest ? std::clamp(config.questScale, 0.5f, 2.0f) : 1.0f);
+          float left      = x + space;
+
+          if (left + textWidth > width - 2.0f)
+            left = x - space - textWidth;
+
+          float base = rowTop + 0.5f * rowHeight + 0.5f * 17.0f * size;
+          list.drawText(*font, text, left, std::min(base, height - 1.0f), textScale, c);
+        }
       }
     }
 
@@ -686,6 +733,10 @@ namespace dxvk {
       ok = value == "on" || value == "off";
       c.gameStrip = value == "on";
     }
+    else if (name == "markerdistance") {
+      ok = value == "on" || value == "off";
+      c.markerDistance = value == "on";
+    }
     else if (name == "healthwidth")    ok = number(0.1f, 1.0f, c.healthWidth);
     else if (name == "healthlow")      ok = number(0.0f, 1.0f, c.healthLow);
     else if (name == "healthcritical") ok = number(0.0f, 1.0f, c.healthCritical);
@@ -709,7 +760,7 @@ namespace dxvk {
 
 
   std::string vrDescribeCompass(const VrCompassConfig& c) {
-    char text[800];
+    char text[840];
     auto deg = [] (float v, char* out, size_t size) {
       if (v == 0.0f)
         std::snprintf(out, size, "auto");
@@ -722,10 +773,10 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
-      c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off",
+      c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off",
       c.ammo ? "on" : "off", c.ammoNumbers ? "numbers" : "bars", c.ammoLow, c.ammoReserveLow, c.ammoWidth, c.ammoFill,
       c.enabled ? "on" : "off", c.health ? "on" : "off", c.healthPicture ? "on" : "off",
       c.healthEcg ? "on" : "off", c.healthEcgScroll ? "on" : "off", c.healthEcgBeat, c.healthEcgPeriod, c.healthAlign == VrHealthAlign::Right ? "right" : "centre",

@@ -292,6 +292,8 @@ namespace dxvk {
       VrCompassMarker marker;
       marker.kind    = target.kind;
       marker.bearing = vrCompassBearing(from, target.position) - m_north;
+      // In steps that change the text, so that walking does not draw every frame
+      marker.metres  = m_config.markerDistance ? vrCompassDistanceStep(vrCompassMetres(from, target.position)) : -1;
       markers.push_back(marker);
     }
 
@@ -332,6 +334,7 @@ namespace dxvk {
 
     for (size_t i = 0; same && i < markers.size(); i++) {
       same = markers[i].kind == m_shownMarkers[i].kind && markers[i].initial == m_shownMarkers[i].initial
+        && markers[i].metres == m_shownMarkers[i].metres
         && std::fabs(vrCompassOffset(markers[i].bearing, m_shownMarkers[i].bearing)) < redraw;
     }
 

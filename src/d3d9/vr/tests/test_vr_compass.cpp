@@ -536,3 +536,32 @@ TEST_CASE(compass_health_settings_change_by_name) {
   CHECK(text.find("healthalign=centre") != std::string::npos);
   CHECK(text.find("healthlow=0.6") != std::string::npos);
 }
+
+
+TEST_CASE(compass_marker_distance_in_metres_and_kilometres) {
+  // About 70 game units to the metre, on the ground only
+  CHECK(vrCompassMetres({ 0.0f, 0.0f, 0.0f }, { 0.0f, 7000.0f, 500.0f }) == 100);
+  CHECK(vrCompassMetres({ 100.0f, 100.0f, 0.0f }, { 100.0f + 4200.0f, 100.0f + 5600.0f, 0.0f }) == 100);
+  CHECK(vrCompassMetres({ 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }) == 0);
+
+  CHECK(vrCompassDistanceText(-1).empty());
+  CHECK(vrCompassDistanceText(0) == "0m");
+  CHECK(vrCompassDistanceText(237) == "237m");
+  CHECK(vrCompassDistanceText(999) == "999m");
+  CHECK(vrCompassDistanceText(1000) == "1.0km");
+  CHECK(vrCompassDistanceText(1249) == "1.2km");
+  CHECK(vrCompassDistanceText(1250) == "1.3km");
+  CHECK(vrCompassDistanceText(12960) == "13.0km");
+
+  // Redrawn only when the text changes
+  CHECK(vrCompassDistanceStep(237) == 237);
+  CHECK(vrCompassDistanceStep(1249) == vrCompassDistanceStep(1201));
+  CHECK(vrCompassDistanceText(vrCompassDistanceStep(1249)) == vrCompassDistanceText(1249));
+  CHECK(vrCompassDistanceText(vrCompassDistanceStep(1250)) == vrCompassDistanceText(1250));
+
+  VrCompassConfig config;
+  CHECK(config.markerDistance);
+  CHECK(vrSetCompassValue(config, "markerdistance", "off") && !config.markerDistance);
+  CHECK(!vrSetCompassValue(config, "markerdistance", "maybe"));
+  CHECK(vrDescribeCompass(config).find("markerdistance=off") != std::string::npos);
+}

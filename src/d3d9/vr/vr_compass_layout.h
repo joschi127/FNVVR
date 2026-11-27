@@ -61,6 +61,9 @@ namespace dxvk {
     /// The game's picture of the strip; off: drawn in the look of the HP
     /// meter, a thin line with tick marks, lighter than the picture
     bool  gameStrip   = false;
+    /// The distance to the quest's target and the own map marker, small
+    /// beside the marker ("237m", "1.2km" from a kilometre)
+    bool  markerDistance = true;
     /// Colour of friends' markers, 0xRRGGBB: a phosphor green, as their name
     /// plates (VrWorldTileConfig::personColour); the others take the HUD's colour
     uint32_t friendColour = 0xA6E585;
@@ -237,7 +240,32 @@ namespace dxvk {
     float               bearing = 0.0f;
     /// Initial written beside a friend's mark
     char                initial = 0;
+    /// Distance to it in metres, written beside a quest's or the own
+    /// marker; negative: none
+    int32_t             metres  = -1;
   };
+
+  /**
+   * rief Metres between two points of the game world, on the ground
+   *
+   * Horizontal only, as on the map; the game's units are about 70 to the
+   * metre (an inch of 1.43 cm).
+   */
+  int32_t vrCompassMetres(const VrVector3& from, const VrVector3& to);
+
+  /**
+   * rief The distance as the compass writes it
+   *
+   * Whole metres below a kilometre ("237m"), then kilometres with one
+   * decimal ("1.2km"); empty for a negative distance.
+   */
+  std::string vrCompassDistanceText(int32_t metres);
+
+  /**
+   * rief The distance as the compass redraws it: whole metres below 100,
+   *    then in steps that change its text (10 m to 1 km, 100 m above)
+   */
+  int32_t vrCompassDistanceStep(int32_t metres);
 
   /**
    * \brief Heading from one point to another in the game's convention
@@ -290,6 +318,7 @@ namespace dxvk {
    * Names: width, top (shares of the field of view), angle, topdeg (degrees
    * or "auto"), distance, span, backdrop (on|off), opacity, gap (with the
    * band), gapnoband, quest, stripheight, markersize, gamestrip (on|off),
+   * markerdistance (on|off),
    * compass (on|off: the strip and markers),
    * ammo (on|off), ammostyle (bars|numbers), ammolow, ammoreservelow,
    * ammowidth, ammofill,
