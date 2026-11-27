@@ -1,4 +1,7 @@
+#include <windows.h>
+
 #include <algorithm>
+#include <cstring>
 #include "../../util/log/log.h"
 
 #include "vr_game_addresses.h"
@@ -52,6 +55,115 @@ namespace dxvk {
     uint32_t g_lastLeft   = 0;
     bool     g_wrote      = false;
 
+    // DirectInput's mouse, below the script extender. xNVSE wraps the game's
+    // keyboard and mouse devices and answers scripts' IsKeyPressed 256 (the
+    // left button) and the wheel (264, 265) from what the real device's
+    // GetDeviceState returns, not from the game's input object the poll
+    // hook writes. Menus made by scripts, such as the Mod Configuration
+    // Menu, read the button that way: the laser's button and wheel are
+    // given there too, in the real devices' shared vtable, while the laser
+    // drives the cursor. Without a mouse, or while the game's window is not
+    // in front (the device is not acquired), the laser's state is given
+    // alone.
+    struct DiMouseState {
+      LONG lX, lY, lZ;
+      BYTE rgbButtons[8];
+    };
+
+    constexpr DWORD DiMouseStateSize  = 16;   // DIMOUSESTATE
+    constexpr DWORD DiMouseState2Size = 20;   // DIMOUSESTATE2
+    constexpr uint32_t GetDeviceStateSlot = 9;
+
+    using GetDeviceStateFn = HRESULT (__stdcall*)(void* device, DWORD size, void* data);
+    using DirectInput8CreateFn = HRESULT (__stdcall*)(HINSTANCE, DWORD, const GUID&, void**, void*);
+
+    GetDeviceStateFn g_realGetDeviceState = nullptr;
+    bool g_rawGiven = false;
+
+    HRESULT __stdcall getDeviceStateHook(void* device, DWORD size, void* data) {
+      HRESULT hr = g_realGetDeviceState(device, size, data);
+
+      if ((size != DiMouseStateSize && size != DiMouseState2Size) || !data)
+        return hr;
+
+      if (!g_state.cursorActive) {
+        // Once more after the laser stopped, with the button up, so that a
+        // device that gives nothing does not leave it held for the scripts
+        if (g_rawGiven && FAILED(hr)) {
+          std::memset(data, 0, size);
+          hr = S_OK;
+        }
+
+        g_rawGiven = false;
+        return hr;
+      }
+
+      if (FAILED(hr)) {
+        std::memset(data, 0, size);
+        hr = S_OK;
+      }
+
+      auto* mouse = static_cast<DiMouseState*>(data);
+
+      // The laser places the cursor; the button and the wheel are its own
+      mouse->lX = 0;
+      mouse->lY = 0;
+      mouse->lZ = g_state.wheel;
+      mouse->rgbButtons[0] = g_state.button ? 0x80 : 0;
+      g_rawGiven = true;
+      return hr;
+    }
+
+    void installDirectInputMouse() {
+      HMODULE dinput = GetModuleHandleA("dinput8.dll");
+      auto create = dinput ? reinterpret_cast<DirectInput8CreateFn>(GetProcAddress(dinput, "DirectInput8Create")) : nullptr;
+
+      if (!create) {
+        Logger::warn("VR: DirectInput is not loaded, script menus (such as the Mod Configuration Menu) do not see the laser's clicks");
+        return;
+      }
+
+      static const GUID IidDirectInput8A = { 0xBF798030, 0x483A, 0x4DA2, { 0xAA, 0x99, 0x5D, 0x64, 0xED, 0x36, 0x97, 0x00 } };
+      static const GUID SysMouse         = { 0x6F1D2B60, 0xD5A0, 0x11CF, { 0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00 } };
+
+      // A device of our own, straight from DirectInput, to reach the real
+      // devices' vtable; the game's devices share it
+      void* input = nullptr;
+
+      if (FAILED(create(GetModuleHandleA(nullptr), 0x0800, IidDirectInput8A, &input, nullptr)) || !input) {
+        Logger::warn("VR: DirectInput could not be reached, script menus do not see the laser's clicks");
+        return;
+      }
+
+      using CreateDeviceFn = HRESULT (__stdcall*)(void* self, const GUID& guid, void** device, void* outer);
+      using ReleaseFn      = ULONG (__stdcall*)(void* self);
+      void** inputTable = *static_cast<void***>(input);
+      void*  mouse = nullptr;
+
+      if (SUCCEEDED(reinterpret_cast<CreateDeviceFn>(inputTable[3])(input, SysMouse, &mouse, nullptr)) && mouse) {
+        void** table = *static_cast<void***>(mouse);
+        void** slot  = &table[GetDeviceStateSlot];
+        DWORD oldProtect = 0;
+
+        if (*slot == reinterpret_cast<void*>(&getDeviceStateHook)) {
+          // Already in place
+        } else if (VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+          g_realGetDeviceState = reinterpret_cast<GetDeviceStateFn>(*slot);
+          *slot = reinterpret_cast<void*>(&getDeviceStateHook);
+          VirtualProtect(slot, sizeof(void*), oldProtect, &oldProtect);
+          Logger::info("VR: Laser clicks also reach DirectInput's mouse, for script menus such as the Mod Configuration Menu");
+        } else {
+          Logger::warn("VR: DirectInput's mouse could not be hooked, script menus do not see the laser's clicks");
+        }
+
+        reinterpret_cast<ReleaseFn>((*static_cast<void***>(mouse))[2])(mouse);
+      } else {
+        Logger::warn("VR: No DirectInput mouse, script menus do not see the laser's clicks");
+      }
+
+      reinterpret_cast<ReleaseFn>(inputTable[2])(input);
+    }
+
     /// Lets go of the button the hook last wrote, without a release the interface would take for a click
     void letGo(void* input) {
       field<uint8_t>(input, VrGame::InputMouseButtons + g_lastLeft)       = 0;
@@ -80,6 +192,13 @@ namespace dxvk {
         letGo(input);
 
       g_lastLeft = left;
+
+      // With swapped buttons the laser's button given to DirectInput (its
+      // first) is the game's right one: not a right click
+      if (left != 0 && g_rawGiven) {
+        field<uint8_t>(input, VrGame::InputMouseButtons)       = 0;
+        field<uint8_t>(input, VrGame::InputMouseButtonsBefore) = 0;
+      }
 
       // The laser places the cursor, the real mouse would move it away
       field<int32_t>(input, VrGame::InputMouseX)     = 0;
@@ -164,6 +283,9 @@ namespace dxvk {
       VrGameMemory::chainCall(VrGame::MouseWheelCallSite, VrGame::MouseAxis,
         reinterpret_cast<const void*>(&mouseWheelHook), &g_pluginMouseWheel);
     }
+
+    if (g_installed)
+      installDirectInputMouse();
 
     if (g_installed)
       Logger::info("VR: Menu cursor hooks installed, the controllers can point at the menu panel");
