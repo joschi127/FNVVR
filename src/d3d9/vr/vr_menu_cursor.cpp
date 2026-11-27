@@ -110,33 +110,27 @@ namespace dxvk {
       return reinterpret_cast<uintptr_t>(p) + size <= reinterpret_cast<uintptr_t>(info.BaseAddress) + info.RegionSize;
     }
 
-    // Whether a pointer is a DirectInput device of the mouse type: its vtable
-    // in a loaded module, and GetDeviceInfo says so
-    bool isMouseDevice(void* device) {
-      if (!readable(device, sizeof(void*)))
+    // The real mouse device, as seen by the hook when the game read it once
+    void* g_realMouseDevice = nullptr;
+
+    // Whether a pointer in the input object is the game's mouse device: the
+    // real device itself, or a wrapper holding it right after its vtable (as
+    // the script extender's does). Nothing is called to find out.
+    bool isGameMouseDevice(void* candidate) {
+      if (!g_realMouseDevice || !readable(candidate, 2 * sizeof(void*)))
         return false;
 
-      void** table = *static_cast<void***>(device);
+      if (candidate == g_realMouseDevice)
+        return true;
 
-      if (!readable(table, 16 * sizeof(void*)))
-        return false;
-
-      HMODULE module = nullptr;
-
-      if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-          static_cast<LPCSTR>(table[15]), &module))
-        return false;
-
-      using GetDeviceInfoFn = HRESULT (__stdcall*)(void* self, DIDEVICEINSTANCEA* info);
-      DIDEVICEINSTANCEA info = { };
-      info.dwSize = sizeof(info);
-
-      return SUCCEEDED(reinterpret_cast<GetDeviceInfoFn>(table[15])(device, &info))
-        && GET_DIDEVICE_TYPE(info.dwDevType) == DI8DEVTYPE_MOUSE;
+      void** table = *static_cast<void***>(candidate);
+      return field<void*>(candidate, sizeof(void*)) == g_realMouseDevice
+        && readable(table, (GetDeviceStateSlot + 1) * sizeof(void*));
     }
 
     void readMouseThroughGame(void* input) {
-      if (!g_realGetDeviceState || g_mouseDeviceAt == -2)
+      // Without one read by the game the device cannot be told apart safely
+      if (!g_realGetDeviceState || g_mouseDeviceAt == -2 || !g_realMouseDevice)
         return;
 
       if (g_mouseDeviceAt < 0) {
@@ -150,7 +144,7 @@ namespace dxvk {
         for (int32_t at = 0x08; at <= 0x40; at += 4) {
           void* candidate = field<void*>(input, uintptr_t(at));
 
-          if (isMouseDevice(candidate)) {
+          if (isGameMouseDevice(candidate)) {
             g_mouseDeviceAt = at;
             Logger::info(str::format("VR: The game's DirectInput mouse is at +0x", std::hex, at, " of its input object"));
             break;
@@ -163,7 +157,7 @@ namespace dxvk {
 
       void* device = field<void*>(input, uintptr_t(g_mouseDeviceAt));
 
-      if (!readable(device, sizeof(void*)))
+      if (!isGameMouseDevice(device))
         return;
 
       using GetStateFn = HRESULT (__stdcall*)(void* self, DWORD size, void* data);
@@ -178,6 +172,7 @@ namespace dxvk {
         return hr;
 
       g_mouseRead = true;
+      g_realMouseDevice = device;
 
       if (!g_state.cursorActive) {
         // Once more after the laser stopped, with the button up, so that a
@@ -280,8 +275,9 @@ namespace dxvk {
       reinterpret_cast<PollFn>(g_poll)(input, unused);
 
       // The game did not read the mouse (its window is not in front): read
-      // it through its device, for what wraps the device
-      if (g_state.cursorActive && !g_mouseRead)
+      // it through its device, for what wraps the device; once more after
+      // the laser stopped, so that the scripts see its button come up
+      if ((g_state.cursorActive || g_rawGiven) && !g_mouseRead)
         readMouseThroughGame(input);
 
       uint32_t left = field<int32_t>(input, VrGame::InputMouseSwapped) ? 1 : 0;
