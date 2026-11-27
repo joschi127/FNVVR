@@ -362,6 +362,8 @@ namespace dxvk {
     renderer->m_pipBoyArmTexture = std::make_unique<VrPipBoyArmTexture>(device);
     renderer->m_caravanValues = std::make_unique<VrCaravanValues>(*renderer->m_painter, backend, renderer->m_gameImages);
 
+    renderer->m_controls.setVoiceGestureMode(panel.voiceGesture);
+
     if (renderer->m_hudAvailable) {
       renderer->m_worldTiles = std::make_unique<VrWorldTiles>(*renderer->m_painter, backend, renderer->m_gameImages);
       renderer->m_worldTiles->setSubmitter(&renderer->m_submitter);
@@ -834,6 +836,8 @@ namespace dxvk {
     // The right grip switches the Pip-Boy light while the right hand is at it
     m_rightHandAtPipBoy = isRightHandAtPipBoy(input, state);
     m_controls.setRightHandAtPipBoy(m_rightHandAtPipBoy ? m_pipBoyControl.lightHoldTime() : 0.0f);
+    // A at the Pip-Boy is the voice gesture's while it is on
+    m_controls.setVoiceAtPipBoy(m_rightHandAtPipBoy);
 
     // The right grip holsters or draws at the holster, and the trigger does
     // not draw the holstered weapon

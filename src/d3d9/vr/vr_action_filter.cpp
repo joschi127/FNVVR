@@ -17,7 +17,11 @@ namespace dxvk {
       m_reloadDown = false;
       m_grabDown = false;
       m_lightTime  = 0.0f;
+      m_activateDown = false;
+      m_pressVoice   = false;
     }
+
+    m_voicePressed = false;
 
     m_blocked &= actions.pressed;
 
@@ -28,6 +32,8 @@ namespace dxvk {
       return result;
 
     updateHold(result.isPressed(VrAction::PauseHold), dt);
+    // Before Reload may turn into Activate: only A itself is the gesture
+    updateVoice(result);
     updateReload(result);
     updateLight(result, dt);
 
@@ -59,6 +65,21 @@ namespace dxvk {
     }
 
     m_holdDown = down;
+  }
+
+
+  void VrActionFilter::updateVoice(VrActionState& actions) {
+    bool down = actions.isPressed(VrAction::Activate);
+
+    if (down && !m_activateDown) {
+      m_pressVoice   = m_activateVoice;
+      m_voicePressed = m_pressVoice;
+    }
+
+    m_activateDown = down;
+
+    if (down && m_pressVoice)
+      actions.setPressed(VrAction::Activate, false);
   }
 
 

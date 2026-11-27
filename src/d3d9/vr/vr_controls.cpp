@@ -69,6 +69,7 @@ namespace dxvk {
           float                 dt) {
     // The actions were read in the context chosen on the previous frame
     VrActionState actions = m_filter.update(input.actions, m_context, dt);
+    m_voice.update(m_filter.voicePressed(), m_filter.voiceHeld());
 
     if (m_sneak) {
       bool inGame = state == VrGameStateKind::InGame && m_context == VrInputContext::Game;

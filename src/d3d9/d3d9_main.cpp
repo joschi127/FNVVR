@@ -1,3 +1,4 @@
+#include "vr/vr_voice_gesture.h"
 #include "../dxvk/dxvk_instance.h"
 
 #include "d3d9_interface.h"
@@ -32,6 +33,16 @@ namespace dxvk {
 
 
 extern "C" {
+
+  /**
+   * \brief FNVVR: whether the player wants to talk, from the voice gesture
+   *
+   * For mods with voice chat: -1 without the gesture (d3d9.vrVoiceGesture
+   * off, or not in VR), 0 not talking, 1 talking. See docs/voice-gesture.md.
+   */
+  DLLEXPORT int __stdcall FNVVR_VoiceGesture(void) {
+    return dxvk::vrVoiceGestureState();
+  }
 
   DLLEXPORT IDirect3D9* __stdcall Direct3DCreate9(UINT nSDKVersion) {
     IDirect3D9Ex* pDirect3D = nullptr;

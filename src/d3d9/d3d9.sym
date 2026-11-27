@@ -18,6 +18,7 @@
     DXVK_RegisterAnnotation;
     DXVK_UnRegisterAnnotation;
     Direct3D9ForceHybridEnumeration;
+    FNVVR_VoiceGesture;
     Direct3DCreate9On12;
     Direct3DCreate9On12Ex;
 

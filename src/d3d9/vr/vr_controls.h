@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vr_voice_gesture.h"
 #include <memory>
 
 #include "vr_action_filter.h"
@@ -257,6 +258,24 @@ namespace dxvk {
     }
 
     /**
+     * \brief Makes A at the Pip-Boy the voice gesture's, see VrActionFilter
+     */
+    void setVoiceAtPipBoy(bool atPipBoy) {
+      m_filter.setActivateVoice(atPipBoy && m_voice.mode() != VrVoiceGestureMode::Off);
+    }
+
+    /**
+     * \brief Switches the voice gesture's mode (d3d9.vrVoiceGesture)
+     */
+    void setVoiceGestureMode(VrVoiceGestureMode mode) {
+      m_voice.setMode(mode);
+    }
+
+    const VrVoiceGesture& voiceGesture() const {
+      return m_voice;
+    }
+
+    /**
      * \brief Whether the Pip-Boy control is held to switch the light
      */
     bool switchesPipBoyLight() const {
@@ -375,6 +394,7 @@ namespace dxvk {
     std::unique_ptr<VrSneak>    m_sneak;
     bool                        m_cameraFollowsHead = false;
     VrActionFilter              m_filter;
+    VrVoiceGesture              m_voice;
     VrMenuPointer               m_pointer;
 
     // Context the backend reads the actions in, chosen one frame ahead

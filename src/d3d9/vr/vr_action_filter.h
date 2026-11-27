@@ -47,6 +47,11 @@ namespace dxvk {
    *   Grab press holsters or draws it (see VrHolsterHand) and never
    *   reaches the game, until the grip is released.
    *
+   * - While the right hand is at the Pip-Boy and the voice gesture is on
+   *   (see VrVoiceGesture), an Activate press (A) is the gesture's and
+   *   never reaches the game, until it is released. As above, the press is
+   *   decided when it starts; Reload turned into Activate does not count.
+   *
    * - While the hands hold objects themselves (see VrPhysicsGrab), the
    *   Grab action never reaches the game, so that the game's grab does
    *   not take an object too.
@@ -124,6 +129,30 @@ namespace dxvk {
     }
 
     /**
+     * \brief Makes the Activate action the voice gesture's from the next press on
+     *
+     * \param [in] atPipBoy Whether the right hand is at the Pip-Boy and
+     *    the gesture is on
+     */
+    void setActivateVoice(bool atPipBoy) {
+      m_activateVoice = atPipBoy;
+    }
+
+    /**
+     * \brief Whether a press of the voice gesture started in the last update
+     */
+    bool voicePressed() const {
+      return m_voicePressed;
+    }
+
+    /**
+     * \brief Whether the press of the voice gesture is held
+     */
+    bool voiceHeld() const {
+      return m_activateDown && m_pressVoice;
+    }
+
+    /**
      * \brief Whether the game's Pip-Boy control is held to switch the light
      *
      * Set by the last call to \ref update, in the Game context only.
@@ -156,6 +185,13 @@ namespace dxvk {
     bool  m_grabAtHolster   = false;
     bool  m_pressHolsters   = false;
     bool  m_grabByHands     = false;
+
+    bool  m_activateVoice   = false;
+    bool  m_activateDown    = false;
+    bool  m_pressVoice      = false;
+    bool  m_voicePressed    = false;
+
+    void updateVoice(VrActionState& actions);
 
     void updateHold(bool down, float dt);
 

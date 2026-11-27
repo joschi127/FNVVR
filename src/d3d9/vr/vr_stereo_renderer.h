@@ -121,6 +121,8 @@ namespace dxvk {
     std::vector<std::string> hudHeadTiles;
     /// The compass along the top of the view, see VrCompass
     VrCompassConfig          compass;
+    /// Talking switched by the right hand at the Pip-Boy and A, see VrVoiceGesture
+    VrVoiceGestureMode       voiceGesture = VrVoiceGestureMode::Off;
   };
 
   /**

@@ -188,6 +188,11 @@ namespace dxvk {
     worldTiles.maxDistance  = std::max(config.getOption<float>("d3d9.vrWorldTileMaxDistance", worldTiles.hideDistance), 1.0f);
     panel.hudHeadTiles = vrSplitNameList(config.getOption<std::string>("d3d9.vrHudHeadTiles", ""));
 
+    // Talking switched by a gesture, for a mod with voice chat (off, toggle, hold)
+    std::string voiceGesture = config.getOption<std::string>("d3d9.vrVoiceGesture", "off");
+    if (!voiceGesture.empty() && !vrParseVoiceGestureMode(voiceGesture.c_str(), panel.voiceGesture))
+      Logger::warn(str::format("VR: d3d9.vrVoiceGesture = ", voiceGesture, " is unknown (off, toggle or hold), the gesture is off"));
+
     // The compass along the top of the view
     VrCompassConfig& compass = panel.compass;
     compass.enabled   = config.getOption<bool>("d3d9.vrCompass", compass.enabled);

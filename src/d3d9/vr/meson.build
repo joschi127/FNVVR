@@ -76,6 +76,7 @@ vr_src = files([
   'vr_pipboy_panel_layout.cpp',
   'vr_world_tile_place.cpp',
   'vr_compass_layout.cpp',
+  'vr_voice_gesture.cpp',
   'vr_occlusion_rules.cpp',
 ])
 
@@ -224,6 +225,7 @@ if add_languages('cpp', native: true, required: false)
     'tests/test_vr_options.cpp',
     'tests/test_vr_texts.cpp',
     'tests/test_vr_action_filter.cpp',
+    'tests/test_vr_voice_gesture.cpp',
     'tests/test_vr_menu_pointer.cpp',
     'tests/test_vr_minigame_space.cpp',
     'tests/test_vr_caravan_pick.cpp',
