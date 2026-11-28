@@ -1,3 +1,4 @@
+#include "vr/vr_body_pose.h"
 #include "vr/vr_voice_gesture.h"
 #include "../dxvk/dxvk_instance.h"
 
@@ -42,6 +43,16 @@ extern "C" {
    */
   DLLEXPORT int __stdcall FNVVR_VoiceGesture(void) {
     return dxvk::vrVoiceGestureState();
+  }
+
+  /**
+   * rief FNVVR: the player's head and hands in the game world
+   *
+   * For mods that show the player to others, such as a co-op mod. The
+   * caller sets the structure's size; see docs/body-pose.md.
+   */
+  DLLEXPORT int __stdcall FNVVR_BodyPose(dxvk::VrBodyPoseExport* pose) {
+    return dxvk::vrReadBodyPose(pose);
   }
 
   DLLEXPORT IDirect3D9* __stdcall Direct3DCreate9(UINT nSDKVersion) {
