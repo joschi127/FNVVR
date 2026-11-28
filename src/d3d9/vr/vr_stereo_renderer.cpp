@@ -710,6 +710,10 @@ namespace dxvk {
   void VrStereoRenderer::renderFrame(void* main) {
     m_mainThread   = GetCurrentThreadId();
 
+    // The body pose for other mods holds only for a frame that sets it again
+    // (updateBodyPose): not on loading screens, menus or frames not drawn
+    vrSetBodyPose(nullptr, nullptr, nullptr);
+
     if (m_cpuSamplesWanted) {
       m_cpuSamplesWanted = false;
       m_cpuSampler = VrCpuSampler::start(m_mainThread);

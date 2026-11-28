@@ -9,7 +9,7 @@ aim and look the way the player does in the headset.
 ```c
 struct FNVVR_BodyPose {
     uint32_t size;       /* set by the caller: sizeof(struct FNVVR_BodyPose) */
-    uint32_t frame;      /* counts the frames FNVVR has written a pose in */
+    uint32_t frame;      /* changes whenever FNVVR writes the pose (at least once per frame) */
     uint32_t valid;      /* bit 0 head, bit 1 left hand, bit 2 right hand */
     float    head[9];    /* position, look direction, up */
     float    hands[2][9];/* left, right: grip position, pointing direction, up */
@@ -25,7 +25,8 @@ VR, not tracked, in a menu, a loading screen or a scene that moves the view, suc
 -1 when `size` is smaller than this first version's structure. The structure only grows at its
 end; a later FNVVR fills what the caller's `size` holds.
 
-FNVVR writes the pose once per frame on the game's main thread, while it draws the frame. It
+FNVVR writes the pose on the game's main thread, while it draws a frame; a frame it does not draw in the game
+(a loading screen, a menu, the headset taken off) leaves no valid part. It
 may be read from any thread, as often as needed (it copies under a lock). Read on the main thread
 at the start of the next frame, it matches the player's position of that frame.
 

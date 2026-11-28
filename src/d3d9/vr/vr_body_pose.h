@@ -20,7 +20,7 @@ namespace dxvk {
   struct VrBodyPoseExport {
     /// Set by the reader: the size of the structure it knows
     uint32_t size;
-    /// Counts the frames FNVVR has written a pose in
+    /// Changes whenever FNVVR writes the pose (at least once per frame)
     uint32_t frame;
     /// Which parts are valid: bit 0 head, bit 1 left hand, bit 2 right hand
     uint32_t valid;
