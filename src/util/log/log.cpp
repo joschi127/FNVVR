@@ -5,8 +5,74 @@
 #include "../util_env.h"
 #include "../config/config.h"
 
+#ifdef _WIN32
+#include <algorithm>
+#include <cstdio>
+#include <vector>
+#include <windows.h>
+#endif
+
 namespace dxvk {
-  
+
+#ifdef _WIN32
+  namespace {
+
+    // How many older logs stay in logs-archive/ next to the log, per log name.
+    constexpr size_t MaxArchivedLogs = 10;
+
+    std::wstring withoutLogExtension(const std::wstring& path) {
+      const std::wstring ext = L".log";
+      if (path.size() >= ext.size() && path.compare(path.size() - ext.size(), ext.size(), ext) == 0)
+        return path.substr(0, path.size() - ext.size());
+      return path;
+    }
+
+    // Before a new log starts: the last log becomes <name>.previous.log, and the
+    // one before it moves to logs-archive/<name>_<its last write time>.log, so a
+    // crash's log survives a few restarts. Only the newest MaxArchivedLogs stay.
+    void keepEarlierLogs(const std::wstring& path) {
+      if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+        return;
+
+      std::wstring stem = withoutLogExtension(path);
+      std::wstring previous = stem + L".previous.log";
+      size_t slash = stem.find_last_of(L"/\\");
+      std::wstring folder = slash == std::wstring::npos ? std::wstring() : stem.substr(0, slash + 1);
+      std::wstring name = slash == std::wstring::npos ? stem : stem.substr(slash + 1);
+      std::wstring archive = folder + L"logs-archive";
+
+      WIN32_FILE_ATTRIBUTE_DATA data = { };
+      if (GetFileAttributesExW(previous.c_str(), GetFileExInfoStandard, &data)) {
+        FILETIME local = { };
+        SYSTEMTIME time = { };
+        FileTimeToLocalFileTime(&data.ftLastWriteTime, &local);
+        FileTimeToSystemTime(&local, &time);
+        wchar_t stamp[32];
+        std::swprintf(stamp, 32, L"_%04u%02u%02u-%02u%02u%02u.log",
+          time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond);
+        CreateDirectoryW(archive.c_str(), nullptr);
+        MoveFileExW(previous.c_str(), (archive + L"\\" + name + stamp).c_str(), MOVEFILE_REPLACE_EXISTING);
+
+        std::vector<std::wstring> archived;
+        WIN32_FIND_DATAW found;
+        HANDLE search = FindFirstFileW((archive + L"\\" + name + L"_*.log").c_str(), &found);
+        if (search != INVALID_HANDLE_VALUE) {
+          do {
+            archived.push_back(found.cFileName);
+          } while (FindNextFileW(search, &found));
+          FindClose(search);
+        }
+        std::sort(archived.begin(), archived.end());
+        for (size_t i = 0; i + MaxArchivedLogs < archived.size(); i++)
+          DeleteFileW((archive + L"\\" + archived[i]).c_str());
+      }
+
+      MoveFileExW(path.c_str(), previous.c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+
+  }
+#endif
+
   Logger::Logger(const std::string& fileName)
   : m_fileName(fileName) {
 
@@ -73,8 +139,12 @@ namespace dxvk {
 #endif
         auto path = getFileName(m_fileName);
 
-        if (!path.empty())
+        if (!path.empty()) {
+#ifdef _WIN32
+          keepEarlierLogs(str::topath(path.c_str()));
+#endif
           m_fileStream = std::ofstream(str::topath(path.c_str()).c_str());
+        }
       }
 
       std::stringstream stream(message);
