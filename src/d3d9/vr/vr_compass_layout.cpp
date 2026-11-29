@@ -59,6 +59,49 @@ namespace dxvk {
     constexpr int32_t LargeClipAreas = 10;     // the areas of a larger clip
     constexpr float AmmoFrameLine   = 2.0f;    // the ammo frame's line
     constexpr float AmmoDivider     = 2.0f;    // and its dividers
+    constexpr float RoundOutline    = 1.5f;    // a spent cartridge's outline
+
+    // A standing cartridge, its bottom centred at (x, bottom): the case, a
+    // slightly narrower bullet and its tip narrowing to a point; filled, or
+    // only its outline
+    void drawCartridge(VrPaintList& list, float x, float bottom, float width, float height,
+                       const VrColour& colour, bool filled) {
+      float caseTop   = bottom - 0.6f * height;
+      float bulletTop = bottom - 0.78f * height;
+      float top       = bottom - height;
+      float hw = 0.5f * width;
+      float bw = 0.38f * width;
+      float o  = std::min(RoundOutline, 0.3f * width);
+
+      if (filled) {
+        list.fillRect(x - hw, caseTop, x + hw, bottom, colour);
+        list.fillRect(x - bw, bulletTop, x + bw, caseTop - 0.6f * o, colour);
+      } else {
+        list.fillRect(x - hw, bottom - o, x + hw, bottom, colour);
+        list.fillRect(x - hw, caseTop, x + hw, caseTop + o, colour);
+        list.fillRect(x - hw, caseTop + o, x - hw + o, bottom - o, colour);
+        list.fillRect(x + hw - o, caseTop + o, x + hw, bottom - o, colour);
+        list.fillRect(x - bw, bulletTop, x - bw + o, caseTop, colour);
+        list.fillRect(x + bw - o, bulletTop, x + bw, caseTop, colour);
+      }
+
+      // The tip: rows narrowing from the bullet's width to a point
+      int32_t rows = std::max(2, int32_t(std::ceil(bulletTop - top)));
+
+      for (int32_t r = 0; r < rows; r++) {
+        float y1 = bulletTop - float(r) * (bulletTop - top) / float(rows);
+        float y0 = bulletTop - float(r + 1) * (bulletTop - top) / float(rows);
+        float t  = (float(r) + 0.5f) / float(rows);
+        float half = bw * std::sqrt(std::max(0.0f, 1.0f - t * t));
+
+        if (filled || r + 1 == rows || half <= o)
+          list.fillRect(x - half, y0, x + half, y1, colour);
+        else {
+          list.fillRect(x - half, y0, x - half + o, y1, colour);
+          list.fillRect(x + half - o, y0, x + half, y1, colour);
+        }
+      }
+    }
     constexpr float MeterTexels     = 512.0f;
     constexpr float MeterRows       = 32.0f;
     constexpr float MeterLeft       = 98.0f;
@@ -245,7 +288,7 @@ namespace dxvk {
         float scale = text / capitals;
         float gap   = HealthLabelGap * light + 2.0f;
 
-        if (config.ammoNumbers) {
+        if (config.ammoStyle == VrAmmoStyle::Numbers) {
           // "2/6 | 48": the clip, a short bar between, the rounds left
           float clipWidth = VrPaintList::measureText(*font, clipText, scale);
           list.drawText(*font, clipText, left, base, scale, clipColour);
@@ -268,7 +311,32 @@ namespace dxvk {
 
         x0 = left + clipSlot + gap;
         x1 = right - reserveSlot - gap;
-      } else if (config.ammoNumbers) {
+      } else if (config.ammoStyle == VrAmmoStyle::Numbers) {
+        return;
+      }
+
+      if (config.ammoStyle == VrAmmoStyle::Rounds) {
+        // A standing cartridge per round, the spent ones as outlines; a large
+        // clip shows ten, each a tenth of it, and any rounds left fill one
+        bool each = capacity <= MaxRoundSlots;
+        int32_t count  = each ? capacity : LargeClipAreas;
+        int32_t loaded = each ? clip : (clip * LargeClipAreas + capacity - 1) / capacity;
+        float height = 1.5f * text;
+        float bottom = base - 0.5f * text + 0.5f * height;
+        float slot   = (x1 - x0) / float(count);
+        float width  = std::min(0.62f * slot, 0.34f * height);
+
+        if (width < 2.0f)
+          return;
+
+        VrColour spent = clipColour.faded(0.6f);
+
+        for (int32_t i = 0; i < count; i++) {
+          float x = x0 + slot * (float(i) + 0.5f);
+          bool full = i < loaded;
+          drawCartridge(list, x, bottom, width, height, full ? clipColour : spent, full);
+        }
+
         return;
       }
 
@@ -667,6 +735,24 @@ namespace dxvk {
   }
 
 
+  bool vrParseAmmoStyle(const std::string& name, VrAmmoStyle& style) {
+    if (name == "rounds" || name == "Rounds")      { style = VrAmmoStyle::Rounds;  return true; }
+    if (name == "frame" || name == "Frame" || name == "bars" || name == "Bars")
+                                                   { style = VrAmmoStyle::Frame;   return true; }
+    if (name == "numbers" || name == "Numbers")    { style = VrAmmoStyle::Numbers; return true; }
+    return false;
+  }
+
+
+  const char* vrAmmoStyleName(VrAmmoStyle style) {
+    switch (style) {
+      case VrAmmoStyle::Frame:   return "frame";
+      case VrAmmoStyle::Numbers: return "numbers";
+      default:                   return "rounds";
+    }
+  }
+
+
   bool vrSetCompassValue(VrCompassConfig& config, const std::string& name, const std::string& value) {
     auto number = [&] (float low, float high, float& out) {
       char* end = nullptr;
@@ -715,8 +801,7 @@ namespace dxvk {
     else if (name == "ammowidth")      ok = number(0.1f, 1.0f, c.ammoWidth);
     else if (name == "ammofill")       ok = number(0.0f, 1.0f, c.ammoFill);
     else if (name == "ammostyle") {
-      ok = value == "bars" || value == "numbers";
-      c.ammoNumbers = value == "numbers";
+      ok = vrParseAmmoStyle(value, c.ammoStyle);
     }
     else if (name == "ammo") {
       ok = value == "on" || value == "off";
@@ -780,7 +865,7 @@ namespace dxvk {
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
       c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off",
-      c.ammo ? "on" : "off", c.ammoNumbers ? "numbers" : "bars", c.ammoLow, c.ammoReserveLow, c.ammoWidth, c.ammoFill,
+      c.ammo ? "on" : "off", vrAmmoStyleName(c.ammoStyle), c.ammoLow, c.ammoReserveLow, c.ammoWidth, c.ammoFill,
       c.enabled ? "on" : "off", c.health ? "on" : "off", c.healthPicture ? "on" : "off",
       c.healthEcg ? "on" : "off", c.healthEcgScroll ? "on" : "off", c.healthEcgBeat, c.healthEcgPeriod, c.healthAlign == VrHealthAlign::Right ? "right" : "centre",
       c.healthWidth, c.healthLow, c.healthCritical, c.healthPulse ? "on" : "off",

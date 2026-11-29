@@ -273,7 +273,7 @@ namespace dxvk {
 
     // Nothing to show: no layer of the runtime's few spent on an empty image
     // The numbers style draws nothing without the game's font
-    bool ammoShown = m_config.ammo && m_ammo.known && (!m_config.ammoNumbers || m_images.font());
+    bool ammoShown = m_config.ammo && m_ammo.known && (m_config.ammoStyle != VrAmmoStyle::Numbers || m_images.font());
 
     if (!m_config.enabled && !healthShown && !ammoShown) {
       hide();

@@ -63,6 +63,10 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   (a quarter of its size, at least its last round) and red when empty; the rounds left turn yellow below one
   clip and red at none. A second style shows the numbers only (`d3d9.vrAmmoCounterStyle = numbers`); the
   maintainer asked for both, switchable. Shown only while a weapon that takes ammunition is drawn.
+- Cartridges (2026-11-29, the maintainer's wish; the default, to be confirmed in the headset): a third style
+  draws a row of standing cartridges between the numbers, the loaded ones filled and the spent ones as
+  outlines, ten cartridges as tenths for clips over 30 (any rounds left fill one). The frame stays as
+  `d3d9.vrAmmoCounterStyle = frame` (`bars`, its earlier name, still works), the numbers as `numbers`.
 - Headset session h14 (2026-11-27, OpenXR): the lighter strip, the health bar's size and its gap to the
   markers, the red pulse at 15 percent and the ammo frame were all confirmed as defaults; the maintainer
   prefers the frame over the numbers. The orange at 40 percent health should be another colour: the warning

@@ -491,32 +491,69 @@ TEST_CASE(compass_ammo_counter_draws_at_the_left_end_in_the_health_row) {
     VrAmmoState a = ammo;
     if (k == 0) a.known = false;
     if (k == 1) c.ammo = false;
-    if (k == 2) c.ammoNumbers = true;
+    if (k == 2) c.ammoStyle = VrAmmoStyle::Numbers;
     VrPaintList none(VrCompassImage::Width, VrCompassImage::Height);
     vrPaintCompass(none, c, 0.0f, { }, amber, nullptr, VrCompassPictures(), VrHealthState(), a);
     CHECK(none.vertices().empty());
   }
 
-  // A large clip: a filled line with ticks, no tick per round
+  // A large clip in the frame: a filled line with ticks, no tick per round
   ammo.capacity = 240;
   ammo.clip = 100;
+  VrCompassConfig frame = config;
+  frame.ammoStyle = VrAmmoStyle::Frame;
   VrPaintList large(VrCompassImage::Width, VrCompassImage::Height);
-  vrPaintCompass(large, config, 0.0f, { }, amber, nullptr, VrCompassPictures(), VrHealthState(), ammo);
+  vrPaintCompass(large, frame, 0.0f, { }, amber, nullptr, VrCompassPictures(), VrHealthState(), ammo);
   CHECK(!large.vertices().empty() && large.vertices().size() < 200);
+}
+
+
+TEST_CASE(compass_ammo_rounds_are_the_default_and_show_spent_ones_as_outlines) {
+  VrCompassConfig config;
+  CHECK(config.ammoStyle == VrAmmoStyle::Rounds);
+  config.enabled = false;
+  config.health  = false;
+  VrAmmoState ammo;
+  ammo.known = true;
+  ammo.capacity = 6;
+  ammo.reserve = 48;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+
+  auto vertices = [&] (int32_t clip, int32_t capacity) {
+    VrAmmoState a = ammo;
+    a.clip = clip;
+    a.capacity = capacity;
+    VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+    vrPaintCompass(list, config, 0.0f, { }, amber, nullptr, VrCompassPictures(), VrHealthState(), a);
+    for (const VrPaintVertex& v : list.vertices())
+      CHECK(v.x >= 0.0f && v.x < 0.5f * VrCompassImage::Width && v.y >= 85.0f && v.y <= float(VrCompassImage::Height));
+    return list.vertices().size();
+  };
+
+  // An outline takes more rectangles than a filled cartridge: fewer loaded, more drawn
+  size_t full = vertices(6, 6), half = vertices(3, 6), empty = vertices(0, 6);
+  CHECK(full > 0 && full < half && half < empty);
+
+  // A large clip shows ten cartridges, the rounds left filling one
+  size_t large = vertices(1, 240), largeFull = vertices(240, 240);
+  CHECK(largeFull > 0 && largeFull < large && large < 3000);
+  CHECK(vertices(1, 240) != vertices(0, 240));
 }
 
 
 TEST_CASE(compass_ammo_settings_change_by_name) {
   VrCompassConfig config;
-  CHECK(vrSetCompassValue(config, "ammostyle", "numbers") && config.ammoNumbers);
-  CHECK(vrSetCompassValue(config, "ammostyle", "bars") && !config.ammoNumbers);
+  CHECK(vrSetCompassValue(config, "ammostyle", "numbers") && config.ammoStyle == VrAmmoStyle::Numbers);
+  CHECK(vrSetCompassValue(config, "ammostyle", "bars") && config.ammoStyle == VrAmmoStyle::Frame);
+  CHECK(vrSetCompassValue(config, "ammostyle", "frame") && config.ammoStyle == VrAmmoStyle::Frame);
+  CHECK(vrSetCompassValue(config, "ammostyle", "rounds") && config.ammoStyle == VrAmmoStyle::Rounds);
   CHECK(vrSetCompassValue(config, "ammo", "off") && !config.ammo);
   CHECK(vrSetCompassValue(config, "ammolow", "0.5") && config.ammoLow == 0.5f);
   CHECK(vrSetCompassValue(config, "ammoreservelow", "2") && config.ammoReserveLow == 2.0f);
   CHECK(!vrSetCompassValue(config, "ammostyle", "dots"));
   CHECK(!vrSetCompassValue(config, "ammolow", "2"));
   std::string text = vrDescribeCompass(config);
-  CHECK(text.find("ammo=off ammostyle=bars ammolow=0.5 ammoreservelow=2") != std::string::npos);
+  CHECK(text.find("ammo=off ammostyle=rounds ammolow=0.5 ammoreservelow=2") != std::string::npos);
 }
 
 

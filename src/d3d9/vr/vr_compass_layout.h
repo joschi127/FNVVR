@@ -18,6 +18,18 @@ namespace dxvk {
    * and friends. Markers outside the strip's span stay at its nearer end.
    * Below them, the player's health in the look of the game's HP meter.
    */
+  /**
+   * \brief How the ammunition counter shows the clip
+   */
+  enum class VrAmmoStyle : uint32_t {
+    /// A row of standing cartridges, the spent ones as outlines
+    Rounds,
+    /// A frame with an area per round between dividers
+    Frame,
+    /// The numbers only
+    Numbers,
+  };
+
   enum class VrHealthAlign : uint32_t {
     /// Under the middle of the strip
     Centre,
@@ -105,13 +117,13 @@ namespace dxvk {
 
     /// The rounds of the drawn weapon, in the same row as the health bar at
     /// the strip's left end, in the HUD's colour: loaded of the clip's size,
-    /// a frame with an area per round between dividers, the loaded ones
-    /// filled faintly (or numbers only), and the rounds left in the
-    /// inventory; ammoWidth is its width as a share of the strip's. The clip turns yellow at ammoLow of its size and red when
+    /// a row of standing cartridges, the spent ones as outlines (or a frame
+    /// with an area per round, the loaded ones filled faintly, or numbers
+    /// only: ammoStyle), and the rounds left in the inventory; ammoWidth is its width as a share of the strip's. The clip turns yellow at ammoLow of its size and red when
     /// empty, the rest yellow below ammoReserveLow clips and red at none
     /// (the health bar's colours).
     bool     ammo            = true;
-    bool     ammoNumbers     = false;
+    VrAmmoStyle ammoStyle    = VrAmmoStyle::Rounds;
     float    ammoLow         = 0.25f;
     float    ammoReserveLow  = 1.0f;
     float    ammoWidth       = 0.22f;
@@ -121,6 +133,16 @@ namespace dxvk {
   /**
    * \brief The player's health as the compass shows it
    */
+  /**
+   * \brief Reads an ammunition style's name: rounds, frame (or bars, its
+   *    earlier name) or numbers
+   *
+   * \returns \c false for an unknown name, \c style unchanged
+   */
+  bool vrParseAmmoStyle(const std::string& name, VrAmmoStyle& style);
+
+  const char* vrAmmoStyleName(VrAmmoStyle style);
+
   struct VrHealthState {
     /// Whether the health could be read
     bool  known    = false;
