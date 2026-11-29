@@ -173,7 +173,8 @@ namespace dxvk {
   };
 
   /**
-   * \brief How low the clip is: 0 well, 1 low (reload soon), 2 empty
+   * \brief How low the clip is: 0 well, 1 low (reload soon), 2 empty, or
+   *    low with no rounds left to reload
    */
   uint32_t vrAmmoClipBand(const VrCompassConfig& config, const VrAmmoState& ammo);
 

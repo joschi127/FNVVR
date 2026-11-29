@@ -67,6 +67,9 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   draws a row of standing cartridges between the numbers, the loaded ones filled and the spent ones as
   outlines, ten cartridges as tenths for clips over 30 (any rounds left fill one). The frame stays as
   `d3d9.vrAmmoCounterStyle = frame` (`bars`, its earlier name, still works), the numbers as `numbers`.
+  Headset session h18 (2026-11-29): the cartridges are readable, the outlines visible, and preferred over the
+  frame, so they stay the default. The warning colours changed at the maintainer's wish: a low clip turns red
+  instead of yellow when no rounds are left to reload (the rounds left are red), as urgent as an empty one.
 - Headset session h14 (2026-11-27, OpenXR): the lighter strip, the health bar's size and its gap to the
   markers, the red pulse at 15 percent and the ammo frame were all confirmed as defaults; the maintainer
   prefers the frame over the numbers. The orange at 40 percent health should be another colour: the warning

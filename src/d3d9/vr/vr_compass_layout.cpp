@@ -880,7 +880,12 @@ namespace dxvk {
 
     // At least one round low, so that a small clip warns before its last shot
     int32_t low = std::max(int32_t(std::lround(float(ammo.capacity) * std::clamp(config.ammoLow, 0.0f, 1.0f))), 1);
-    return ammo.clip <= low && ammo.capacity > 1 ? 1 : 0;
+
+    if (!(ammo.clip <= low && ammo.capacity > 1))
+      return 0;
+
+    // Low with nothing left to reload: as urgent as empty
+    return ammo.reserve <= 0 ? 2 : 1;
   }
 
 

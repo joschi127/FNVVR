@@ -426,6 +426,12 @@ TEST_CASE(compass_ammo_bands_warn_for_a_low_clip_and_few_rounds_left) {
   a.capacity = 2; a.clip = 1; CHECK(vrAmmoClipBand(config, a) == 1);
   a.capacity = 1; a.clip = 1; CHECK(vrAmmoClipBand(config, a) == 0);
 
+  // Low with nothing left to reload turns red like empty; a clip that is not low stays as it is
+  a.capacity = 6; a.reserve = 0;
+  a.clip = 2; CHECK(vrAmmoClipBand(config, a) == 2);
+  a.clip = 3; CHECK(vrAmmoClipBand(config, a) == 0);
+  a.reserve = 40;
+
   a.capacity = 6;
   a.reserve = 6; CHECK(vrAmmoReserveBand(config, a) == 0);
   a.reserve = 5; CHECK(vrAmmoReserveBand(config, a) == 1);   // fewer than one clip
