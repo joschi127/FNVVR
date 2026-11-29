@@ -60,39 +60,31 @@ namespace dxvk {
       g_lastButton = 0;
     }
 
-    /// A quicksave asked for by the gesture, and the key the hook pressed for it
+    using QuicksaveFn = void (__fastcall*)(void* manager, void* unused);
+
+    /// A quicksave asked for by the gesture, and whether the game's quicksave is as expected
     std::atomic<bool> g_quicksaveTap = { false };
-    int32_t g_quicksaveKey = -1;
+    bool g_quicksaveFound = false;
 
-    /// Presses the key bound to the game's quicksave for one poll: the game
-    /// saves at its usual place, with its own message and its own refusals
-    void tapQuicksaveKey(void* input) {
-      if (g_quicksaveKey >= 0) {
-        field<uint8_t>(input, VrGame::InputKeyStates + g_quicksaveKey)       = 0;
-        field<uint8_t>(input, VrGame::InputKeyStatesBefore + g_quicksaveKey) = ButtonDown;
-        g_quicksaveKey = -1;
-      }
-
-      if (!g_quicksaveTap.exchange(false))
+    /// The game's own quicksave, on the main thread at the input poll (the
+    /// Quicksave control cannot be pressed for it, see VrGame::Quicksave)
+    void quicksaveIfAsked() {
+      if (!g_quicksaveTap.exchange(false) || !g_quicksaveFound)
         return;
 
-      uint8_t key = field<uint8_t>(input, VrGame::InputKeyBindings + VrGame::ControlQuicksave);
+      void* manager = *reinterpret_cast<void**>(VrGame::SaveLoadManager);
 
-      if (key == 0xFF) {
-        Logger::warn("VR: The quicksave gesture found no key bound to Quicksave");
+      if (!manager)
         return;
-      }
 
-      field<uint8_t>(input, VrGame::InputKeyStates + key)       = ButtonDown;
-      field<uint8_t>(input, VrGame::InputKeyStatesBefore + key) = 0;
-      g_quicksaveKey = key;
       Logger::info("VR: Quicksave by the gesture");
+      reinterpret_cast<QuicksaveFn>(VrGame::Quicksave)(manager, nullptr);
     }
 
     void __fastcall pollHook(void* input, void* unused) {
       reinterpret_cast<PollFn>(g_poll)(input, unused);
 
-      tapQuicksaveKey(input);
+      quicksaveIfAsked();
 
       uint32_t left = field<int32_t>(input, VrGame::InputMouseSwapped) ? 1 : 0;
 
@@ -189,6 +181,12 @@ namespace dxvk {
       && VrGameMemory::redirectCall(VrGame::UpdateCursorCallSite, VrGame::UpdateCursor,
            reinterpret_cast<const void*>(&updateCursorHook));
 
+    g_quicksaveFound = VrGameMemory::matches(VrGame::Quicksave,
+      VrGame::QuicksavePrologue, sizeof(VrGame::QuicksavePrologue));
+
+    if (!g_quicksaveFound)
+      Logger::warn("VR: The game's quicksave is not as expected, the quicksave gesture does nothing");
+
     uintptr_t wheelTarget = 0;
 
     if (g_installed && VrGameMemory::callTarget(VrGame::MouseWheelCallSite, &wheelTarget)
@@ -228,7 +226,7 @@ namespace dxvk {
 
 
   void VrMenuCursor::tapQuicksave() {
-    if (g_installed)
+    if (g_installed && g_quicksaveFound)
       g_quicksaveTap = true;
   }
 

@@ -126,15 +126,18 @@ namespace dxvk {
     constexpr uintptr_t InputControllerBindings  = 0x1BE8;
 
     /**
-     * The keyboard in the input object (JIP LN NVSE's OSInputGlobals): the
-     * keys of this poll and the one before (0x80 when down, by DirectInput
-     * key code), and the key bound to each control. Quicksave is control
-     * 0x19; PlayerCharacter::Update quicksaves when it is newly pressed.
+     * The game's quicksave (BGSSaveLoadManager::Quicksave, __thiscall on the
+     * manager, no arguments): shows "Quicksaving..." and saves "Quicksave".
+     * PlayerCharacter's input handling calls it when the Quicksave control
+     * (0x19) is newly pressed (0x00942847). That control is never pressed in
+     * VR: while a gamepad is in use, Controls::GetUserAction (0x00A24660)
+     * reads only the gamepad's bindings, and Quicksave has none.
      */
-    constexpr uintptr_t InputKeyStates           = 0x18F8;
-    constexpr uintptr_t InputKeyStatesBefore     = 0x19F8;
-    constexpr uintptr_t InputKeyBindings         = 0x1B94;
-    constexpr uint32_t  ControlQuicksave         = 0x19;
+    constexpr uintptr_t SaveLoadManager          = 0x011DE134;
+    constexpr uintptr_t Quicksave                = 0x008509A0;
+    constexpr uint8_t   QuicksavePrologue[] = {
+      0x55, 0x8B, 0xEC, 0x51, 0x89, 0x4D, 0xFC, 0x6A, 0x00, 0x51,
+    };
 
     /** The player (PlayerCharacter**) */
     constexpr uintptr_t Player = 0x011DEA3C;

@@ -62,8 +62,8 @@ namespace dxvk {
     static void update(const VrPointerState& state);
 
     /**
-     * \brief Quicksaves at the next poll of the game's input, as the key bound
-     *    to Quicksave would (the quicksave gesture). Nothing without the hook.
+     * \brief Quicksaves with the game's own quicksave at the next poll of the
+     *    game's input (the quicksave gesture). Nothing without the hook.
      */
     static void tapQuicksave();
 
