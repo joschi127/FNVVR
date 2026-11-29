@@ -61,7 +61,10 @@ namespace dxvk {
 
     int32_t mode = *reinterpret_cast<const int32_t*>(player + VrGame::PlayerKillCamMode);
 
-    if (mode == VrGame::KillCamPlayer)
+    // Only the cinematic camera leaves first person: 0 (none) stays, so a
+    // player's or another mod's choice of no kill camera is kept (a co-op mod
+    // set 0 each frame and this set 1 back, both every frame)
+    if (mode != VrGame::KillCamCinematic)
       return;
 
     reinterpret_cast<SetKillCamModeFn>(VrGame::SetKillCamModeCallback)(player, VrGame::KillCamPlayer);
