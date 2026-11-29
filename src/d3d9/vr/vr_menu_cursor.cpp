@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <atomic>
 #include "../../util/log/log.h"
 
 #include "vr_game_addresses.h"
@@ -59,8 +60,39 @@ namespace dxvk {
       g_lastButton = 0;
     }
 
+    /// A quicksave asked for by the gesture, and the key the hook pressed for it
+    std::atomic<bool> g_quicksaveTap = { false };
+    int32_t g_quicksaveKey = -1;
+
+    /// Presses the key bound to the game's quicksave for one poll: the game
+    /// saves at its usual place, with its own message and its own refusals
+    void tapQuicksaveKey(void* input) {
+      if (g_quicksaveKey >= 0) {
+        field<uint8_t>(input, VrGame::InputKeyStates + g_quicksaveKey)       = 0;
+        field<uint8_t>(input, VrGame::InputKeyStatesBefore + g_quicksaveKey) = ButtonDown;
+        g_quicksaveKey = -1;
+      }
+
+      if (!g_quicksaveTap.exchange(false))
+        return;
+
+      uint8_t key = field<uint8_t>(input, VrGame::InputKeyBindings + VrGame::ControlQuicksave);
+
+      if (key == 0xFF) {
+        Logger::warn("VR: The quicksave gesture found no key bound to Quicksave");
+        return;
+      }
+
+      field<uint8_t>(input, VrGame::InputKeyStates + key)       = ButtonDown;
+      field<uint8_t>(input, VrGame::InputKeyStatesBefore + key) = 0;
+      g_quicksaveKey = key;
+      Logger::info("VR: Quicksave by the gesture");
+    }
+
     void __fastcall pollHook(void* input, void* unused) {
       reinterpret_cast<PollFn>(g_poll)(input, unused);
+
+      tapQuicksaveKey(input);
 
       uint32_t left = field<int32_t>(input, VrGame::InputMouseSwapped) ? 1 : 0;
 
@@ -192,6 +224,12 @@ namespace dxvk {
 
   bool VrMenuCursor::companionWheelShown() {
     return g_installed && isMenuActive(VrGame::CompanionWheelMenuId);
+  }
+
+
+  void VrMenuCursor::tapQuicksave() {
+    if (g_installed)
+      g_quicksaveTap = true;
   }
 
 

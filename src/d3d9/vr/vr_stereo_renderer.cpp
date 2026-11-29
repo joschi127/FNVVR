@@ -367,6 +367,7 @@ namespace dxvk {
     renderer->m_caravanValues = std::make_unique<VrCaravanValues>(*renderer->m_painter, backend, renderer->m_gameImages);
 
     renderer->m_controls.setVoiceGestureMode(panel.voiceGesture);
+    renderer->m_controls.setQuicksaveGesture(panel.quicksaveGesture);
 
     if (renderer->m_hudAvailable) {
       renderer->m_worldTiles = std::make_unique<VrWorldTiles>(*renderer->m_painter, backend, renderer->m_gameImages);
@@ -850,6 +851,8 @@ namespace dxvk {
     m_controls.setRightHandAtPipBoy(m_rightHandAtPipBoy ? m_pipBoyControl.lightHoldTime() : 0.0f);
     // A at the Pip-Boy is the voice gesture's while it is on
     m_controls.setVoiceAtPipBoy(m_rightHandAtPipBoy);
+    // B at the Pip-Boy quicksaves instead of jumping while it is on
+    m_controls.setQuicksaveAtPipBoy(m_rightHandAtPipBoy);
 
     // The right grip holsters or draws at the holster, and the trigger does
     // not draw the holstered weapon
@@ -1187,6 +1190,9 @@ namespace dxvk {
     m_controls.setCompanionWheelShown(stereo && VrMenuCursor::companionWheelShown());
     m_controls.setTerminalPanel(m_terminal ? m_terminal->placement() : nullptr);
     m_controls.update(input, state, m_hasReference ? &m_reference : nullptr, menuPanel(), dt);
+
+    if (m_controls.quicksavePressed())
+      VrMenuCursor::tapQuicksave();
 
     if (!m_terminal)
       return;

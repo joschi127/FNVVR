@@ -19,9 +19,12 @@ namespace dxvk {
       m_lightTime  = 0.0f;
       m_activateDown = false;
       m_pressVoice   = false;
+      m_jumpDown       = false;
+      m_pressQuicksave = false;
     }
 
-    m_voicePressed = false;
+    m_voicePressed     = false;
+    m_quicksavePressed = false;
 
     m_blocked &= actions.pressed;
 
@@ -34,6 +37,7 @@ namespace dxvk {
     updateHold(result.isPressed(VrAction::PauseHold), dt);
     // Before Reload may turn into Activate: only A itself is the gesture
     updateVoice(result);
+    updateQuicksave(result);
     updateReload(result);
     updateLight(result, dt);
 
@@ -80,6 +84,23 @@ namespace dxvk {
 
     if (down && m_pressVoice)
       actions.setPressed(VrAction::Activate, false);
+  }
+
+
+  void VrActionFilter::updateQuicksave(VrActionState& actions) {
+    bool down = actions.isPressed(VrAction::Jump);
+
+    // Decided when the press starts: a hand moving away while B is held
+    // neither jumps nor saves again
+    if (down && !m_jumpDown) {
+      m_pressQuicksave   = m_jumpQuicksave;
+      m_quicksavePressed = m_pressQuicksave;
+    }
+
+    m_jumpDown = down;
+
+    if (down && m_pressQuicksave)
+      actions.setPressed(VrAction::Jump, false);
   }
 
 

@@ -125,6 +125,17 @@ namespace dxvk {
     constexpr uintptr_t InputGlobals             = 0x011F35CC;
     constexpr uintptr_t InputControllerBindings  = 0x1BE8;
 
+    /**
+     * The keyboard in the input object (JIP LN NVSE's OSInputGlobals): the
+     * keys of this poll and the one before (0x80 when down, by DirectInput
+     * key code), and the key bound to each control. Quicksave is control
+     * 0x19; PlayerCharacter::Update quicksaves when it is newly pressed.
+     */
+    constexpr uintptr_t InputKeyStates           = 0x18F8;
+    constexpr uintptr_t InputKeyStatesBefore     = 0x19F8;
+    constexpr uintptr_t InputKeyBindings         = 0x1B94;
+    constexpr uint32_t  ControlQuicksave         = 0x19;
+
     /** The player (PlayerCharacter**) */
     constexpr uintptr_t Player = 0x011DEA3C;
 

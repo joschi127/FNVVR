@@ -201,6 +201,9 @@ namespace dxvk {
     if (!voiceGesture.empty() && !vrParseVoiceGestureMode(voiceGesture.c_str(), panel.voiceGesture))
       Logger::warn(str::format("VR: d3d9.vrVoiceGesture = ", voiceGesture, " is unknown (off, toggle or hold), the gesture is off"));
 
+    // B with the right hand at the Pip-Boy quicksaves (the game's own quicksave)
+    panel.quicksaveGesture = config.getOption<bool>("d3d9.vrQuicksaveGesture", panel.quicksaveGesture);
+
     // The compass along the top of the view
     VrCompassConfig& compass = panel.compass;
     compass.enabled   = config.getOption<bool>("d3d9.vrCompass", compass.enabled);

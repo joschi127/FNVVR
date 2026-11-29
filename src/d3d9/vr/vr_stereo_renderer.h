@@ -126,6 +126,7 @@ namespace dxvk {
     VrCompassConfig          compass;
     /// Talking switched by the right hand at the Pip-Boy and A, see VrVoiceGesture
     VrVoiceGestureMode       voiceGesture = VrVoiceGestureMode::Off;
+    bool                     quicksaveGesture = true;
   };
 
   /**

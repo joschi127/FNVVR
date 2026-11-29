@@ -153,6 +153,23 @@ namespace dxvk {
     }
 
     /**
+     * \brief Makes the Jump action (B) the quicksave gesture's from the next press on
+     *
+     * \param [in] atPipBoy Whether the right hand is at the Pip-Boy and
+     *    the gesture is on
+     */
+    void setJumpQuicksave(bool atPipBoy) {
+      m_jumpQuicksave = atPipBoy;
+    }
+
+    /**
+     * \brief Whether a press of the quicksave gesture started in the last update
+     */
+    bool quicksavePressed() const {
+      return m_quicksavePressed;
+    }
+
+    /**
      * \brief Whether the game's Pip-Boy control is held to switch the light
      *
      * Set by the last call to \ref update, in the Game context only.
@@ -192,6 +209,13 @@ namespace dxvk {
     bool  m_voicePressed    = false;
 
     void updateVoice(VrActionState& actions);
+
+    bool  m_jumpQuicksave    = false;
+    bool  m_jumpDown         = false;
+    bool  m_pressQuicksave   = false;
+    bool  m_quicksavePressed = false;
+
+    void updateQuicksave(VrActionState& actions);
 
     void updateHold(bool down, float dt);
 

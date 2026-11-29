@@ -286,3 +286,25 @@ TEST_CASE(reload_taken_by_the_ammunition_reaches_nothing) {
   result = filter.update(pressed(VrAction::Reload), VrInputContext::Game, Frame);
   CHECK(result.isPressed(VrAction::Activate));
 }
+
+
+TEST_CASE(b_at_the_pipboy_quicksaves_instead_of_jumping_once_per_press) {
+  VrActionFilter filter;
+  filter.setJumpQuicksave(true);
+
+  VrActionState result = filter.update(pressed(VrAction::Jump), VrInputContext::Game, Frame);
+  CHECK(filter.quicksavePressed());
+  CHECK(!result.isPressed(VrAction::Jump));
+
+  // Held: no second save, still no jump, also when the hand moves away
+  filter.setJumpQuicksave(false);
+  result = filter.update(pressed(VrAction::Jump), VrInputContext::Game, Frame);
+  CHECK(!filter.quicksavePressed());
+  CHECK(!result.isPressed(VrAction::Jump));
+
+  // Released, then pressed away from the Pip-Boy: a jump
+  filter.update(VrActionState(), VrInputContext::Game, Frame);
+  result = filter.update(pressed(VrAction::Jump), VrInputContext::Game, Frame);
+  CHECK(!filter.quicksavePressed());
+  CHECK(result.isPressed(VrAction::Jump));
+}

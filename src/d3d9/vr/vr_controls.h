@@ -265,6 +265,27 @@ namespace dxvk {
     }
 
     /**
+     * \brief Makes B at the Pip-Boy the quicksave gesture's while it is on
+     */
+    void setQuicksaveAtPipBoy(bool atPipBoy) {
+      m_filter.setJumpQuicksave(atPipBoy && m_quicksaveGesture);
+    }
+
+    /**
+     * \brief Switches the quicksave gesture on or off (d3d9.vrQuicksaveGesture)
+     */
+    void setQuicksaveGesture(bool on) {
+      m_quicksaveGesture = on;
+    }
+
+    /**
+     * \brief Whether the quicksave gesture was pressed in the last update
+     */
+    bool quicksavePressed() const {
+      return m_filter.quicksavePressed();
+    }
+
+    /**
      * \brief Switches the voice gesture's mode (d3d9.vrVoiceGesture)
      */
     void setVoiceGestureMode(VrVoiceGestureMode mode) {
@@ -404,6 +425,7 @@ namespace dxvk {
     bool                        m_cameraFollowsHead = false;
     VrActionFilter              m_filter;
     VrVoiceGesture              m_voice;
+    bool                        m_quicksaveGesture = true;
     VrMenuPointer               m_pointer;
 
     // Context the backend reads the actions in, chosen one frame ahead

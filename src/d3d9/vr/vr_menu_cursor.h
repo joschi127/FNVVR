@@ -62,6 +62,12 @@ namespace dxvk {
     static void update(const VrPointerState& state);
 
     /**
+     * \brief Quicksaves at the next poll of the game's input, as the key bound
+     *    to Quicksave would (the quicksave gesture). Nothing without the hook.
+     */
+    static void tapQuicksave();
+
+    /**
      * \brief Whether the menu panel shows the open Pip-Boy's screen
      *
      * The laser on the panel then places the point the Pip-Boy picks its
