@@ -7,6 +7,7 @@
 #include "../../util/log/log.h"
 #include "../../util/util_string.h"
 
+#include "vr_body_pose.h"
 #include "vr_d3d9_bridge.h"
 #include "vr_fader_size.h"
 #include "vr_game_addresses.h"
@@ -709,6 +710,10 @@ namespace dxvk {
   void VrStereoRenderer::renderFrame(void* main) {
     m_mainThread   = GetCurrentThreadId();
 
+    // The body pose for other mods holds only for a frame that sets it again
+    // (updateBodyPose): not on loading screens, menus or frames not drawn
+    vrSetBodyPose(nullptr, nullptr, nullptr);
+
     if (m_cpuSamplesWanted) {
       m_cpuSamplesWanted = false;
       m_cpuSampler = VrCpuSampler::start(m_mainThread);
@@ -918,6 +923,7 @@ namespace dxvk {
     }
 
     updateNpcGaze();
+    updateBodyPose(input, state);
     updateHolster(input, state);
     updateQuickWheel(input, state);
     updateWeaponHand(input, state, modelCamera, dt);
@@ -2557,6 +2563,39 @@ namespace dxvk {
     VrVector3 head = vrComputeEyeCameraPose(m_gameCameraPose,
       vrComputeEyeInReference(m_reference, m_headPose), VrGameUnitsPerMetre).position;
     m_npcGaze->setHead(&head);
+  }
+
+
+  void VrStereoRenderer::updateBodyPose(
+    const VrInputState&         input,
+          VrGameStateKind       state) {
+    // For other mods (FNVVR_BodyPose): the head and the hands in the world,
+    // only in the game, where the player's character stands
+    if (state != VrGameStateKind::InGame || !m_hasReference || m_viewMoved) {
+      vrSetBodyPose(nullptr, nullptr, nullptr);
+      return;
+    }
+
+    VrGameCameraPose head, hands[VrHandCount];
+    const VrGameCameraPose* parts[VrHandCount] = { };
+
+    if (m_hasHeadPose) {
+      head = vrComputeEyeCameraPose(m_gameCameraPose,
+        vrComputeEyeInReference(m_reference, m_headPose), VrGameUnitsPerMetre);
+    }
+
+    for (uint32_t i = 0; i < VrHandCount; i++) {
+      if (input.controllers[i].isActive) {
+        hands[i] = handInGame(input.controllers[i]);
+        parts[i] = &hands[i];
+      }
+    }
+
+    float body = 0.0f;
+    bool hasBody = m_controls.bodyHeading(body);
+
+    vrSetBodyPose(m_hasHeadPose ? &head : nullptr,
+      parts[uint32_t(VrHand::Left)], parts[uint32_t(VrHand::Right)], hasBody ? &body : nullptr);
   }
 
 

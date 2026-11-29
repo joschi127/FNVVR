@@ -88,6 +88,20 @@ namespace dxvk {
     }
 
     /**
+     * \brief The body's heading the last player update used: the player's
+     *    heading without the head's yaw
+     *
+     * \returns \c false while the head does not drive the look
+     */
+    bool bodyHeading(float& heading) const {
+      if (!m_active)
+        return false;
+
+      heading = m_bodyHeading;
+      return true;
+    }
+
+    /**
      * \brief Replaces the game's camera rotation by the body's
      *
      * Only while the heading and look angle are still the ones written

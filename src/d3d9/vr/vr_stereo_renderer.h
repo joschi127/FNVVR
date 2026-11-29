@@ -851,6 +851,10 @@ namespace dxvk {
 
     void updateNpcGaze();
 
+    void updateBodyPose(
+      const VrInputState&         input,
+            VrGameStateKind       state);
+
     void updateMeleeSwing(const VrInputState& input, VrGameStateKind state, float dt);
 
     void updatePunches(const VrInputState& input, VrGameStateKind state, float dt);
