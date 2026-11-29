@@ -355,6 +355,15 @@ namespace dxvk {
     }
 
     /**
+     * \brief The body's heading without the head's yaw, see VrHeadLook
+     *
+     * \returns \c false while the head does not drive the look
+     */
+    bool bodyHeading(float& heading) const {
+      return m_headLook && m_headLook->bodyHeading(heading);
+    }
+
+    /**
      * \brief Adjusts a camera pose as the last updateCamera did
      */
     bool adjustCamera(VrGameCameraPose& pose) const;

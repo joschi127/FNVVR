@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstring>
 #include <mutex>
 
@@ -26,7 +27,8 @@ namespace dxvk {
   void vrSetBodyPose(
     const VrGameCameraPose* head,
     const VrGameCameraPose* leftHand,
-    const VrGameCameraPose* rightHand) {
+    const VrGameCameraPose* rightHand,
+    const float*            bodyHeading) {
     std::lock_guard lock(g_bodyPoseMutex);
 
     g_bodyPose.frame += 1;
@@ -46,19 +48,30 @@ namespace dxvk {
       put(g_bodyPose.hands[1], *rightHand);
       g_bodyPose.valid |= VrBodyPoseRightHand;
     }
+
+    if (bodyHeading) {
+      g_bodyPose.bodyHeading = *bodyHeading;
+      g_bodyPose.valid |= VrBodyPoseBody;
+    }
   }
 
 
   int32_t vrReadBodyPose(VrBodyPoseExport* out) {
-    if (!out || out->size < sizeof(VrBodyPoseExport))
+    if (!out || out->size < VrBodyPoseFirstSize)
       return -1;
 
     std::lock_guard lock(g_bodyPoseMutex);
 
-    // A larger structure of a later version keeps what this one does not know
+    // A reader of an earlier version gets its part (and no bit for what it
+    // does not know); a larger structure of a later version keeps the rest
+    uint32_t size = std::min<uint32_t>(out->size, sizeof(VrBodyPoseExport));
     std::memcpy(reinterpret_cast<char*>(out) + sizeof(out->size),
       reinterpret_cast<const char*>(&g_bodyPose) + sizeof(g_bodyPose.size),
-      sizeof(VrBodyPoseExport) - sizeof(out->size));
+      size - sizeof(out->size));
+
+    if (size < sizeof(VrBodyPoseExport))
+      out->valid &= ~VrBodyPoseBody;
+
     return out->valid ? 1 : 0;
   }
 

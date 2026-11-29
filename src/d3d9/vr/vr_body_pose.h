@@ -29,11 +29,19 @@ namespace dxvk {
     /// Left, then right hand: the grip's position, then the direction the
     /// controller points and its up, game units
     float    hands[2][9];
+    /// The body's heading without the head's yaw, radians as the game's
+    /// heading (the player's heading is it plus the head's yaw); since the
+    /// second version
+    float    bodyHeading;
   };
+
+  /// The size of the first version (without bodyHeading)
+  constexpr uint32_t VrBodyPoseFirstSize = 3 * sizeof(uint32_t) + 27 * sizeof(float);
 
   constexpr uint32_t VrBodyPoseHead      = 1u << 0;
   constexpr uint32_t VrBodyPoseLeftHand  = 1u << 1;
   constexpr uint32_t VrBodyPoseRightHand = 1u << 2;
+  constexpr uint32_t VrBodyPoseBody      = 1u << 3;
 
   /**
    * \brief Sets the pose of this frame
@@ -44,14 +52,16 @@ namespace dxvk {
   void vrSetBodyPose(
     const VrGameCameraPose* head,
     const VrGameCameraPose* leftHand,
-    const VrGameCameraPose* rightHand);
+    const VrGameCameraPose* rightHand,
+    const float*            bodyHeading = nullptr);
 
   /**
    * \brief Reads the pose of the last frame, from any thread
    *
    * \param [in,out] out The reader's structure, its size set
    * \returns 1 with a valid part, 0 without one, -1 for a size this
-   *    version cannot fill (smaller than the first version's)
+   *    version cannot fill (smaller than the first version's). A reader of
+   *    the first version gets that part only.
    */
   int32_t vrReadBodyPose(VrBodyPoseExport* out);
 

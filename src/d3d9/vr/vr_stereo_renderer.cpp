@@ -2591,8 +2591,11 @@ namespace dxvk {
       }
     }
 
+    float body = 0.0f;
+    bool hasBody = m_controls.bodyHeading(body);
+
     vrSetBodyPose(m_hasHeadPose ? &head : nullptr,
-      parts[uint32_t(VrHand::Left)], parts[uint32_t(VrHand::Right)]);
+      parts[uint32_t(VrHand::Left)], parts[uint32_t(VrHand::Right)], hasBody ? &body : nullptr);
   }
 
 
