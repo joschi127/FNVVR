@@ -239,6 +239,7 @@ namespace dxvk {
     compass.markerSize  = std::clamp(config.getOption<float>("d3d9.vrCompassMarkerSize", compass.markerSize), 0.5f, 1.5f);
     compass.gameStrip   = config.getOption<bool>("d3d9.vrCompassGameStrip", compass.gameStrip);
     compass.markerDistance = config.getOption<bool>("d3d9.vrCompassMarkerDistance", compass.markerDistance);
+    compass.markerDistanceSize = std::clamp(config.getOption<float>("d3d9.vrCompassDistanceSize", compass.markerDistanceSize), 0.5f, 3.0f);
     compass.backdropOpacity = std::clamp(config.getOption<float>("d3d9.vrCompassBackdropOpacity", compass.backdropOpacity), 0.0f, 1.0f);
 
     // Colours as RRGGBB; DXVK gives an empty text for an option not set

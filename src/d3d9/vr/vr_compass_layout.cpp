@@ -716,7 +716,7 @@ namespace dxvk {
         // nearer end of the strip so that it stays in the image
         if (font && config.markerDistance && marker.metres >= 0) {
           std::string text = vrCompassDistanceText(marker.metres);
-          float size      = std::clamp(config.markerSize, 0.5f, 1.5f);
+          float size      = std::clamp(config.markerSize, 0.5f, 1.5f) * std::clamp(config.markerDistanceSize, 0.5f, 3.0f);
           float textScale = 17.0f * size / capitals;
           float textWidth = VrPaintList::measureText(*font, text, textScale);
           // Clear of the arrow, about half the row's height wide
@@ -796,6 +796,7 @@ namespace dxvk {
     else if (name == "quest")    ok = number(0.5f, 2.0f, c.questScale);
     else if (name == "stripheight") ok = number(0.5f, 1.0f, c.stripHeight);
     else if (name == "markersize")  ok = number(0.5f, 1.5f, c.markerSize);
+    else if (name == "distancesize")   ok = number(0.5f, 3.0f, c.markerDistanceSize);
     else if (name == "ammolow")        ok = number(0.0f, 1.0f, c.ammoLow);
     else if (name == "ammoreservelow") ok = number(0.0f, 10.0f, c.ammoReserveLow);
     else if (name == "ammowidth")      ok = number(0.1f, 1.0f, c.ammoWidth);
@@ -861,10 +862,10 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
-      c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off",
+      c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off", c.markerDistanceSize,
       c.ammo ? "on" : "off", vrAmmoStyleName(c.ammoStyle), c.ammoLow, c.ammoReserveLow, c.ammoWidth, c.ammoFill,
       c.enabled ? "on" : "off", c.health ? "on" : "off", c.healthPicture ? "on" : "off",
       c.healthEcg ? "on" : "off", c.healthEcgScroll ? "on" : "off", c.healthEcgBeat, c.healthEcgPeriod, c.healthAlign == VrHealthAlign::Right ? "right" : "centre",

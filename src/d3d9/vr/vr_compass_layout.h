@@ -122,6 +122,10 @@ namespace dxvk {
     /// only: ammoStyle), and the rounds left in the inventory; ammoWidth is its width as a share of the strip's. The clip turns yellow at ammoLow of its size and red when
     /// empty, the rest yellow below ammoReserveLow clips and red at none
     /// (the health bar's colours).
+    /// Size of the distance beside the quest and own markers, as a factor
+    /// of its first size (17 image pixels at the marker size)
+    float    markerDistanceSize = 1.5f;
+
     bool     ammo            = true;
     VrAmmoStyle ammoStyle    = VrAmmoStyle::Rounds;
     float    ammoLow         = 0.25f;
