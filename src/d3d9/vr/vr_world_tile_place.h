@@ -101,7 +101,7 @@ namespace dxvk {
    * that appears in the middle of the view, a little below it, when the
    * first line appears, and then stands still in the room: the head can
    * turn to read it. It appears in the middle of the view again once all
-   * lines were gone, or when a line changes while the head turned far away.
+   * lines were gone.
    */
   struct VrStandTileConfig {
     /// Distance from the head, in metres

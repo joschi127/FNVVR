@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include "vr_game_space.h"
@@ -37,6 +38,10 @@ namespace dxvk {
 
   /// The size of the first version (without bodyHeading)
   constexpr uint32_t VrBodyPoseFirstSize = 3 * sizeof(uint32_t) + 27 * sizeof(float);
+
+  // The layout other mods read: only ever grows at the end
+  static_assert(sizeof(VrBodyPoseExport) == 124, "FNVVR_BodyPose layout changed");
+  static_assert(offsetof(VrBodyPoseExport, bodyHeading) == VrBodyPoseFirstSize, "FNVVR_BodyPose layout changed");
 
   constexpr uint32_t VrBodyPoseHead      = 1u << 0;
   constexpr uint32_t VrBodyPoseLeftHand  = 1u << 1;

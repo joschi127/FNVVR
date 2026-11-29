@@ -229,6 +229,9 @@ namespace dxvk {
   VrStereoRenderer::~VrStereoRenderer() {
     // The patched calls stay in place and fall through to the game's own code
     g_stereoRenderer = nullptr;
+    // Other mods must not keep a pose or an open microphone from a renderer gone
+    vrSetBodyPose(nullptr, nullptr, nullptr);
+    vrSetVoiceGestureState(-1);
     hidePanel();
     hideHud();
     hideHandHud();
@@ -710,9 +713,13 @@ namespace dxvk {
   void VrStereoRenderer::renderFrame(void* main) {
     m_mainThread   = GetCurrentThreadId();
 
-    // The body pose for other mods holds only for a frame that sets it again
-    // (updateBodyPose): not on loading screens, menus or frames not drawn
-    vrSetBodyPose(nullptr, nullptr, nullptr);
+    // The body pose for other mods holds only while frames set it again
+    // (updateBodyPose): not on loading screens, menus or frames not drawn.
+    // Cleared here only when the last frame did not set it, so that a reader
+    // on another thread does not see it gone while this frame waits
+    if (!m_bodyPoseSet)
+      vrSetBodyPose(nullptr, nullptr, nullptr);
+    m_bodyPoseSet = false;
 
     if (m_cpuSamplesWanted) {
       m_cpuSamplesWanted = false;
@@ -2571,6 +2578,8 @@ namespace dxvk {
           VrGameStateKind       state) {
     // For other mods (FNVVR_BodyPose): the head and the hands in the world,
     // only in the game, where the player's character stands
+    m_bodyPoseSet = true;
+
     if (state != VrGameStateKind::InGame || !m_hasReference || m_viewMoved) {
       vrSetBodyPose(nullptr, nullptr, nullptr);
       return;

@@ -345,9 +345,9 @@ namespace dxvk {
    * Names: width, top (shares of the field of view), angle, topdeg (degrees
    * or "auto"), distance, span, backdrop (on|off), opacity, gap (with the
    * band), gapnoband, quest, stripheight, markersize, gamestrip (on|off),
-   * markerdistance (on|off),
+   * markerdistance (on|off), distancesize,
    * compass (on|off: the strip and markers),
-   * ammo (on|off), ammostyle (bars|numbers), ammolow, ammoreservelow,
+   * ammo (on|off), ammostyle (rounds|frame|numbers), ammolow, ammoreservelow,
    * ammowidth, ammofill,
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,

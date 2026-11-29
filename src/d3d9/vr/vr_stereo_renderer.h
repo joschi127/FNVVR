@@ -740,6 +740,8 @@ namespace dxvk {
     // Latest tracked head pose, used to place the panel
     VrPose m_headPose;
     bool   m_hasHeadPose   = false;
+    /// Whether the last frame set the body pose for other mods (updateBodyPose)
+    bool   m_bodyPoseSet   = false;
 
     // The panel shows the whole frame. The staging texture is only used
     // when the backbuffer has an alpha channel, see copyPanelImage.
