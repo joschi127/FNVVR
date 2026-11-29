@@ -65,7 +65,8 @@ their lines larger on a panel of their own, in the tiles' colour, on a dark area
   entry (`NVCoopTalkEdge0x1`, `NVCoopTalkBar0`) are the lines' decoration and only hidden.
 - The lines are in the order of the list, then from the top of the screen down; long lines wrap, the newest eight are kept.
 - The panel appears in the middle of the view, `d3d9.vrHudStandBelow` degrees below it and `d3d9.vrHudStandDistance`
-  metres away, when the first line appears, and then stands still in the room so that the head can turn to read it. It
-  comes back to the middle of the view once all lines were gone, or when a line changes while the head turned farther
-  away than `d3d9.vrHudStandTurnAgain` degrees.
+  metres away, when the first line appears, and then stands still in the room the headset tracks, so that the head can
+  turn to read it; walking and turning with the stick take it along. It comes back to the middle of the view once all
+  lines were gone. (Bringing it back when a line changed after turning far away was dropped after headset session h16:
+  not needed, since it comes along anyway.)
 - Nothing changes for the other mod: it keeps drawing its tiles as on the flat screen.

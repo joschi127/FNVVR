@@ -93,15 +93,13 @@ namespace dxvk {
   }
 
 
-  bool VrStandTilePlacer::update(const VrStandTileConfig& config, bool shown, bool changed, const VrPose& head) {
+  bool VrStandTilePlacer::update(const VrStandTileConfig& config, bool shown, const VrPose& head) {
     if (!shown) {
       m_shown = false;
       return false;
     }
 
-    float again = std::clamp(config.turnAgain, 5.0f, 180.0f) * 3.14159265f / 180.0f;
-
-    if (!m_shown || (changed && vrAngleFromView(head, m_pose.position) > again)) {
+    if (!m_shown) {
       m_pose  = vrStandTilePose(config, head);
       m_shown = true;
       return true;

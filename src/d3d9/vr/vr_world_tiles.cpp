@@ -514,7 +514,7 @@ namespace dxvk {
     if (m_standPanel)
       m_standPanel->hide();
     m_standPlaced = false;
-    m_standPlacer.update(m_standConfig, false, false, VrPose());
+    m_standPlacer.update(m_standConfig, false, VrPose());
   }
 
 
@@ -601,7 +601,7 @@ namespace dxvk {
     }
 
     bool changed = any && (!m_standDrawn || key != m_standDrawnKey);
-    bool placed  = m_standPlacer.update(m_standConfig, any, changed, head);
+    bool placed  = m_standPlacer.update(m_standConfig, any, head);
 
     if (!any) {
       if (m_standPanel)

@@ -112,9 +112,6 @@ namespace dxvk {
     float width     = 1.5f;
     /// Opacity of the dark area behind the lines, 0 to 1
     float opacity   = 0.55f;
-    /// A line that changes while the head turned farther from the panel than
-    /// this brings it back to the middle of the view, in degrees
-    float turnAgain = 60.0f;
   };
 
   /**
@@ -130,7 +127,8 @@ namespace dxvk {
   float vrAngleFromView(const VrPose& head, const VrVector3& point);
 
   /**
-   * \brief Keeps a standing panel where it appeared, see VrStandTileConfig
+   * \brief Keeps a standing panel where it appeared, see VrStandTileConfig:
+   *    it comes back to the middle of the view only once all lines were gone
    */
   class VrStandTilePlacer {
 
@@ -140,11 +138,10 @@ namespace dxvk {
      * \brief Updates the panel's place for a frame
      *
      * \param [in] shown Whether there are lines to show
-     * \param [in] changed Whether the lines changed this frame
      * \param [in] head Head pose in tracking space
      * \returns Whether the panel was placed anew
      */
-    bool update(const VrStandTileConfig& config, bool shown, bool changed, const VrPose& head);
+    bool update(const VrStandTileConfig& config, bool shown, const VrPose& head);
 
     const VrPose& pose() const {
       return m_pose;

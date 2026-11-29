@@ -43,26 +43,20 @@ TEST_CASE(stand_tile_stays_where_it_appeared) {
   VrStandTileConfig config;
   VrStandTilePlacer placer;
 
-  CHECK(!placer.update(config, false, false, headLookingYaw(0.0f)));
-  CHECK(placer.update(config, true, true, headLookingYaw(0.0f)));
+  CHECK(!placer.update(config, false, headLookingYaw(0.0f)));
+  CHECK(placer.update(config, true, headLookingYaw(0.0f)));
   VrVector3 first = placer.pose().position;
 
-  // Turning the head leaves it where it is, also with new lines nearby
-  CHECK(!placer.update(config, true, false, headLookingYaw(40.0f)));
-  CHECK(!placer.update(config, true, true, headLookingYaw(40.0f)));
+  // Turning the head leaves it where it is, also far away (new lines do not bring it back)
+  CHECK(!placer.update(config, true, headLookingYaw(40.0f)));
+  CHECK(!placer.update(config, true, headLookingYaw(90.0f)));
   CHECK_NEAR(vrLength(placer.pose().position - first), 0.0, 1.0e-5);
 
-  // Turned far away, it stays until a line changes, then comes back
-  CHECK(!placer.update(config, true, false, headLookingYaw(90.0f)));
-  CHECK(placer.update(config, true, true, headLookingYaw(90.0f)));
+  // Once all lines were gone it appears in the middle of the view again
+  CHECK(!placer.update(config, false, headLookingYaw(90.0f)));
+  CHECK(placer.update(config, true, headLookingYaw(90.0f)));
   CHECK(vrLength(placer.pose().position - first) > 1.0f);
   CHECK(vrAngleFromView(headLookingYaw(90.0f), placer.pose().position) < 0.2f);
-
-  // Once all lines were gone it appears in the middle of the view again
-  VrVector3 second = placer.pose().position;
-  CHECK(!placer.update(config, false, true, headLookingYaw(0.0f)));
-  CHECK(placer.update(config, true, true, headLookingYaw(0.0f)));
-  CHECK(vrLength(placer.pose().position - second) > 1.0f);
 }
 
 
