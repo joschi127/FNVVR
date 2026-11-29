@@ -91,7 +91,8 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   `d3d9.vrCompassMarkerDistance = False`. To be tried in the headset. The number may overlap a marker right
   beside it (such as a friend's); the maintainer is fine with that (2026-11-28), it only keeps clear of the image's edge.
   Headset session h16 (2026-11-29): too small; its own size `d3d9.vrCompassDistanceSize` (factor, default 1.5
-  for now), the default to be chosen from emulator images of 1.25, 1.5 and 2.
+  for now), the default to be chosen from emulator images of 1.25, 1.5 and 2. Headset session h19 (2026-11-29): 1.5
+  chosen over 1.25 and 2, so it stays the default.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of
