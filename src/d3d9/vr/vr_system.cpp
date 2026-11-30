@@ -195,6 +195,8 @@ namespace dxvk {
     stand.below     = std::clamp(config.getOption<float>("d3d9.vrHudStandBelow", stand.below), -60.0f, 60.0f);
     stand.width     = std::clamp(config.getOption<float>("d3d9.vrHudStandWidth", stand.width), 0.2f, 5.0f);
     stand.opacity   = std::clamp(config.getOption<float>("d3d9.vrHudStandOpacity", stand.opacity), 0.0f, 1.0f);
+    stand.textSize  = std::clamp(config.getOption<float>("d3d9.vrHudStandTextSize", stand.textSize), 0.3f, 1.5f);
+    stand.speakerGap = std::clamp(config.getOption<float>("d3d9.vrHudStandSpeakerGap", stand.speakerGap), 0.0f, 2.0f);
 
     // Talking switched by a gesture, for a mod with voice chat (off, toggle, hold)
     std::string voiceGesture = config.getOption<std::string>("d3d9.vrVoiceGesture", "off");

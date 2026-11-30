@@ -51,7 +51,7 @@ namespace dxvk {
     constexpr float    StandCapitals = 44.0f;
     constexpr float    StandPad      = 28.0f;
     // At most this many lines, the newest kept
-    constexpr size_t   StandMaxLines = 8;
+    constexpr size_t   StandMaxLines = 12;
     // A line tile below this alpha (of 255) counts as hidden
     constexpr float    StandMinAlpha = 12.0f;
     // A line tile's own children searched for its text (a rect holding a text)
@@ -530,33 +530,58 @@ namespace dxvk {
     }
 
     float capitals = std::max(font->metrics.glyph('A').ascent, 1.0f);
-    float scale    = StandCapitals / capitals;
+    float textSize = std::clamp(m_standConfig.textSize, 0.3f, 1.5f);
+    float capitalsHeight = StandCapitals * textSize;
+    float scale    = capitalsHeight / capitals;
     float lineStep = std::max(font->metrics.lineHeight() * scale, 1.0f);
     float maxWidth = float(StandWidth) - 2.0f * StandPad;
+    float gapStep  = std::clamp(m_standConfig.speakerGap, 0.0f, 2.0f) * lineStep;
 
-    struct Row { std::string text; VrColour colour; };
+    // A line of another speaker than the one before starts after a gap
+    struct Row { std::string text; VrColour colour; bool gapBefore; };
     std::vector<Row> rows;
+    std::string lastSpeaker;
 
     for (const StandLine& line : m_standLines) {
       auto measure = [&] (const std::string& s) { return VrPaintList::measureText(*font, s, scale); };
+      std::string speaker = vrTalkSpeaker(line.text);
+      bool gap = !rows.empty() && !speaker.empty() && speaker != lastSpeaker;
 
-      for (std::string& wrapped : vrWrapText(line.text, maxWidth, measure))
-        rows.push_back({ std::move(wrapped), line.colour });
+      if (!speaker.empty())
+        lastSpeaker = speaker;
+
+      for (std::string& wrapped : vrWrapText(line.text, maxWidth, measure)) {
+        rows.push_back({ std::move(wrapped), line.colour, gap });
+        gap = false;
+      }
     }
 
     // The newest lines, as many as fit
-    size_t fit = std::min<size_t>(StandMaxLines, size_t((float(StandHeight) - 2.0f * StandPad) / lineStep));
+    float room = float(StandHeight) - 2.0f * StandPad;
+    float used = 0.0f;
+    size_t keep = 0;
 
-    if (rows.size() > fit)
-      rows.erase(rows.begin(), rows.begin() + (rows.size() - fit));
+    while (keep < rows.size() && keep < StandMaxLines && used + lineStep <= room) {
+      const Row& row = rows[rows.size() - 1 - keep];
+      used += lineStep + (row.gapBefore ? gapStep : 0.0f);
+      keep++;
+    }
+
+    if (rows.size() > keep)
+      rows.erase(rows.begin(), rows.begin() + (rows.size() - keep));
+
+    if (!rows.empty())
+      rows.front().gapBefore = false;
 
     float textWidth = 0.0f;
+    float blockHeight = 0.0f;
 
-    for (const Row& row : rows)
+    for (const Row& row : rows) {
       textWidth = std::max(textWidth, VrPaintList::measureText(*font, row.text, scale));
+      blockHeight += lineStep + (row.gapBefore ? gapStep : 0.0f);
+    }
 
     // The block in the middle of the image, the dark area behind it
-    float blockHeight = lineStep * float(rows.size());
     float left   = 0.5f * (float(StandWidth) - textWidth);
     float top    = 0.5f * (float(StandHeight) - blockHeight);
 
@@ -567,9 +592,12 @@ namespace dxvk {
         top + blockHeight + 0.6f * StandPad, 0.8f * StandPad, { 0.0f, 0.0f, 0.0f, std::clamp(m_standConfig.opacity, 0.0f, 1.0f) });
     }
 
-    float baseline = top + 0.5f * lineStep + 0.5f * StandCapitals;
+    float baseline = top + 0.5f * lineStep + 0.5f * capitalsHeight;
 
     for (const Row& row : rows) {
+      if (row.gapBefore)
+        baseline += gapStep;
+
       m_standList.drawText(*font, row.text, left, baseline, scale, row.colour);
       baseline += lineStep;
     }

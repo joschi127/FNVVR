@@ -100,3 +100,13 @@ TEST_CASE(stand_tile_text_wraps_at_spaces) {
 
   CHECK(vrWrapText(" ", 10.0f, chars).empty());
 }
+
+
+TEST_CASE(talk_speaker_is_the_short_name_before_the_colon) {
+  CHECK(vrTalkSpeaker("JOSH: Who are you?") == "JOSH");
+  CHECK(vrTalkSpeaker("> JOSH: Who are you?") == "JOSH");
+  CHECK(vrTalkSpeaker("JOHNSON NASH: Name's Nash: trader.") == "JOHNSON NASH");
+  CHECK(vrTalkSpeaker("no speaker here").empty());
+  CHECK(vrTalkSpeaker(": nothing before").empty());
+  CHECK(vrTalkSpeaker("a very long sentence that happens to have a colon much later on: here").empty());
+}

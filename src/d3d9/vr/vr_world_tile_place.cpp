@@ -130,6 +130,19 @@ namespace dxvk {
   }
 
 
+  std::string vrTalkSpeaker(const std::string& line) {
+    constexpr size_t MostNameLength = 40;
+
+    size_t start = line.compare(0, 2, "> ") == 0 ? 2 : 0;
+    size_t colon = line.find(": ", start);
+
+    if (colon == std::string::npos || colon == start || colon - start > MostNameLength)
+      return std::string();
+
+    return line.substr(start, colon - start);
+  }
+
+
   std::vector<std::string> vrWrapText(const std::string& text, float width,
       const std::function<float (const std::string&)>& measure) {
     std::vector<std::string> out;

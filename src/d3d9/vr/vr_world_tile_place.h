@@ -112,6 +112,10 @@ namespace dxvk {
     float width     = 1.5f;
     /// Opacity of the dark area behind the lines, 0 to 1
     float opacity   = 0.55f;
+    /// Size of the text, 1 being the first size (capitals 44 of the image's 600 pixels high)
+    float textSize  = 0.75f;
+    /// Room between lines of different speakers, in lines
+    float speakerGap = 0.5f;
   };
 
   /**
@@ -178,5 +182,12 @@ namespace dxvk {
    */
   std::vector<std::string> vrWrapText(const std::string& text, float width,
     const std::function<float (const std::string&)>& measure);
+
+  /**
+   * \brief Who says a line of a conversation: the name before ": " at its
+   *    start ("JOSH: Who are you?", also "> JOSH: ..." for a chosen answer),
+   *    or nothing when the line does not start with a short name
+   */
+  std::string vrTalkSpeaker(const std::string& line);
 
 }
