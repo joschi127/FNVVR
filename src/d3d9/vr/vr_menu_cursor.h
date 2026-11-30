@@ -68,6 +68,12 @@ namespace dxvk {
     static void tapQuicksave();
 
     /**
+     * \brief Whether the quicksave gesture can save (the hook and the game's
+     *    quicksave were found); without it B at the Pip-Boy jumps as before
+     */
+    static bool quicksaveAvailable();
+
+    /**
      * \brief Whether the menu panel shows the open Pip-Boy's screen
      *
      * The laser on the panel then places the point the Pip-Boy picks its

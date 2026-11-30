@@ -61,6 +61,22 @@ namespace dxvk {
     }
 
     using QuicksaveFn = void (__fastcall*)(void* manager, void* unused);
+    using IsDeadFn    = uint32_t (__thiscall*)(uintptr_t actor, uint32_t notEssential);
+
+    /// Whether the game may quicksave now: a living player, no menu, no
+    /// loading screen, no save loading (the game's own caller only runs in play)
+    bool quicksaveAllowed() {
+      uintptr_t player = *reinterpret_cast<const uintptr_t*>(VrGame::Player);
+
+      if (!player || *reinterpret_cast<const uint8_t*>(VrGame::MenuMode)
+       || *reinterpret_cast<void* const*>(VrGame::LoadingMenu)
+       || reinterpret_cast<bool (__cdecl*)()>(VrGame::IsInMenuMode)())
+        return false;
+
+      auto vtable = *reinterpret_cast<const uintptr_t*>(player);
+      auto isDead = *reinterpret_cast<const IsDeadFn*>(vtable + VrGame::ActorIsDeadSlot);
+      return !(isDead(player, 0) & 0xFF);
+    }
 
     /// A quicksave asked for by the gesture, and whether the game's quicksave is as expected
     std::atomic<bool> g_quicksaveTap = { false };
@@ -76,6 +92,11 @@ namespace dxvk {
 
       if (!manager)
         return;
+
+      if (!quicksaveAllowed()) {
+        Logger::info("VR: Quicksave by the gesture left out: the player is dead, or a menu or loading screen is up");
+        return;
+      }
 
       Logger::info("VR: Quicksave by the gesture");
       reinterpret_cast<QuicksaveFn>(VrGame::Quicksave)(manager, nullptr);
@@ -222,6 +243,11 @@ namespace dxvk {
 
   bool VrMenuCursor::companionWheelShown() {
     return g_installed && isMenuActive(VrGame::CompanionWheelMenuId);
+  }
+
+
+  bool VrMenuCursor::quicksaveAvailable() {
+    return g_installed && g_quicksaveFound;
   }
 
 

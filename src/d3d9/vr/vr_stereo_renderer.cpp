@@ -367,7 +367,7 @@ namespace dxvk {
     renderer->m_caravanValues = std::make_unique<VrCaravanValues>(*renderer->m_painter, backend, renderer->m_gameImages);
 
     renderer->m_controls.setVoiceGestureMode(panel.voiceGesture);
-    renderer->m_controls.setQuicksaveGesture(panel.quicksaveGesture);
+    renderer->m_controls.setQuicksaveGesture(panel.quicksaveGesture && VrMenuCursor::quicksaveAvailable());
 
     if (renderer->m_hudAvailable) {
       renderer->m_worldTiles = std::make_unique<VrWorldTiles>(*renderer->m_painter, backend, renderer->m_gameImages);
@@ -1108,6 +1108,10 @@ namespace dxvk {
     VrInputState input = m_backend.pollInput(timing.predictedDisplayTime);
     trackHead(input);
 
+    // No hand is at the Pip-Boy on a panel frame (a menu or loading screen)
+    m_rightHandAtPipBoy = false;
+    m_controls.setVoiceAtPipBoy(false);
+    m_controls.setQuicksaveAtPipBoy(false);
     updateControls(input, state, false, float(timing.predictedPeriod) * 1e-9f);
 
     // Nothing in the world can be pointed at without the stereo view

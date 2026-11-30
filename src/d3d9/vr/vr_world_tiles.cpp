@@ -545,6 +545,9 @@ namespace dxvk {
     for (const StandLine& line : m_standLines) {
       auto measure = [&] (const std::string& s) { return VrPaintList::measureText(*font, s, scale); };
       std::string speaker = vrTalkSpeaker(line.text);
+      for (char& c : speaker)
+        c = (c >= 'a' && c <= 'z') ? char(c - 'a' + 'A') : c;
+
       bool gap = !rows.empty() && !speaker.empty() && speaker != lastSpeaker;
 
       if (!speaker.empty())
