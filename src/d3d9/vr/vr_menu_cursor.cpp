@@ -190,7 +190,7 @@ namespace dxvk {
         field<float>(interfaceManager, VrGame::InterfacePipBoyMouseX)     = u * height * aspect;
         field<float>(interfaceManager, VrGame::InterfacePipBoyMouseY)     = v * height;
         field<bool>(interfaceManager,  VrGame::InterfaceOverPipBoyScreen) = true;
-        field<bool>(interfaceManager,  VrGame::InterfaceOverRenderedMenu) = true;
+        field<bool>(interfaceManager,  VrGame::InterfaceMouseOverRenderedMenu) = true;
       }
     }
 

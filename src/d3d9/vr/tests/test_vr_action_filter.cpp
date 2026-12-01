@@ -385,6 +385,29 @@ TEST_CASE(a_held_activate_does_not_release_the_slide) {
 }
 
 
+TEST_CASE(the_voice_gesture_goes_before_releasing_the_slide_and_opening) {
+  VrActionFilter filter;
+  filter.setActivateVoice(true);
+  filter.setActivateReleasesSlide(true);
+  filter.setActivateOpens(true);
+
+  VrActionState result = filter.update(pressed(VrAction::Activate), VrInputContext::Game, Frame);
+  CHECK(filter.voicePressed());
+  CHECK(filter.voiceHeld());
+  CHECK(!filter.slideReleased());
+  CHECK(!result.isPressed(VrAction::Activate));
+  CHECK(!result.isPressed(VrAction::Reload));
+
+  // Without the gesture the next press releases the slide
+  filter.setActivateVoice(false);
+  filter.update(VrActionState(), VrInputContext::Game, Frame);
+  result = filter.update(pressed(VrAction::Activate), VrInputContext::Game, Frame);
+  CHECK(!filter.voicePressed());
+  CHECK(filter.slideReleased());
+  CHECK(!result.isPressed(VrAction::Activate));
+}
+
+
 TEST_CASE(activate_releases_no_slide_in_menus) {
   VrActionFilter filter;
   filter.setActivateReleasesSlide(true);
