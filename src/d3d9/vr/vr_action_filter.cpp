@@ -16,8 +16,8 @@ namespace dxvk {
       m_tapPulse   = 0.0f;
       m_reloadDown = false;
       m_grabDown = false;
-      m_lightTime  = 0.0f;
       m_activateDown = false;
+      m_lightTime  = 0.0f;
       m_pressVoice   = false;
       m_jumpDown       = false;
       m_pressQuicksave = false;
@@ -27,6 +27,7 @@ namespace dxvk {
     m_quicksavePressed = false;
 
     m_blocked &= actions.pressed;
+    m_slideReleased = false;
 
     VrActionState result = actions;
     result.pressed &= ~m_blocked;
@@ -35,10 +36,15 @@ namespace dxvk {
       return result;
 
     updateHold(result.isPressed(VrAction::PauseHold), dt);
-    // Before Reload may turn into Activate: only A itself is the gesture
-    updateVoice(result);
+    // Before the left hand's Reload becomes Activate, so that only A itself
+    // is the voice gesture and only A opens
+    bool opens = updateActivate(result);
     updateQuicksave(result);
     updateReload(result);
+
+    if (opens)
+      result.setPressed(VrAction::Reload, true);
+
     updateLight(result, dt);
 
     result.setPressed(VrAction::PauseHold, false);
@@ -72,18 +78,25 @@ namespace dxvk {
   }
 
 
-  void VrActionFilter::updateVoice(VrActionState& actions) {
+  bool VrActionFilter::updateActivate(VrActionState& actions) {
     bool down = actions.isPressed(VrAction::Activate);
 
+    // Decided when the press starts; the voice gesture at the Pip-Boy goes
+    // before releasing the slide and opening
     if (down && !m_activateDown) {
-      m_pressVoice   = m_activateVoice;
-      m_voicePressed = m_pressVoice;
+      m_pressVoice    = m_activateVoice;
+      m_voicePressed  = m_pressVoice;
+      m_pressReleases = m_activateReleases && !m_pressVoice;
+      m_slideReleased = m_pressReleases;
+      m_pressOpens    = m_activateOpens && !m_pressReleases && !m_pressVoice;
     }
 
     m_activateDown = down;
 
-    if (down && m_pressVoice)
+    if (down && (m_pressVoice || m_pressReleases || m_pressOpens))
       actions.setPressed(VrAction::Activate, false);
+
+    return down && m_pressOpens;
   }
 
 

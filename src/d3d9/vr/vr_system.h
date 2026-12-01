@@ -105,6 +105,7 @@ namespace dxvk {
     float                                m_pipBoyScale = 1.0f;
     float                                m_pipBoyAngle = 0.0f;
     bool                                 m_pipBoyPanel = false;
+    bool                                 m_pipBoyTouch = true;
     bool                                 m_immersiveMinigames = true;
     VrShareRect                          m_pipBoyCrop = VrPipBoyPanelDefaultCrop;
     float                                m_pipBoyFrame = VrPipBoyPanelDefaultFrame;
@@ -116,6 +117,7 @@ namespace dxvk {
     bool                                 m_roomscale = false;
     bool                                 m_foveation = false;
     bool                                 m_handPush = true;
+    VrNpcHandling                        m_npcHandling;
     bool                                 m_asyncHandOff = true;
     bool                                 m_asyncSubmit  = false;
     bool                                 m_occlusionCulling = true;

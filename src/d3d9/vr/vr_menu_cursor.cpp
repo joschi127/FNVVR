@@ -38,6 +38,10 @@ namespace dxvk {
 
     using ScreenSizeFn = int32_t (__cdecl*)();
 
+    /// Whether the pointer pressed the right button, which only the touch
+    /// of the Pip-Boy does: otherwise the button is left to the mouse
+    bool g_rightButtonDown = false;
+
     uintptr_t g_pluginMouseWheel = 0;
 
     /// What the poll call reached before us, the game's function or a plugin's hook
@@ -53,10 +57,17 @@ namespace dxvk {
     uint32_t g_lastLeft   = 0;
     bool     g_wrote      = false;
 
-    /// Lets go of the button the hook last wrote, without a release the interface would take for a click
+    /// Lets go of the buttons the hook last wrote, without a release the interface would take for a click
     void letGo(void* input) {
       field<uint8_t>(input, VrGame::InputMouseButtons + g_lastLeft)       = 0;
       field<uint8_t>(input, VrGame::InputMouseButtonsBefore + g_lastLeft) = 0;
+
+      if (g_rightButtonDown) {
+        field<uint8_t>(input, VrGame::InputMouseButtons + 1 - g_lastLeft)       = 0;
+        field<uint8_t>(input, VrGame::InputMouseButtonsBefore + 1 - g_lastLeft) = 0;
+        g_rightButtonDown = false;
+      }
+
       g_lastButton = 0;
     }
 
@@ -111,7 +122,7 @@ namespace dxvk {
 
       if (!g_state.cursorActive) {
         // Without a mouse device the game leaves the mouse state alone: let
-        // go of the button and the wheel once
+        // go of the buttons and the wheel once
         if (g_wrote) {
           field<int32_t>(input, VrGame::InputMouseWheel) = 0;
           letGo(input);
@@ -140,6 +151,15 @@ namespace dxvk {
       field<uint8_t>(input, VrGame::InputMouseButtons + left)       = button;
       g_lastButton = button;
       g_wrote      = true;
+
+      // The right button only while the touch of the Pip-Boy holds it, and
+      // once more to let it go, with its state before as for the left one
+      if (g_state.rightButton || g_rightButtonDown) {
+        field<uint8_t>(input, VrGame::InputMouseButtonsBefore + 1 - left) = g_rightButtonDown ? ButtonDown : 0;
+        field<uint8_t>(input, VrGame::InputMouseButtons + 1 - left)       = g_state.rightButton ? ButtonDown : 0;
+      }
+
+      g_rightButtonDown = g_state.rightButton;
     }
 
     void __fastcall updateCursorHook(void* interfaceManager, void* unused) {

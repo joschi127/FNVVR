@@ -75,9 +75,6 @@ namespace dxvk {
       m_inner->applyHaptic(hand, amplitude, durationNs);
     }
     void fadeView(float seconds, float opacity) override { m_inner->fadeView(seconds, opacity); }
-    bool showKeyboard(const VrKeyboardRequest& request) override { return m_inner->showKeyboard(request); }
-    void hideKeyboard() override { m_inner->hideKeyboard(); }
-    VrKeyboardEvent takeKeyboardEvent(std::string& typed) override { return m_inner->takeKeyboardEvent(typed); }
 
   private:
 

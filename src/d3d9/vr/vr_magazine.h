@@ -68,6 +68,20 @@ namespace dxvk {
   VrWeaponPartKind vrClassifyWeaponPart(const char* name);
 
   /**
+   * \brief Whether a rack part is the bolt handle of a bolt action
+   *
+   * The hunting rifle's ##HRBolt, the varmint rifle's ##VRBolt, the sniper
+   * rifle's ##SRLever and the anti-materiel rifle's ##TurnLever, and the
+   * unique weapons built on their models. Nothing else in a model tells a
+   * bolt action: the reload animation pulls the sniper rifle's bolt straight
+   * back, and the weapon's data has no such flag (findings/reload.md §10).
+   * The ":n" suffix of a part's geometry is ignored.
+   *
+   * \param [in] name Name of the object, with its "##" prefix
+   */
+  bool vrIsBoltHandle(const char* name);
+
+  /**
    * \brief Whether a part of a weapon's model is a cartridge, live or spent
    *
    * A round (VrWeaponPartKind::Round), or a part whose name contains
@@ -951,6 +965,31 @@ namespace dxvk {
    */
   bool vrFindRoundTiming(
     const VrMagazineSample*     samples,
+          size_t                count,
+          VrMagazineTiming&     timing,
+          size_t&               place);
+
+  /**
+   * \brief Finds where the game's reload animation puts a speed loader
+   *
+   * The revolvers' animations push their speed loader home and pull it
+   * away at once, without a stop (That Gun, the hunting revolver): it is
+   * home when it comes nearest its place in the model, within a
+   * centimetre, after having been three centimetres away. The rest is as
+   * for a round, see vrFindRoundTiming.
+   *
+   * \param [in] samples The speed loader through the animation, in time
+   *    order, each relative to the same point of the weapon
+   * \param [in] fromRest How far it is from its place in the model at
+   *    each sample, in its parent's frame, in metres
+   * \param [in] count Number of samples
+   * \param [out] timing When it goes in, and from where
+   * \param [out] place The sample where it is home
+   * \returns \c false if it never comes home after moving in
+   */
+  bool vrFindLoaderTiming(
+    const VrMagazineSample*     samples,
+    const float*                fromRest,
           size_t                count,
           VrMagazineTiming&     timing,
           size_t&               place);

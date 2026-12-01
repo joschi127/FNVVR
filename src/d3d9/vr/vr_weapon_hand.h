@@ -23,6 +23,8 @@
 
 namespace dxvk {
 
+  class VrPipBoyTouchGame;
+
   /**
    * \brief What the first-person model shows in a frame
    */
@@ -31,7 +33,8 @@ namespace dxvk {
     Hands,
     /// The weapon is holstered: both hands are free, each at its controller
     FreeHands,
-    /// The left forearm carries the Pip-Boy, the right hand is hidden
+    /// The left forearm carries the Pip-Boy, the right hand is hidden, or
+    /// points at the screen at its controller when the screen is touched
     PipBoy,
     /// Nothing is drawn: the controllers point at a menu with their lasers,
     /// and the game would otherwise animate the arms in front of its camera
@@ -145,9 +148,12 @@ namespace dxvk {
    *   weapon at once instead of reaching for it.
    * - While the Pip-Boy is shown, the model stays where the game puts it,
    *   the left forearm, which carries the Pip-Boy, is moved to the left
-   *   controller as the free hand is, and the right hand and the weapon
-   *   are hidden. RenderPipBoy updates the model again before it draws the
-   *   Pip-Boy screen, so the forearm is moved again after that update.
+   *   controller as the free hand is, and the weapon is hidden. The right
+   *   hand is hidden too, or, when the screen can be touched, drawn at its
+   *   controller with its index finger pointing. RenderPipBoy updates the
+   *   model again before it draws the Pip-Boy screen, so the forearms are
+   *   moved again after that update, and the fingertip measured on the
+   *   screen for the game's pick that follows, see VrPipBoyTouchGame.
    * - While a menu is pointed at with the lasers, the whole model is
    *   hidden.
    * - The weapon's magazine, a part of its model, is drawn in the left
@@ -288,6 +294,34 @@ namespace dxvk {
     }
 
     /**
+     * \brief Has the free left hand hold an item, or nothing
+     *
+     * With the weapon holstered, the left hand stays at its controller with
+     * its fingers closed on the item as given.
+     *
+     * \param [in] inHand The item in the left hand bone's frame, in units
+     *    of the hand's scale, or \c nullptr for a free hand
+     * \param [in] fingers The rotations of the bones below the hand
+     */
+    void holdInLeftHand(const VrGameTransform* inHand, const std::vector<VrBonePose>* fingers) {
+      m_leftHoldInHand  = inHand;
+      m_leftHoldFingers = fingers;
+    }
+
+    /**
+     * \brief Where a free hand's bone is drawn, around its controller
+     *
+     * With the weapon holstered, the game updates the arms in its own pose
+     * and the hand bones reach their controllers only where the model is
+     * drawn: nodes below a hand are brought to the game world through this.
+     *
+     * \param [in] side The hand
+     * \param [out] bone The hand bone's transform in the game world
+     * \returns \c false without that controller
+     */
+    bool freeHandBone(VrHand side, VrGameTransform& bone) const;
+
+    /**
      * \brief Whether the left hand holds the weapon or supports it
      *
      * Decided when the model was last placed, in the previous frame.
@@ -365,6 +399,21 @@ namespace dxvk {
      */
     void setPipBoyAngle(float degrees) {
       m_pipBoyAngle = degrees;
+    }
+
+    /**
+     * \brief Lets the right index finger touch the Pip-Boy's screen
+     *
+     * While the Pip-Boy is shown with a right hand pose given to
+     * beginFrame, the right hand is drawn at its controller with its index
+     * finger pointing, and the fingertip is measured on the drawn screen
+     * once RenderPipBoy has placed the model, before the game's pick.
+     *
+     * \param [in] touch The touch, or \c nullptr to keep the right hand
+     *    hidden while the Pip-Boy is shown
+     */
+    void setPipBoyTouch(VrPipBoyTouchGame* touch) {
+      m_pipBoyTouch = touch;
     }
 
     /**
@@ -758,6 +807,8 @@ namespace dxvk {
     VrGameCameraPose m_hand;
     bool             m_hasHand = false;
     VrGameCameraPose m_otherHand;
+    const VrGameTransform*         m_leftHoldInHand  = nullptr;
+    const std::vector<VrBonePose>* m_leftHoldFingers = nullptr;
     bool             m_hasOtherHand = false;
 
     std::array<VrFingerCurls, VrHandCount> m_fingerCurls = { };
@@ -787,6 +838,17 @@ namespace dxvk {
     // RenderPipBoy's update
     VrVector3        m_pipBoyShift;
     bool             m_pipBoyPlaced = false;
+
+    // The right hand pointing at the Pip-Boy's screen, decided when the
+    // forearm carrying the Pip-Boy was placed
+    VrPipBoyTouchGame* m_pipBoyTouch = nullptr;
+    bool             m_pipBoyPointing = false;
+    bool             m_loggedPointing = false;
+    // The pointing hand's size and meshes are logged once per opening
+    bool             m_loggedPointingHand = false;
+    // How far the glass last pushed the pointing hand back from its
+    // controller, in the drawing space
+    VrVector3        m_pipBoyRest;
 
     // Centre of the Pip-Boy's screen and the way it faces in the left
     // controller's frame
@@ -1250,6 +1312,12 @@ namespace dxvk {
             VrScopePlacement& placement);
 
     void placePipBoyArm(uint8_t* root, const VrVector3& shift, void* updateData);
+
+    void placePointingHand(uint8_t* root, uint8_t* rightHand, const VrVector3& shift, const VrVector3& rest, void* updateData);
+
+    VrVector3 measurePipBoyTouch(uint8_t* root, uint8_t* rightHand);
+
+    void logPointingHand(uint8_t* root, uint8_t* rightHand, const VrVector3& tip);
 
     void readFingerRigs(uint8_t* root);
 

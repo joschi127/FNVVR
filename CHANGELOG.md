@@ -1,5 +1,55 @@
 # Changelog
 
+## v1.2.1 (2026-11-30, since v1.2.0 `a6b1b531`)
+
+### Fixes (reported by Darth-Postal, issues #23, #25, #26)
+
+- **Kill camera None is kept** (#23): choosing None in Settings > Gameplay went back to Player as soon as the menu closed, so kills outside V.A.T.S. still played in slow motion. None now stays None.
+- **Name entry on the mod's keyboard** (#25): Doc Mitchell's name screen shows a black and amber keyboard below the menu, with the question and the name on it, under OpenVR and OpenXR alike. Point a laser at a key and pull the trigger, ENTER confirms. SteamVR's keyboard is no longer used, and OpenXR players no longer need a real keyboard.
+- **Fast travel by touching the map** (#26): a location touched a little long on the world map asked to place a marker instead of travelling. A touch on a location now travels; a long press elsewhere still places your marker. The travel question exists only on the world map, and the location's icon must still be under the finger when you lift it.
+
+### Fixes
+
+- **Reflectron crash**: confirming your character at the Reflectron could crash the game (Windows tester, Quest 3).
+- **Items consumed by hand with Engine Optimizations**: with Engine Optimizations installed (often alongside lStewieAl's Tweaks), aid items from the quick wheel were used at once instead of playing the hand animation. They now play it.
+
+## v1.2.0 (2026-11-29, since v1.1.0 `afeeaa18`)
+
+### Pip-Boy
+
+- **Touchable Pip-Boy**: the right index finger works the Pip-Boy's screen and rests on its glass. Tap to select, slide to scroll, touch the Stats / Items / Data buttons and the sub-tabs to change page (a tap a few millimetres beside a small button still reaches it, and list lines scrolled out of sight no longer catch taps meant for the sub-tabs). Hold the finger still on an item to drop it; on the maps, slide to move the map, tap twice then slide to zoom, hold to place your marker. A controller button acts on the item under the finger, and the stick or the A/B buttons take over as before. `d3d9.vrPipBoyTouch = False` turns it off.
+
+### Weapons and hands (issue #21, suggested by KainClozed)
+
+- **Slide release on A**: once the slide, charging handle or bolt is locked back and a fresh magazine is in, press A to send it home and chamber a round. Pulling it by hand still works. When A has something to activate (a door, an item, someone in front of you), that comes first. Bolt actions are left out.
+- **Handling living actors in `dxvk.conf`**: `d3d9.vrNpcKnockDownSpeed`, `d3d9.vrNpcStrengthNeeded` and `d3d9.vrNpcActionPointCost` scale the hand speed that knocks a held actor down, the Strength you need to hold it, and the action points it costs (1 keeps today's values).
+
+### Mod compatibility
+
+- **Just Loot Menu** (issue #20, optional; without it nothing changes): point a hand at a container or a corpse and its list appears above that hand. That hand's stick scrolls it and its button takes the selected item (A at the right hand, X at the left); the other hand's button opens the container, and the list's icons show which is which. Mods that read the gamepad through JIP LN's commands now see the VR controllers.
+
+### Fixes (reported by joschi127, issue #18)
+
+- **Laser clicks without a mouse**: with no mouse connected when the game started, the laser could point at menus but its clicks did nothing on list rows and other entries that act on release. Fix by joschi127.
+- **OpenXR comes back after a lost session**: a streamed headset going to sleep, a dropped link or a restarted streamer no longer leaves VR off until the game is restarted; the session is made again once the runtime sees the headset.
+- **Occlusion culling**: a rare crash after a long time in menus or loading screens (an answer read for an object already forgotten) can no longer happen.
+- **OpenXR log**: a call that keeps failing is logged three times, not on every frame.
+
+### Fixes (tester report, 2026-11-29)
+
+- **Long melee blades hit with their tip**: on a hard swing, the tip of a long blade such as the katana could pass through a limb between two tested positions while the middle of the blade or the part near the hand still hit. The blade is now tested finely enough along its whole swing.
+
+## v1.1.0 (2026-11-26, since v1.0.0 `011a5e11`)
+
+### Hands
+
+- **Consumables by hand** (needs the animations, meshes and sounds of "Hit - B42 Inject Anim Pack - Season 1" in `Data`; without them nothing changes): an aid item picked on the quick wheel goes into the left hand. Bring it to the mouth to drink or eat it, to the thigh or the right forearm for a syringe, in front of the eyes for a magazine. A bottle's cap or cork is taken off with the right grip, or bitten off and spat out. A drawn weapon is put away meanwhile and comes back after.
+
+### Fixes
+
+- **That Gun, the hunting revolver and the Ranger Sequoia reloaded by hand**: their reload never started by hand (only the reload control worked), because their speed loader goes in and out without a stop. That Gun also opens with the same flick as the other revolvers, although its cylinder is hinged above.
+- **Dead Money terminals readable**: the desk terminals of the Puesta del Sol switching station glowed so bright behind their text that it could not be read. Their screen now glows as the base game's while you use them.
+
 ## v1.0.0 (2026-11-24, since v0.21.0 `9cf30e7`)
 
 ### OpenXR

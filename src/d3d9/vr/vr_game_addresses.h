@@ -118,6 +118,15 @@ namespace dxvk {
     constexpr uintptr_t XInputGetStateThunk = 0x009F996E;
 
     /**
+     * The thunk's own bytes (jmp [XInputGetState import]), and the
+     * XINPUT_STATE that OSInputGlobals::Poll fills. JIP LN replaces the
+     * thunk with a jump to a hook that tells that buffer from the other
+     * callers', see findings/nvse-compat.md §5.1.
+     */
+    constexpr uint8_t   XInputGetStateThunkBytes[] = { 0xFF, 0x25, 0x94, 0xF3, 0xFD, 0x00 };
+    constexpr uintptr_t XInputPollState     = 0x011F35A8;
+
+    /**
      * The game's input object (OSInputGlobals*) and its gamepad binding
      * table: one gamepad input code per ControlCode, 0xFF when unbound.
      * See findings/input.md.
@@ -479,6 +488,16 @@ namespace dxvk {
     /** NiGeometryData: vertex count (u16) and model-space positions (NiPoint3) */
     constexpr uintptr_t GeometryDataVertexCount   = 0x08;
     constexpr uintptr_t GeometryDataVertices      = 0x20;
+
+    /**
+     * NiGeometry's NiMaterialProperty (m_kProperties at +0x9C, its material
+     * at +0x08) and the material's emittance multiplier (m_fEmitMult, read by
+     * NiMaterialProperty::LoadBinary 0x00A75790). With HDR on, the
+     * no-lighting shader multiplies the emittance by it
+     * (BSShaderNoLighting::SetupGeometryConstants_MaterialColor 0x00BC6FE0).
+     */
+    constexpr uintptr_t GeometryMaterial          = 0xA4;
+    constexpr uintptr_t MaterialEmitMult          = 0x40;
 
     /**
      * NiAVObject transforms: parent, local rotation (row-major 3x3),
@@ -2006,8 +2025,7 @@ namespace dxvk {
      * While both are set, PickMenus picks the Pip-Boy's tiles at that point
      * instead of at the cursor. Idle calls UpdateCursor before PickMenus.
      */
-    constexpr uintptr_t InterfacePipBoyMouseX       = 0x4AC;
-    constexpr uintptr_t InterfacePipBoyMouseY       = 0x4B0;
+    // InterfacePipBoyMouseX/Y: see InterfacePickMenus below
     constexpr uintptr_t InterfaceOverPipBoyScreen   = 0x4B4;
     constexpr uintptr_t InterfaceOverRenderedMenu   = 0x170;
 
@@ -2018,7 +2036,6 @@ namespace dxvk {
      * VR layer did not switch the view in the headset test.)
      */
     constexpr uint32_t  StatsMenuId                 = 0x3EB;
-    constexpr uint32_t  MapMenuId                   = 0x3FF;
     constexpr uintptr_t NodeLocalTranslate   = 0x58;
 
     /**
@@ -2087,6 +2104,100 @@ namespace dxvk {
     constexpr uint8_t   PickAspectInstruction[]    = { 0xDC, 0x0D, 0x28, 0x81, 0x07, 0x01 };
 
     /**
+     * The Pip-Boy's mouse pick, see findings/pipboy.md §9. RenderPipBoy
+     * calls FOPipboyManager::CheckOrangeButtonsClicked (__thiscall: pressed,
+     * released, float* x, float* y, uint32_t* tab; returns whether the
+     * screen was hit) at PipBoyButtonsPickCallSite, after its update of the
+     * first-person model, then hands the results to
+     * InterfaceManager::SetQueuedPipboyTab (bOverPipBoyScreen,
+     * fPipBoyMouseX/Y, iPipboyMenuToSet), which InterfaceManager::Idle uses
+     * on its next update. The function casts NiCamera::WindowPointToRay
+     * (__thiscall: x, y, NiPoint3* origin, NiPoint3* direction, target)
+     * through the cursor at the two PipBoyScreenRayCallSites, picks the
+     * screen (texture point) with the first and the three tab buttons (a
+     * press, then a release on the same one, gives the tab) with the second.
+     * The screen is FORenderedMenu +0x04 (NiTriShape), the buttons
+     * FOPipboyManager +0xE8 (three NiTriStrips*). Checked in ida-gog.
+     */
+    constexpr uintptr_t PipBoyButtonsPickCallSite   = 0x008763EA;
+    constexpr uintptr_t CheckPipBoyButtons          = 0x007F8720;
+    constexpr uintptr_t PipBoyScreenRayCallSites[]  = { 0x007F8876, 0x007F89BD };
+    constexpr uintptr_t CameraWindowPointToRay      = 0x00A71080;
+    constexpr uintptr_t RenderedMenuScreen          = 0x04;
+    constexpr uintptr_t PipBoyTabButtons            = 0xE8;
+    constexpr uint32_t  PipBoyTabButtonCount        = 3;
+
+    /**
+     * The screen is whatever NiGeometry FOPipboyManager::InitModels
+     * (0x007F8BA0) finds under "pipboyscreen" (DynamicCast to NiGeometry,
+     * NiTriStrips in the vanilla model): its NiGeometryData, told by its
+     * RTTI (ms_RTTI named in ida-gog), gives the texture coordinates
+     * (NiPoint2*, m_pkTexture) beside the vertices. The game picks it with
+     * texture coordinates, so its vertex data is kept on the CPU.
+     */
+    constexpr uintptr_t NiGeometryDataRtti          = 0x011F4884;
+    constexpr uintptr_t GeometryDataTexCoords       = 0x2C;
+
+    /**
+     * The Pip-Boy's map, dragged and zoomed by the finger, see
+     * findings/pipboy.md §9.2. MapMenu is menu 0x3FF (MapMenu::DoGamepad
+     * checks it with IsTopMenu), its instance MapMenu::pMe; uiCurrentPage
+     * +0x80 is 32 on the local map and 33 on the world map, pMapTile +0x84
+     * the map image's tile. The gamepad's stick drags the map in
+     * MapMenu::DoGamepad (0x00799790): Tile::Set (TileSetFloat) of
+     * DragStartX/Y to 1, then Tile::Poke (set, then set to 0) of
+     * DragDeltaX/Y by the move in menu units, which the map's x and y add
+     * (menus/main/map_menu.xml); DragStartX/Y back to -1 once it stops.
+     * MapMenu::ZoomMap (__thiscall: bool in, float factor) zooms, by 1.1 per
+     * wheel notch (MapMenu::DoWheelMove 0x0079C530).
+     * InterfaceManager::GetPipboyMouseX/Y (__thiscall, return a double) give
+     * the point of the Pip-Boy's pick in menu units. pMapMarker +0xD4 is the
+     * location marker under the map's cursor, which a click on the map
+     * travels to: MapMenu::DetectHoveredMarker (0x00799DC0) sets it every
+     * frame of the mouse mode from the cursor's highlight box, and
+     * MapMenu::DoClick (0x00796FD0) with the map tile's id (2 local, 4
+     * world) clicks it. The custom marker is only placed by the right mouse
+     * button (MapMenu::DoIdle 0x0079A130) or the gamepad's X. In mouse
+     * mode the travel question opens only on the world map and only if the
+     * map tile's x and y still equal kClickStartPos +0x120 (NiPoint2), which
+     * MapMenu::DoDownClick (0x00798480) stores at the press. ida-gog.
+     */
+    constexpr uint32_t  MapMenuId                = 0x3FF;
+    constexpr uintptr_t MapMenuInstance          = 0x011DA368;
+    constexpr uintptr_t MapMenuPage              = 0x80;
+    constexpr uintptr_t MapMenuMapTile           = 0x84;
+    constexpr uintptr_t MapMenuHoveredMarker     = 0xD4;
+    constexpr uintptr_t MapMenuClickStart        = 0x120;
+    constexpr uint32_t  MapMenuLocalMapPage      = 32;
+    constexpr uint32_t  MapMenuWorldMapPage      = 33;
+    constexpr uint32_t  TileDragStartX           = 0xFEA;
+    constexpr uint32_t  TileDragStartY           = 0xFEB;
+    constexpr uint32_t  TileDragDeltaX           = 0xFEE;
+    constexpr uint32_t  TileDragDeltaY           = 0xFEF;
+    constexpr uintptr_t MapMenuZoom              = 0x0079C5A0;
+    constexpr uint8_t   MapMenuZoomPrologue[]    = { 0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x48, 0x01, 0x00, 0x00, 0x56, 0x89, 0x4D };
+    constexpr float     MapMenuWheelZoom         = 1.1f;
+    constexpr uintptr_t PipBoyMouseX             = 0x007697F0;
+    constexpr uintptr_t PipBoyMouseY             = 0x007983C0;
+
+    /**
+     * The highlight of the tile under the mouse, see findings/pipboy.md
+     * §9.3. InterfaceManager::Idle (0x0070C4A0) sets the mouseover trait
+     * (0xFC3, Tile::Set at 0x0070D46B) of the tile PickMenus returns and
+     * keeps it in pOverTileTarget (+0xCC) and its menu in pOverTileMenu
+     * (+0xD0); pMouseOverTarget (+0xBC) is the focus, which the gamepad
+     * moves with SetCurrentFocusTarget (0x00715860, clears the hovered
+     * tile's trait). In mouse mode it clears the trait only when another
+     * pick differs, and picks only while the cursor moves: a cursor left
+     * still keeps the last tile lit (super_text_box.xml draws its box
+     * while mouseover is 1). Tile deletion nulls +0xCC/+0xD0
+     * (Interface::TileIsBeingDeleted 0x00706C20). ida-gog.
+     */
+    constexpr uintptr_t InterfaceOverMenu        = 0xD0;
+    constexpr uint32_t  TileMouseover            = 0xFC3;
+    constexpr uint8_t   PipBoyMousePrologue[]    = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x14, 0x89, 0x4D, 0xFC, 0x8B, 0x45, 0xFC };
+
+    /**
      * Calls of TESRenderer::GetScreenWidth (GameScreenWidth) where the game
      * derives a shape from the window, for a 4:3 or wider window. ida-gog.
      * - ScreenShot::TakeSaveGameScreenShot (0x00878F60, every save through
@@ -2127,6 +2238,42 @@ namespace dxvk {
      */
     constexpr uintptr_t InterfaceRealScreenWidth       = 0x00706E40;
     constexpr uintptr_t LoadingMenuScreenWidthCallSite = 0x0078965F;
+
+    /**
+     * Call of Interface::GetRealScreenWidth in InterfaceManager::PickMenus
+     * (0x007126C0), followed by `call retn1280.0` (0x00706E80) and fdivr:
+     * with the cursor over a rendered menu (bUsePipboyMode and
+     * bMouseOverRenderedMenu), the clip test of a picked tile with `clips`
+     * multiplies its scissor rectangle (TileShaderProperty::kScissorRect,
+     * already in window pixels: Tile::UpdateTile 0x00A04640 scales it by the
+     * real screen over the interface size, as Menu::bForceFadeOut is never
+     * set) by this width over 1280, then tests fPipBoyMouseX/Y (window
+     * pixels) against it. Right only on a 1280-wide window: wider, the
+     * rectangle grows from the window's corner and list lines scrolled out
+     * of their list box (still visible tiles, clipped by the scissor, depth 3
+     * so first in the sorted pick) are picked through the tiles under them,
+     * e.g. the Pip-Boy inventory's tabline under the list. ida-gog.
+     */
+    constexpr uintptr_t PickMenusClipScaleCallSite     = 0x00712BA3;
+
+    /**
+     * InterfaceManager::PickMenus (__thiscall, bool abExactTargetOnly,
+     * returns the Tile under the mouse that has the target trait, or null),
+     * called once per InterfaceManager::Idle (0x0070C4A0) while the mouse
+     * moves. With bUsePipboyMode and bMouseOverRenderedMenu (+0x170) it
+     * picks at fPipBoyMouseX/Y (+0x4AC/+0x4B0, the rendered menu's window
+     * pixels: u * height * 4/3, v * height, see RenderedMenuPickAspectSite)
+     * instead of the cursor. InterfaceRealScreenHeight
+     * (InterfaceManager::GetRealScreenHeight, __cdecl, returns a float in
+     * st0) is the height those pixels use. ida-gog.
+     */
+    constexpr uintptr_t PickMenusCallSite              = 0x0070CEF1;
+    constexpr uintptr_t InterfacePickMenus             = 0x007126C0;
+    constexpr uintptr_t InterfaceMouseOverRenderedMenu = 0x170;
+    constexpr uintptr_t InterfacePipBoyMouseX          = 0x4AC;
+    constexpr uintptr_t InterfacePipBoyMouseY          = 0x4B0;
+    constexpr uintptr_t InterfaceRealScreenHeight      = 0x00706E20;
+    constexpr uint8_t   InterfaceRealScreenHeightPrologue[] = { 0x55, 0x8B, 0xEC, 0x51, 0xE8 };
 
     /**
      * RadialTile's hit test (vtable 0x01095750, slot 5 = Tile::Unk_05,
@@ -4354,6 +4501,35 @@ namespace dxvk {
     constexpr uint32_t  LodMultDistantLod             = 6;
     constexpr uint32_t  LodMultActorBodyPart          = 7;
     constexpr uint32_t  LodMultInvisible              = 9;
+
+    /**
+     * Items consumed by hand (B42 Inject's animations), see
+     * findings/consumables.md §7. Found in the GOG database (code addresses
+     * equal the Steam build's), prologues compared there.
+     *
+     * - The quick wheel's use (HotKeyWheelUse) sends an ingestible to
+     *   Actor::EquipObject at once (Actor::QueueEquipObject queues only
+     *   weapons, armour and ammunition), which drinks it and plays the
+     *   item's consume sound by its editor ID (AlchemyConsumeSound, a
+     *   TESSound*; none plays when it is null, as for items without one).
+     * - A poison (EffectItemListCanBePoison, __thiscall on the item's
+     *   effect list at AlchemyEffectList, returns a bool in AL) is put on
+     *   the weapon instead.
+     * - The item's model path (TESModel::strModel's characters) is at
+     *   AlchemyModelPath, from the Meshes folder.
+     * - The item's file: its form ID's high byte is its load order index,
+     *   DataHandlerGetCompiledFile (__thiscall on the data handler: index,
+     *   up to 0xFE) gives the TESFile, whose name is at TesFileName.
+     */
+    constexpr uint8_t   FormTypeAlchemy               = 0x2F;
+    constexpr uintptr_t AlchemyEffectList             = 0x3C;
+    constexpr uintptr_t AlchemyModelPath              = 0x50;
+    constexpr uintptr_t AlchemyConsumeSound           = 0xC8;
+    constexpr uintptr_t EffectItemListCanBePoison     = 0x00405DA0;
+    constexpr uint8_t   EffectItemListCanBePoisonPrologue[] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x14, 0x89, 0x4D, 0xF4, 0x8B, 0x45, 0xF4 };
+    constexpr uintptr_t DataHandlerGetCompiledFile    = 0x00465010;
+    constexpr uint8_t   DataHandlerGetCompiledFilePrologue[] = { 0x55, 0x8B, 0xEC, 0x51, 0x89, 0x4D, 0xFC, 0x83, 0x7D, 0x08, 0x00, 0x7C };
+    constexpr uintptr_t TesFileName                   = 0x20;
 
   }
 

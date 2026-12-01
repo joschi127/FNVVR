@@ -101,6 +101,33 @@ namespace dxvk {
       Logger::info(str::format("VR: Modules loaded outside the Windows folder: ", list));
     }
 
+    // Highest factor dxvk.conf may set on how hard actors are handled
+    constexpr float MaxNpcHandlingFactor = 10.0f;
+
+    /**
+     * \brief Reads how hard the hands handle living actors
+     *
+     * Each factor is kept between 0 and \c MaxNpcHandlingFactor; 1 keeps
+     * the mod's own value (findings/grab.md §21).
+     */
+    VrNpcHandling readNpcHandling(const Config& config) {
+      auto factor = [&config] (const char* name, float value) {
+        return std::clamp(config.getOption<float>(name, value), 0.0f, MaxNpcHandlingFactor);
+      };
+
+      VrNpcHandling handling;
+      handling.knockDownSpeed  = factor("d3d9.vrNpcKnockDownSpeed", handling.knockDownSpeed);
+      handling.strengthNeeded  = factor("d3d9.vrNpcStrengthNeeded", handling.strengthNeeded);
+      handling.actionPointCost = factor("d3d9.vrNpcActionPointCost", handling.actionPointCost);
+
+      if (handling.knockDownSpeed != 1.0f || handling.strengthNeeded != 1.0f || handling.actionPointCost != 1.0f) {
+        Logger::info(str::format("VR: Handling living actors: knock-down speed x", handling.knockDownSpeed,
+          ", Strength needed x", handling.strengthNeeded, ", action point costs x", handling.actionPointCost));
+      }
+
+      return handling;
+    }
+
   }
 
 
@@ -437,8 +464,10 @@ namespace dxvk {
     g_vrSystem->m_pipBoyScale = options.pipBoyScale;
     g_vrSystem->m_pipBoyAngle = options.pipBoyAngle;
     g_vrSystem->m_pipBoyPanel = options.pipBoyPanel;
+    g_vrSystem->m_pipBoyTouch = config.getOption<bool>("d3d9.vrPipBoyTouch", true);
     g_vrSystem->m_manualReload = options.manualReload;
     g_vrSystem->m_handPush = config.getOption<bool>("d3d9.vrHandPush", true);
+    g_vrSystem->m_npcHandling = readNpcHandling(config);
     g_vrSystem->m_eyeAspect = config.getOption<bool>("d3d9.vrEyeAspect", true);
     g_vrSystem->m_asyncHandOff = config.getOption<bool>("d3d9.vrAsyncHandOff", true);
     g_vrSystem->m_asyncSubmit = config.getOption<bool>("d3d9.vrAsyncSubmit", false);
@@ -530,6 +559,9 @@ namespace dxvk {
       return;
 
     m_resolutionChosen = true;
+
+    // The headset's window is never 1280 wide
+    VrInterfaceShape::fixRenderedMenuClipTest();
 
     VrExtent eye = m_backend->recommendedEyeExtent();
 
@@ -641,6 +673,7 @@ namespace dxvk {
       m_stereoRenderer->setPipBoyScale(m_pipBoyScale);
       m_stereoRenderer->setPipBoyAngle(m_pipBoyAngle);
       m_stereoRenderer->setPipBoyPanel(m_pipBoyPanel);
+      m_stereoRenderer->setPipBoyTouch(m_pipBoyTouch);
       m_stereoRenderer->setMinigamesEnabled(m_immersiveMinigames);
       m_stereoRenderer->setPipBoyPanelCrop(m_pipBoyCrop, m_pipBoyFrame, m_pipBoyCornerRadius);
       m_stereoRenderer->setScopesEnabled(m_scopes);
@@ -648,6 +681,7 @@ namespace dxvk {
       m_stereoRenderer->setRoomscale(m_roomscale);
       m_stereoRenderer->setFoveationEnabled(m_foveation);
       m_stereoRenderer->setHandPush(m_handPush);
+      m_stereoRenderer->setNpcHandling(m_npcHandling);
       m_stereoRenderer->setSneakConfig(m_sneakConfig);
       m_stereoRenderer->setAsyncSubmit(m_asyncSubmit);
       m_stereoRenderer->setOcclusionCulling(m_occlusionCulling);

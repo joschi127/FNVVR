@@ -59,19 +59,17 @@ namespace dxvk {
     if (inGame)
       keepFirstPerson(player, handsHidden);
 
+    // Only the cinematic mode leaves the first person: no kill camera and
+    // the first-person slow motion are left as the player chose them
     int32_t mode = *reinterpret_cast<const int32_t*>(player + VrGame::PlayerKillCamMode);
 
-    // Only the cinematic camera leaves first person: 0 (none) stays, so a
-    // player's or another mod's choice of no kill camera is kept (a co-op mod
-    // set 0 each frame and this set 1 back, both every frame)
     if (mode != VrGame::KillCamCinematic)
       return;
 
     reinterpret_cast<SetKillCamModeFn>(VrGame::SetKillCamModeCallback)(player, VrGame::KillCamPlayer);
 
     if (!m_loggedKillCam) {
-      Logger::info(str::format("VR: The kill camera is set from mode ", mode,
-        " to the first-person slow motion"));
+      Logger::info("VR: The cinematic kill camera is set to the first-person slow motion");
       m_loggedKillCam = true;
     }
   }

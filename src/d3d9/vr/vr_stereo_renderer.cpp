@@ -400,7 +400,8 @@ namespace dxvk {
     }
 
     if (VrGameTextEdit::install())
-      renderer->m_textFieldKeyboard = std::make_unique<VrTextFieldKeyboard>(backend);
+      renderer->m_textFieldKeyboard = std::make_unique<VrTextFieldKeyboard>(
+        *renderer->m_painter, backend, renderer->m_gameImages, texts);
 
     renderer->m_handPick = VrHandActivatePick::install();
 
@@ -430,6 +431,10 @@ namespace dxvk {
 
     renderer->m_pipBoyAnimation = VrPipBoyAnimation::install();
 
+    // The finger is measured on the drawn model, which VrWeaponHand places
+    if (renderer->m_weaponHand)
+      renderer->m_pipBoyTouch = VrPipBoyTouchGame::install();
+
     if (!renderer->m_pipBoyAnimation)
       Logger::info("VR: The Pip-Boy animation waits were not found, the arm is raised and lowered as in the game");
 
@@ -437,6 +442,16 @@ namespace dxvk {
 
     if (!renderer->m_weaponDrawn)
       Logger::info("VR: The weapon draw code was not found, the weapon is drawn and holstered as in the game");
+
+    // Items of the quick wheel with B42 Inject's animations are consumed
+    // by hand
+    renderer->m_consumables = VrConsumables::install(texts);
+
+    if (renderer->m_consumables) {
+      renderer->m_quickWheel->setConsumer([self] (uint32_t slot, const VrHotKeyItem& item) {
+        return self->m_consumables->begin(slot, item);
+      });
+    }
 
     renderer->m_comfortSettings = VrComfortSettings::install();
 
@@ -845,6 +860,12 @@ namespace dxvk {
 
     // The prompt's hand was chosen on the previous frame too
     m_controls.setPromptAtLeftHand(m_promptShown && m_promptAt == VrHand::Left);
+    m_controls.setLootListAt(m_promptShown && m_promptShowsLootList, m_promptAt);
+
+    // A releases a locked-back slide while it would activate nothing
+    m_controls.setSlideReleasable(!m_promptShown && !m_activateTarget.exists()
+      && m_manualReload && m_manualReload->slideReleasable()
+      && !(m_weaponDrawn && m_weaponDrawn->handsFree()));
 
     // The right grip switches the Pip-Boy light while the right hand is at it
     m_rightHandAtPipBoy = isRightHandAtPipBoy(input, state);
@@ -936,6 +957,7 @@ namespace dxvk {
     updateBodyPose(input, state);
     updateHolster(input, state);
     updateQuickWheel(input, state);
+    updateConsumables(input, state, dt);
     updateWeaponHand(input, state, modelCamera, dt);
     updateManualReload(input, state, dt);
     updateAmmoChoice(input, state);
@@ -1185,29 +1207,51 @@ namespace dxvk {
       m_pipBoyHintHovered   = false;
     }
 
-    if (m_textFieldKeyboard) {
-      m_textFieldKeyboard->update(dt);
-      m_controls.setSystemKeyboardShown(m_textFieldKeyboard->shown());
-    }
-
-    m_controls.setDialogueShown(stereo && m_dialogueSpeaker);
-    m_controls.setCompanionWheelShown(stereo && VrMenuCursor::companionWheelShown());
-    m_controls.setTerminalPanel(m_terminal ? m_terminal->placement() : nullptr);
-    m_controls.update(input, state, m_hasReference ? &m_reference : nullptr, menuPanel(), dt);
-
-    if (m_controls.quicksavePressed())
-      VrMenuCursor::tapQuicksave();
-
-    if (!m_terminal)
-      return;
-
     VrPose head;
     head.position.y = DefaultHeadHeight;
 
     if (m_hasHeadPose)
       head = m_headPose;
 
-    m_terminal->update(head, stereo, m_controls.terminalPointer(), m_controls.terminalBack(), dt);
+    // The console's terminal and the text field's keyboard share the
+    // lasers' terminal panel, the console first; the text field's keyboard
+    // reads what the lasers did on it in the last update
+    const VrPanelPlacement* terminal = m_terminal ? m_terminal->placement() : nullptr;
+
+    if (m_textFieldKeyboard) {
+      m_textFieldKeyboard->update(head, m_controls.terminalPointer(), terminal != nullptr, dt);
+
+      if (!terminal)
+        terminal = m_textFieldKeyboard->placement();
+    }
+
+    m_controls.setDialogueShown(stereo && m_dialogueSpeaker);
+    m_controls.setCompanionWheelShown(stereo && VrMenuCursor::companionWheelShown());
+    m_controls.setTerminalPanel(terminal);
+
+    // The fingertip measured on the Pip-Boy drawn in the previous frame;
+    // a menu over the Pip-Boy is pointed at with the lasers
+    if (m_pipBoyTouch) {
+      m_pipBoyTouch->beginFrame();
+
+      bool touchable = m_pipBoyTouchEnabled && state == VrGameStateKind::PipBoy && !m_menuOverPipBoy;
+      m_controls.setPipBoyTouch(touchable ? m_pipBoyTouch->point() : nullptr);
+    }
+
+    m_controls.update(input, state, m_hasReference ? &m_reference : nullptr, menuPanel(), dt);
+
+    if (m_controls.quicksavePressed())
+      VrMenuCursor::tapQuicksave();
+
+    if (m_pipBoyTouch) {
+      const VrPipBoyTouchState& touch = m_controls.pipBoyTouch();
+      m_pipBoyTouch->setAim(touch.aim, touch.cursorActive);
+      m_pipBoyTouch->updateMap(touch.dragsMap, touch.zoom);
+      m_pipBoyTouch->logMapTouch(touch.ended);
+    }
+
+    if (m_terminal)
+      m_terminal->update(head, stereo, m_controls.terminalPointer(), m_controls.terminalBack(), dt);
   }
 
 
@@ -1707,9 +1751,15 @@ namespace dxvk {
     for (uint32_t i = 0; i < VrHandCount; i++)
       glue[i] = m_grabGlue[i].update(holds ? m_physicsGrab->handCorrection(VrHand(i)) : nullptr, dt);
 
+    // The right hand points at the Pip-Boy's screen to touch it
+    bool touches = m_pipBoyTouch && m_pipBoyTouchEnabled;
+    m_weaponHand->setPipBoyTouch(touches ? m_pipBoyTouch.get() : nullptr);
+
     if (state == VrGameStateKind::PipBoy && m_hasReference && left.isActive) {
       VrGameCameraPose otherHand = handInGame(left);
-      m_weaponHand->beginFrame(gameCamera, nullptr, &otherHand, false, VrFirstPersonMode::PipBoy, dt);
+      VrGameCameraPose hand      = handInGame(right);
+      m_weaponHand->beginFrame(gameCamera, touches && right.isActive ? &hand : nullptr,
+        &otherHand, false, VrFirstPersonMode::PipBoy, dt);
       return;
     }
 
@@ -1776,7 +1826,8 @@ namespace dxvk {
     if (!m_quickWheel)
       return;
 
-    if (state != VrGameStateKind::InGame) {
+    // Not while an item is in the hand to be consumed
+    if (state != VrGameStateKind::InGame || (m_consumables && m_consumables->busy())) {
       m_quickWheel->close();
       return;
     }
@@ -1786,13 +1837,21 @@ namespace dxvk {
 
     const VrVector2& stick = input.actions.turn;
 
+    // While Just Loot Menu's list is at the right hand, its stick scrolls
+    // the list. The wheel opens again once the stick was let go, so that
+    // scrolling down to the list's end does not open it.
+    if (m_promptShown && m_promptShowsLootList && m_promptAt == VrHand::Right)
+      m_wheelWaitsForStick = true;
+    else if (stick.y > -WheelOpenDeflection)
+      m_wheelWaitsForStick = false;
+
     VrQuickWheelInput wheel;
     wheel.head = tracked ? &m_headPose : nullptr;
     wheel.hand = tracked ? &right.gripPose : nullptr;
     wheel.manualReload = m_manualReload && m_manualReload->enabled();
     wheel.held = m_quickWheel->isOpen()
       ? std::sqrt(stick.x * stick.x + stick.y * stick.y) >= WheelKeepDeflection
-      : stick.y <= -WheelOpenDeflection;
+      : stick.y <= -WheelOpenDeflection && !m_wheelWaitsForStick;
 
     switch (m_quickWheel->update(wheel)) {
       case VrQuickWheelEvent::Opened:
@@ -1814,6 +1873,52 @@ namespace dxvk {
 
       case VrQuickWheelEvent::Closed:
       case VrQuickWheelEvent::None:
+        break;
+    }
+  }
+
+
+  void VrStereoRenderer::updateConsumables(const VrInputState& input, VrGameStateKind state, float dt) {
+    if (!m_consumables)
+      return;
+
+    const VrControllerState& right = input.controllers[uint32_t(VrHand::Right)];
+    const VrControllerState& left  = input.controllers[uint32_t(VrHand::Left)];
+
+    VrConsumablesInput consume;
+    consume.inGame = state == VrGameStateKind::InGame && m_hasReference && m_hasHeadPose
+      && input.hasActions && left.isActive && right.isActive;
+    consume.dt = dt;
+
+    if (consume.inGame) {
+      consume.head = vrComputeEyeCameraPose(m_gameCameraPose,
+        vrComputeEyeInReference(m_reference, m_headPose), VrGameUnitsPerMetre);
+      consume.otherHand = handInGame(right).position;
+      consume.otherGrip = input.actions.isPressed(VrAction::Grab);
+    }
+
+    switch (m_consumables->update(consume, m_weaponDrawn.get(), m_weaponHand.get())) {
+      case VrConsumablesEvent::Started:
+        m_backend.applyHaptic(VrHand::Left, QuickTickHaptic, QuickTickDuration);
+        break;
+
+      case VrConsumablesEvent::CapTaken:
+        m_backend.applyHaptic(VrHand::Right, QuickTickHaptic, QuickTickDuration);
+        break;
+
+      case VrConsumablesEvent::CapBitten:
+        m_backend.applyHaptic(VrHand::Left, QuickTickHaptic, QuickTickDuration);
+        break;
+
+      case VrConsumablesEvent::Consumed:
+        m_backend.applyHaptic(VrHand::Left, QuickUsedHaptic, QuickUsedDuration);
+        break;
+
+      case VrConsumablesEvent::Cancelled:
+        m_backend.applyHaptic(VrHand::Left, NoRoundsHaptic, NoRoundsHapticDuration);
+        break;
+
+      case VrConsumablesEvent::None:
         break;
     }
   }
@@ -1886,7 +1991,8 @@ namespace dxvk {
 
     VrHolsterInput holster;
     holster.active = state == VrGameStateKind::InGame && m_hasReference && m_hasHeadPose
-      && right.isActive && input.hasActions && !m_rightHandAtPipBoy && !VrWeaponDrawn::fightingDisabled();
+      && right.isActive && input.hasActions && !m_rightHandAtPipBoy && !VrWeaponDrawn::fightingDisabled()
+      && !(m_consumables && m_consumables->busy());
     holster.kind   = vrHolsterForWeaponType(type);
     holster.drawn  = !m_weaponDrawn->playerHolstered();
     holster.grip   = input.actions.isPressed(VrAction::Grab);
@@ -1947,6 +2053,12 @@ namespace dxvk {
     bool leftFree = !(m_weaponHand && m_weaponHand->leftHandOnWeapon())
       && !(m_handThrow && m_handThrow->throwsWithHand())
       && !(m_manualReload && m_manualReload->leftHandBusy());
+
+    // The hands are on an item being consumed
+    if (m_consumables && m_consumables->busy()) {
+      rightFree = rightFree && m_physicsGrab->holds(VrHand::Right);
+      leftFree  = leftFree && m_physicsGrab->holds(VrHand::Left);
+    }
 
     // A fist closing as it lands punches, it does not take what it hits;
     // an object already held stays held
@@ -2042,6 +2154,7 @@ namespace dxvk {
       hands.leftHand     = &leftHand;
       hands.leftOnWeapon = leftGripOnWeapon(input);
       hands.grip         = input.actions.isPressed(VrAction::Magazine);
+      hands.releaseSlide = m_controls.slideReleased();
     }
 
     // The magazine and the rack part were measured when the model was
@@ -2255,9 +2368,10 @@ namespace dxvk {
     // A hand busy elsewhere does not punch; one holding an object does
     // not either, the object is swung instead
     std::array<bool, VrHandCount> busy = { };
+    bool consuming = m_consumables && m_consumables->busy();
     busy[uint32_t(VrHand::Right)] = m_rightHandAtPipBoy || m_holster.atHolster()
-      || (m_quickWheel && m_quickWheel->isOpen());
-    busy[uint32_t(VrHand::Left)] = (m_handThrow && m_handThrow->throwsWithHand())
+      || (m_quickWheel && m_quickWheel->isOpen()) || consuming;
+    busy[uint32_t(VrHand::Left)] = consuming || (m_handThrow && m_handThrow->throwsWithHand())
       || (m_manualReload && m_manualReload->leftHandBusy())
       || (m_weaponHand && m_weaponHand->leftHandOnWeapon());
 
@@ -2411,10 +2525,12 @@ namespace dxvk {
     }
 
     // The left hand holding the weapon is not where the screen would be,
-    // nor is one bringing a magazine or a round to it, or arming a grenade
+    // nor is one bringing a magazine, a round or an item to consume to it,
+    // or arming a grenade
     bool gripped = input.hasActions && input.actions.isPressed(VrAction::TwoHandGrip);
     bool loading = (m_manualReload && m_manualReload->leftHandBusy())
-                || (m_handThrow && m_handThrow->leftHandBusy());
+                || (m_handThrow && m_handThrow->leftHandBusy())
+                || (m_consumables && m_consumables->busy());
 
     VrPipBoyGazeInput gaze;
     gaze.head     = input.isHeadTracked ? &input.headPose : nullptr;
@@ -2506,8 +2622,10 @@ namespace dxvk {
   bool VrStereoRenderer::isRightHandAtPipBoy(
     const VrInputState&         input,
           VrGameStateKind       state) {
+    // The right hand taking an item's cap off is near the left wrist too
     if (!m_pipBoyGazeAvailable || state != VrGameStateKind::InGame
-     || m_pipBoyControl.state() != VrPipBoyState::Closed)
+     || m_pipBoyControl.state() != VrPipBoyState::Closed
+     || (m_consumables && m_consumables->busy()))
       return false;
 
     const VrControllerState& left  = input.controllers[uint32_t(VrHand::Left)];
@@ -3439,14 +3557,18 @@ namespace dxvk {
     if (layer == InterfaceLayer::None || !m_hudAvailable || m_hudIsolated)
       return;
 
+    // Just Loot Menu's list is shown at the prompt's hand, and stays on the
+    // head panel only when the prompt cannot be shown
+    bool lootListOnHead = !m_promptAvailable;
+
     if (layer == InterfaceLayer::Menu)
-      m_hudIsolated = m_hudLayers.isolate(nullptr, 0);
+      m_hudIsolated = m_hudLayers.isolate(nullptr, 0, false);
     else if (layer == InterfaceLayer::HandHud)
-      m_hudIsolated = m_hudLayers.isolate(HandHudGroups, std::size(HandHudGroups));
+      m_hudIsolated = m_hudLayers.isolate(HandHudGroups, std::size(HandHudGroups), true);
     else if (m_layer == InterfaceLayer::Menu)
-      m_hudIsolated = m_hudLayers.isolateFromMenus(HeadHudGroups, std::size(HeadHudGroups));
+      m_hudIsolated = m_hudLayers.isolateFromMenus(HeadHudGroups, std::size(HeadHudGroups), lootListOnHead);
     else
-      m_hudIsolated = m_hudLayers.isolate(HeadHudGroups, std::size(HeadHudGroups));
+      m_hudIsolated = m_hudLayers.isolate(HeadHudGroups, std::size(HeadHudGroups), lootListOnHead);
 
     // Tiles other mods anchor in the world are drawn at their place, not
     // flat; their screen-fixed tiles named for the head stay off the others
@@ -3850,6 +3972,9 @@ namespace dxvk {
     // The button that activates with this hand, from the next frame on
     m_promptIcon.show(hand);
 
+    if (showLootList(input.controllers[uint32_t(hand)], *head, scale, desc))
+      return;
+
     if (!crops.promptPartCount) {
       hideHandPanel(VrPanelId::HudPrompt, m_promptShown);
       return;
@@ -3882,6 +4007,7 @@ namespace dxvk {
       m_loggedMeasuredPrompt = true;
     }
 
+    m_promptShowsLootList = false;
     m_promptShown = showHandPanel(VrPanelId::HudPrompt,
       promptParts, crops.promptPartCount, VrHandHudLayout::PromptMetresPerUnit / scale,
       vrComputePromptPanelPose(input.controllers[uint32_t(hand)], *head), m_promptTexture,
@@ -3897,6 +4023,69 @@ namespace dxvk {
         hand == VrHand::Left ? "left" : "right", " hand"));
       m_loggedPrompt = true;
     }
+  }
+
+
+  bool VrStereoRenderer::showLootList(
+    const VrControllerState&    hand,
+    const VrPose&               head,
+          float                 scale,
+    const D3DSURFACE_DESC&      desc) {
+    VrInterfaceRect list;
+
+    if (!m_hudLayers.lootListContent(list))
+      return false;
+
+    // A list that reaches past the interface's edges is not drawn whole:
+    // it is centred, whole from the next frame on
+    float interfaceWidth = float(desc.Width) / scale;
+
+    if ((list.left < 0.0f || list.right > interfaceWidth) && m_hudLayers.centreLootList()) {
+      Logger::info(str::format("VR: Just Loot Menu's list reached past the interface (",
+        list.left, " to ", list.right, " of ", interfaceWidth, " units), it is centred"));
+    }
+
+    // The hand the list is at takes, the other one opens
+    if (m_hudLayers.showLootListButtons(m_promptAt) && m_promptAt == VrHand::Left && !m_loggedLeftLootList) {
+      Logger::info("VR: Just Loot Menu's list is at the left hand, its icons show X to take and A to open");
+      m_loggedLeftLootList = true;
+    }
+
+    // Cut out within the HUD image
+    VrInterfaceRect source = pixelsToRect(interfaceToPixels(vrComputeLootListCrop(list), scale, desc));
+
+    if (source.isEmpty())
+      return false;
+
+    // The image only grows, as the prompt's, so that its texture is not
+    // made again as the list gets shorter or for each container
+    if (m_promptImageSourceWidth != desc.Width) {
+      m_promptImageSize        = VrVector2();
+      m_lootListImageSize      = VrVector2();
+      m_promptImageSourceWidth = desc.Width;
+    }
+
+    VrPromptImage image = vrComputeLootListImage(source, m_lootListImageSize);
+    m_lootListImageSize = image.size;
+
+    const HandPanelPart part = { rectToPixels(source), rectToPixels(image.targets[0]) };
+
+    // The list rises from where the prompt is centred
+    float metresPerPixel = VrHandHudLayout::PromptMetresPerUnit / scale;
+    float lift = 0.5f * image.size.y * metresPerPixel;
+
+    m_promptShowsLootList = true;
+    m_promptShown = showHandPanel(VrPanelId::HudPrompt, &part, 1, metresPerPixel,
+      vrComputePromptPanelPose(hand, head, lift), m_lootListTexture,
+      UINT(image.size.x), UINT(image.size.y));
+
+    if (m_promptShown && !m_loggedLootList) {
+      Logger::info(str::format("VR: Just Loot Menu's list is shown at the interaction prompt's hand, ",
+        list.left, ",", list.top, " to ", list.right, ",", list.bottom, " in interface units"));
+      m_loggedLootList = true;
+    }
+
+    return true;
   }
 
 

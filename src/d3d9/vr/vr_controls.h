@@ -9,6 +9,7 @@
 #include "vr_game_state.h"
 #include "vr_head_look.h"
 #include "vr_menu_pointer.h"
+#include "vr_pipboy_touch.h"
 #include "vr_sneak.h"
 
 namespace dxvk {
@@ -22,7 +23,9 @@ namespace dxvk {
    * is told whether the next frame's actions are read for the game or for
    * a menu. In menus the controllers also point at the menu panel with
    * lasers, which drive the game's cursor (see VrMenuPointer), or at the
-   * console's terminal while it is shown (see VrConsoleTerminal).
+   * console's terminal while it is shown (see VrConsoleTerminal). On the
+   * Pip-Boy, the right index finger drives the cursor where no laser does
+   * (see VrPipBoyTouch).
    */
   class VrControls {
 
@@ -237,6 +240,23 @@ namespace dxvk {
     }
 
     /**
+     * \brief Makes A release the slide when it would activate nothing
+     *
+     * \param [in] releases Whether no prompt is shown and a press would
+     *    chamber a round, see VrActionFilter
+     */
+    void setSlideReleasable(bool releases) {
+      m_filter.setActivateReleasesSlide(releases);
+    }
+
+    /**
+     * \brief Whether A released the slide in the last update, see VrActionFilter
+     */
+    bool slideReleased() const {
+      return m_filter.slideReleased();
+    }
+
+    /**
      * \brief Makes the left hand's reload button activate
      *
      * \param [in] left Whether the interaction prompt is at the left hand,
@@ -244,6 +264,21 @@ namespace dxvk {
      */
     void setPromptAtLeftHand(bool left) {
       m_filter.setReloadActivates(left);
+    }
+
+    /**
+     * \brief Makes a hand's stick scroll Just Loot Menu's list
+     *
+     * At the left hand, A opens the container in the list instead of
+     * taking from it, see VrActionFilter.
+     *
+     * \param [in] shown Whether the list is shown at the prompt's hand
+     * \param [in] hand The prompt's hand, see vrApplyLootListScroll
+     */
+    void setLootListAt(bool shown, VrHand hand) {
+      m_lootListShown = shown;
+      m_lootListHand  = hand;
+      m_filter.setActivateOpens(shown && hand == VrHand::Left);
     }
 
     /**
@@ -297,6 +332,24 @@ namespace dxvk {
     }
 
     /**
+     * \brief Sets where the right index fingertip is on the Pip-Boy
+     *
+     * \param [in] point The fingertip measured on the open Pip-Boy, or
+     *    \c nullptr if its screen cannot be touched now
+     */
+    void setPipBoyTouch(const VrPipBoyTouchPoint* point) {
+      m_hasTouchPoint = point != nullptr;
+      m_touchPoint    = point ? *point : VrPipBoyTouchPoint();
+    }
+
+    /**
+     * \brief What the finger did on the Pip-Boy in the last update
+     */
+    const VrPipBoyTouchState& pipBoyTouch() const {
+      return m_touchState;
+    }
+
+    /**
      * \brief Whether the Pip-Boy control is held to switch the light
      */
     bool switchesPipBoyLight() const {
@@ -314,16 +367,6 @@ namespace dxvk {
      * \param [in] panel Placement of the terminal in tracking space, or
      *    \c nullptr while it is hidden; it must stay valid until update
      */
-    /**
-     * \brief Notes whether the runtime's keyboard has the input
-     *
-     * While it does, in menus, the lasers are hidden and the game sees its
-     * cursor and gamepad at rest (see VrTextFieldKeyboard).
-     */
-    void setSystemKeyboardShown(bool shown) {
-      m_systemKeyboardShown = shown;
-    }
-
     void setTerminalPanel(const VrPanelPlacement* panel) {
       m_terminalPanel = panel;
     }
@@ -407,9 +450,6 @@ namespace dxvk {
             VrActionState&        actions,
             float                 dt);
 
-    void updateSystemKeyboard(
-      const VrInputState&         input);
-
     VrPointerState updatePointer(
       const VrInputState&         input,
             VrActionState&        actions,
@@ -427,6 +467,10 @@ namespace dxvk {
     VrVoiceGesture              m_voice;
     bool                        m_quicksaveGesture = true;
     VrMenuPointer               m_pointer;
+    VrPipBoyTouch               m_pipBoyTouch;
+    VrPipBoyTouchPoint          m_touchPoint;
+    bool                        m_hasTouchPoint = false;
+    VrPipBoyTouchState          m_touchState;
 
     // Context the backend reads the actions in, chosen one frame ahead
     VrInputContext              m_context = VrInputContext::Game;
@@ -435,6 +479,8 @@ namespace dxvk {
     bool                        m_swingsWithHand = false;
     bool                        m_handsFree      = false;
     bool                        m_rightStickTaken = false;
+    bool                        m_lootListShown   = false;
+    VrHand                      m_lootListHand    = VrHand::Right;
     bool                        m_moveHeld        = false;
     VrMinigamePad               m_minigamePad;
     const VrPanelPlacement*     m_pointerSurface = nullptr;
@@ -450,7 +496,6 @@ namespace dxvk {
     int32_t                     m_pipBoyPageSteps  = 0;
     uint32_t                    m_pipBoyPageFrames = 0;
 
-    bool                        m_systemKeyboardShown = false;
 
     const VrPanelPlacement*     m_terminalPanel = nullptr;
     VrPointerState              m_terminalPointer;

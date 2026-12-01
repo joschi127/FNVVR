@@ -42,6 +42,7 @@
 #include "vr_caravan_values.h"
 #include "vr_game_images.h"
 #include "vr_quick_wheel.h"
+#include "vr_consumables.h"
 #include "vr_melee_swing.h"
 #include "vr_menu_scenes.h"
 #include "vr_minigames.h"
@@ -60,6 +61,7 @@
 #include "vr_pipboy_size.h"
 #include "vr_power_attack_rules.h"
 #include "vr_pipboy_render.h"
+#include "vr_pipboy_touch_game.h"
 #include "vr_preview_window.h"
 #include "vr_prompt_icon.h"
 #include "vr_render_passes.h"
@@ -287,6 +289,15 @@ namespace dxvk {
     }
 
     /**
+     * \brief Lets the right index finger touch the Pip-Boy's screen, or not
+     *
+     * \param [in] enabled Whether the screen is touched
+     */
+    void setPipBoyTouch(bool enabled) {
+      m_pipBoyTouchEnabled = enabled;
+    }
+
+    /**
      * \brief Turns the mini-games' scenes in the eye images on or off
      *
      * Off, they stay on the menu panel. See VrMinigames.
@@ -313,6 +324,16 @@ namespace dxvk {
     void setHandPush(bool enabled) {
       if (m_physicsGrab)
         m_physicsGrab->setHandPush(enabled);
+    }
+
+    /**
+     * \brief Sets how hard the hands handle living actors
+     *
+     * \param [in] handling Factors from dxvk.conf, see VrNpcHandling
+     */
+    void setNpcHandling(const VrNpcHandling& handling) {
+      if (m_physicsGrab)
+        m_physicsGrab->setNpcHandling(handling);
     }
 
     /**
@@ -464,6 +485,15 @@ namespace dxvk {
     bool   m_loggedHudSplitLowered = false;
     VrVector2 m_promptImageSize;
     UINT   m_promptImageSourceWidth = 0;
+
+    // Just Loot Menu's list, shown on the prompt panel in place of the
+    // prompt while the player points at a container or a corpse
+    Com<IDirect3DTexture9> m_lootListTexture;
+    VrVector2 m_lootListImageSize;
+    bool   m_promptShowsLootList = false;
+    bool   m_loggedLootList      = false;
+    bool   m_loggedLeftLootList  = false;
+    bool   m_wheelWaitsForStick  = false;
     bool   m_loggedWrist      = false;
     bool   m_loggedPrompt     = false;
     bool   m_loggedLeftPrompt = false;
@@ -521,6 +551,7 @@ namespace dxvk {
     std::unique_ptr<VrChargeRing>       m_chargeRing;
     VrGameImages                        m_gameImages;
     std::unique_ptr<VrQuickWheel>       m_quickWheel;
+    std::unique_ptr<VrConsumables>      m_consumables;
     std::unique_ptr<VrAmmoLabel>        m_ammoLabel;
     std::unique_ptr<VrPipBoyHint>       m_pipBoyHint;
     std::unique_ptr<VrPipBoyLampBar>    m_pipBoyLampBar;
@@ -581,6 +612,8 @@ namespace dxvk {
 
     // The Pip-Boy opens and closes without the arm animations
     std::unique_ptr<VrPipBoyAnimation> m_pipBoyAnimation;
+    std::unique_ptr<VrPipBoyTouchGame> m_pipBoyTouch;
+    bool                m_pipBoyTouchEnabled = true;
 
     // The player's weapon stays drawn, without the draw and holster animations
     std::unique_ptr<VrWeaponDrawn> m_weaponDrawn;
@@ -874,6 +907,8 @@ namespace dxvk {
 
     void updateQuickWheel(const VrInputState& input, VrGameStateKind state);
 
+    void updateConsumables(const VrInputState& input, VrGameStateKind state, float dt);
+
     void updateAmmoChoice(const VrInputState& input, VrGameStateKind state);
 
     void hideQuickPanels();
@@ -1009,6 +1044,17 @@ namespace dxvk {
             UINT                  minHeight = 0);
 
     void hideHandPanel(VrPanelId id, bool& shown);
+
+    /**
+     * \brief Shows Just Loot Menu's list on the prompt panel, if it is shown
+     *
+     * \returns \c false if the list is not shown, the prompt is then left as it is
+     */
+    bool showLootList(
+      const VrControllerState&    hand,
+      const VrPose&               head,
+            float                 scale,
+      const D3DSURFACE_DESC&      desc);
 
     void extendHudCorner(uintptr_t group, bool known, VrInterfaceRect& rect);
 
