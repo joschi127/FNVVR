@@ -1234,7 +1234,9 @@ namespace dxvk {
     if (m_pipBoyTouch) {
       m_pipBoyTouch->beginFrame();
 
-      bool touchable = m_pipBoyTouchEnabled && state == VrGameStateKind::PipBoy && !m_menuOverPipBoy;
+      // Not with the Pip-Boy on the panel: the lasers point at it there
+      bool touchable = m_pipBoyTouchEnabled && !m_pipBoyPanel
+        && state == VrGameStateKind::PipBoy && !m_menuOverPipBoy;
       m_controls.setPipBoyTouch(touchable ? m_pipBoyTouch->point() : nullptr);
     }
 
@@ -1751,8 +1753,9 @@ namespace dxvk {
     for (uint32_t i = 0; i < VrHandCount; i++)
       glue[i] = m_grabGlue[i].update(holds ? m_physicsGrab->handCorrection(VrHand(i)) : nullptr, dt);
 
-    // The right hand points at the Pip-Boy's screen to touch it
-    bool touches = m_pipBoyTouch && m_pipBoyTouchEnabled;
+    // The right hand points at the Pip-Boy's screen to touch it; not with
+    // the Pip-Boy on the panel, where it could not touch anything
+    bool touches = m_pipBoyTouch && m_pipBoyTouchEnabled && !m_pipBoyPanel;
     m_weaponHand->setPipBoyTouch(touches ? m_pipBoyTouch.get() : nullptr);
 
     if (state == VrGameStateKind::PipBoy && m_hasReference && left.isActive) {

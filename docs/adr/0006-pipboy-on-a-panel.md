@@ -83,3 +83,9 @@ FNVVR now gives those two multiplications the height's own scale on such windows
 game's factor. Found and checked with the test channels in the emulator (run c19): all rows take the pointer,
 also after scrolling, and drawing is unchanged.
 
+
+## Update 2026-12-01: upstream's touchable Pip-Boy
+
+df4l's FNVVR v1.2.0 lets the right index finger touch the Pip-Boy's screen on the wrist (`d3d9.vrPipBoyTouch`, on by
+default). With the Pip-Boy on the panel the lasers point at the panel instead: the touch is off and the right hand is
+not drawn pointing at the wrist, so nothing looks touchable that is not. Without the panel the touch works as upstream's.
