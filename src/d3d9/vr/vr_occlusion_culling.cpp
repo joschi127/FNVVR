@@ -701,20 +701,7 @@ namespace dxvk {
   }
 
 
-  void VrOcclusionCulling::resetEye(Record& record, uint32_t eye) {
-    EyeState& state = record.eyes[eye];
-
-    // Out of the eye's waiting list too: a record left there could be
-    // pruned while the world is not drawn (menus, loading screens), and
-    // the next readAnswers would then read it after it was freed
-    if (state.pending) {
-      std::vector<Record*>& pending = m_pending[eye];
-      auto entry = std::find(pending.begin(), pending.end(), &record);
-
-      if (entry != pending.end())
-        pending.erase(entry);
-    }
-
+  void VrOcclusionCulling::resetEye(EyeState& state) {
     if (state.pending && state.query) {
       state.query->Release();
       state.query = nullptr;
@@ -781,8 +768,8 @@ namespace dxvk {
       && (moving || (r.scale == scale && !std::memcmp(r.key, position, sizeof(r.key))));
 
     if (!same) {
-      for (uint32_t eye = 0; eye < EyeCount; eye++)
-        resetEye(r, eye);
+      for (EyeState& state : r.eyes)
+        resetEye(state);
 
       r.kind     = kind;
       r.formId   = formId;
@@ -909,8 +896,8 @@ namespace dxvk {
       && !std::memcmp(r.box.max, box.max, sizeof(box.max));
 
     if (!same) {
-      for (uint32_t eye = 0; eye < EyeCount; eye++)
-        resetEye(r, eye);
+      for (EyeState& state : r.eyes)
+        resetEye(state);
 
       r.kind     = Kind::Land;
       r.formId   = 0;
