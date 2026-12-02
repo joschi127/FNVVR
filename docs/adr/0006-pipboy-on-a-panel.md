@@ -89,3 +89,14 @@ also after scrolling, and drawing is unchanged.
 df4l's FNVVR v1.2.0 lets the right index finger touch the Pip-Boy's screen on the wrist (`d3d9.vrPipBoyTouch`, on by
 default). With the Pip-Boy on the panel the lasers point at the panel instead: the touch is off and the right hand is
 not drawn pointing at the wrist, so nothing looks touchable that is not. Without the panel the touch works as upstream's.
+
+## Update 2026-12-02: the list lines with upstream v1.2.1
+
+df4l's FNVVR v1.2.0 (ae1c1621) made the factor of the clip test in `PickMenus` 1, so that lines scrolled out of
+a list are not picked on the headset. With it only the first 4 of 9 inventory lines took the laser on the panel
+(runs c93d and c94, emulator and the null OpenXR runtime at headset size): the clip rectangle is in interface units,
+and the interface keeps 4:3 stretched over the eyes' narrower windows. The clip test now scales each axis by the
+window over the interface (`vrComputePickClipScale`): the left and right by the widths, the top and bottom by the
+heights. All lines and the tab buttons take the laser again (run c95). The update of 2026-11-22 above is replaced
+by this; on 4:3 both factors are the game's own. Still to check in the headset: lines of a scrolled list, and
+upstream's finger touch on the wrist (panel off) with this scaling.
