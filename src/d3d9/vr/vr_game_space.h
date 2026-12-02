@@ -453,4 +453,34 @@ namespace dxvk {
    */
   double vrComputeRadialPickScaleY(uint32_t width, uint32_t height);
 
+  /**
+   * rief Pixels per interface unit of a clip rectangle in the pick on a rendered menu
+   */
+  struct VrPickClipScale {
+    double x = 1.0;
+    double y = 1.0;
+  };
+
+  /**
+   * rief Scales of the clip test in the game's pick on rendered menus
+   *
+   * PickMenus tests the cursor, in window pixels, against a tile's clip
+   * rectangle, in interface units, scaled by the window's width over 1280
+   * for all four sides. That holds only while the interface has the
+   * window's shape at 1280 units wide. Each axis has its own scale: the
+   * window's width over the interface's width and the window's height over
+   * the interface's height. On a 4:3 window both are the game's factor; on
+   * the narrower windows of the eyes, where the interface keeps 4:3 and is
+   * stretched, the height's is larger than the game's, which otherwise
+   * cuts the lower lines of a list off and lets lines scrolled out above it
+   * be picked.
+   *
+   * \param [in] width Width of the window, in pixels
+   * \param [in] height Height of the window, in pixels
+   * \param [in] interfaceWidth Width of the interface, in its units
+   * \param [in] interfaceHeight Height of the interface, in its units
+   */
+  VrPickClipScale vrComputePickClipScale(uint32_t width, uint32_t height,
+    double interfaceWidth, double interfaceHeight);
+
 }

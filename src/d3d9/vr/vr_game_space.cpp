@@ -362,6 +362,19 @@ namespace dxvk {
   }
 
 
+  VrPickClipScale vrComputePickClipScale(uint32_t width, uint32_t height,
+      double interfaceWidth, double interfaceHeight) {
+    VrPickClipScale scale;
+
+    if (!width || !height || !(interfaceWidth > 0.0) || !(interfaceHeight > 0.0))
+      return scale;
+
+    scale.x = double(width)  / interfaceWidth;
+    scale.y = double(height) / interfaceHeight;
+    return scale;
+  }
+
+
   VrExtent vrComputeInterfaceExtent(const VrExtent& target) {
     VrExtent result;
     result.width  = std::max(target.width, widthForAspect(target.height, VrInterfaceMinAspect));

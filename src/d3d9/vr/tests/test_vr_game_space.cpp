@@ -632,3 +632,29 @@ TEST_CASE(camera_blend_cuts_when_too_far) {
   checkVector(result.position, 500.0f, 0.0f, 0.0f);
   CHECK_NEAR(vrComputeCameraHeading(result), 1.0f, 1e-4);
 }
+
+
+TEST_CASE(pick_clip_scale_has_one_scale_per_axis) {
+  // The emulator's eye: the 4:3 interface stretched over a narrower window
+  VrPickClipScale eye = vrComputePickClipScale(1440, 1600, 1280.0, 960.0);
+  CHECK_NEAR(eye.x, 1440.0 / 1280.0, 1e-9);
+  CHECK_NEAR(eye.y, 1600.0 / 960.0, 1e-9);
+
+  // A headset's eye
+  VrPickClipScale headset = vrComputePickClipScale(2292, 1884, 1280.0, 960.0);
+  CHECK_NEAR(headset.x, 2292.0 / 1280.0, 1e-9);
+  CHECK_NEAR(headset.y, 1884.0 / 960.0, 1e-9);
+
+  // 4:3 and a wide window shaped like the interface: the game's one factor
+  VrPickClipScale flat = vrComputePickClipScale(1280, 960, 1280.0, 960.0);
+  CHECK_NEAR(flat.x, 1.0, 1e-9);
+  CHECK_NEAR(flat.y, 1.0, 1e-9);
+  VrPickClipScale wide = vrComputePickClipScale(1920, 1080, 960.0 * 1920.0 / 1080.0, 960.0);
+  CHECK_NEAR(wide.x, wide.y, 1e-9);
+  CHECK_NEAR(wide.y, 1080.0 / 960.0, 1e-9);
+
+  // Nothing known: unscaled
+  VrPickClipScale none = vrComputePickClipScale(0, 0, 0.0, 0.0);
+  CHECK_NEAR(none.x, 1.0, 1e-9);
+  CHECK_NEAR(none.y, 1.0, 1e-9);
+}

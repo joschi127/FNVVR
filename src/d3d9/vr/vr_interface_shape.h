@@ -44,11 +44,13 @@ namespace dxvk {
      * \brief Fixes the clip test of the tiles picked on rendered menus
      *
      * With the cursor over a rendered menu (the Pip-Boy, a terminal), the
-     * game tests a picked tile's scissor rectangle, already in window
-     * pixels, after scaling it by the window's width over 1280: on any other
-     * width, list lines scrolled out of their list box are picked through
-     * the tiles under them. The rectangle is tested as it is. Independent of
-     * the interface's shape, at any resolution.
+     * game tests a picked tile's scissor rectangle after scaling all four
+     * sides by the window's width over 1280. Each axis gets its own scale
+     * instead, the window over the interface (see vrComputePickClipScale):
+     * on the eyes' narrower windows the game's factor is too small for the
+     * height, so a list's lower lines did not take the pointer and lines
+     * scrolled out above it were picked. Independent of the interface's
+     * shape, at any resolution.
      *
      * \returns \c true if the test was fixed
      */

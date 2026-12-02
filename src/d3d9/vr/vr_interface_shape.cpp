@@ -33,6 +33,9 @@ namespace dxvk {
     /// Read by the game's picks on rendered menus in place of its 4/3
     double g_pickAspect = VrInterfaceMinAspect;
 
+    /// Read by the clip test's top and bottom in PickMenus, set by clipTestScreenWidth just before
+    float g_pickClipScaleY = 1.0f;
+
     /// What the radial tiles' hit test reached before us
     uintptr_t g_radialContains = VrGame::RadialTileContains;
 
@@ -90,10 +93,20 @@ namespace dxvk {
     }
 
     // Interface::GetRealScreenWidth in PickMenus' clip test of rendered
-    // menus: the width it is divided by, so the scissor rectangle, already
-    // in window pixels, is tested as it is
+    // menus, which it divides by 1280 and scales the clip rectangle's sides
+    // with: the width's own scale for the left and right, and the height's
+    // own scale for the top and bottom, which read g_pickClipScaleY instead
     double __cdecl clipTestScreenWidth() {
-      return FadeOutWidth;
+      using InterfaceSizeFn = float (__cdecl*)();
+      uint32_t width  = uint32_t(std::max(reinterpret_cast<ScreenSizeFn>(VrGame::GameScreenWidth)(), 0));
+      uint32_t height = uint32_t(std::max(reinterpret_cast<ScreenSizeFn>(VrGame::GameScreenHeight)(), 0));
+
+      VrPickClipScale scale = vrComputePickClipScale(width, height,
+        reinterpret_cast<InterfaceSizeFn>(VrGame::InterfaceWidth)(),
+        reinterpret_cast<InterfaceSizeFn>(VrGame::InterfaceHeight)());
+
+      g_pickClipScaleY = float(scale.y);
+      return FadeOutWidth * scale.x;
     }
 
     // RadialTile's hit test (the companion wheel's slices): the game scales
@@ -193,14 +206,31 @@ namespace dxvk {
 
 
   bool VrInterfaceShape::fixRenderedMenuClipTest() {
-    // Another module that took the call keeps it
-    if (!VrGameMemory::redirectCall(VrGame::PickMenusClipScaleCallSite, VrGame::InterfaceRealScreenWidth,
-        reinterpret_cast<const void*>(&clipTestScreenWidth))) {
-      Logger::warn("VR: The clip test of the rendered menus' picks was not found, hidden list lines may be picked");
+    // fmul dword ptr [g_pickClipScaleY] for the top and bottom
+    const uint8_t* clipStart = VrGame::PickClipScaleInstruction;
+    size_t clipLength = sizeof(VrGame::PickClipScaleInstruction);
+    uint8_t clipInstruction[sizeof(VrGame::PickClipScaleInstruction)] = { 0xD8, 0x0D };
+    uint32_t clipOperand = uint32_t(reinterpret_cast<uintptr_t>(&g_pickClipScaleY));
+    std::memcpy(&clipInstruction[2], &clipOperand, sizeof(clipOperand));
+
+    // Both parts or neither: the top and bottom read what the width's call sets
+    if (!VrGameMemory::matches(VrGame::PickClipTopSite, clipStart, clipLength)
+     || !VrGameMemory::matches(VrGame::PickClipBottomSite, clipStart, clipLength)
+     || !VrGameMemory::callsTo(VrGame::PickMenusClipScaleCallSite, VrGame::InterfaceRealScreenWidth)) {
+      Logger::warn("VR: The clip test of the rendered menus' picks was not found, a list's lower lines may not take the pointer");
       return false;
     }
 
-    Logger::info("VR: The rendered menus' picks test their tiles' clip rectangles in window pixels");
+    // Another module that took the call keeps it
+    if (!VrGameMemory::redirectCall(VrGame::PickMenusClipScaleCallSite, VrGame::InterfaceRealScreenWidth,
+        reinterpret_cast<const void*>(&clipTestScreenWidth))
+     || !VrGameMemory::replaceCode(VrGame::PickClipTopSite, clipStart, clipInstruction, clipLength)
+     || !VrGameMemory::replaceCode(VrGame::PickClipBottomSite, clipStart, clipInstruction, clipLength)) {
+      Logger::warn("VR: The clip test of the rendered menus' picks could not be changed, a list's lower lines may not take the pointer");
+      return false;
+    }
+
+    Logger::info("VR: The rendered menus' picks scale their tiles' clip rectangles per axis, the window over the interface");
     return true;
   }
 

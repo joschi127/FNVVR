@@ -2242,6 +2242,15 @@ namespace dxvk {
     constexpr uintptr_t PickMenusClipScaleCallSite     = 0x00712BA3;
 
     /**
+     * The clip test's top and bottom: fmul dword ptr [ebp-0x98] (the width
+     * over 1280 above) at these two sites. FNVVR gives them the height's own
+     * scale, see vrComputePickClipScale. Found in the running game's code.
+     */
+    constexpr uintptr_t PickClipTopSite    = 0x00712BF3;
+    constexpr uintptr_t PickClipBottomSite = 0x00712C0A;
+    constexpr uint8_t   PickClipScaleInstruction[] = { 0xD8, 0x8D, 0x68, 0xFF, 0xFF, 0xFF };
+
+    /**
      * InterfaceManager::PickMenus (__thiscall, bool abExactTargetOnly,
      * returns the Tile under the mouse that has the target trait, or null),
      * called once per InterfaceManager::Idle (0x0070C4A0) while the mouse
