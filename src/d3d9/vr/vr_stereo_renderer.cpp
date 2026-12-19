@@ -1107,7 +1107,7 @@ namespace dxvk {
     if (m_preview) {
       // The emulator's preview draws the panels as the backend shows them:
       // let the frame's panels reach it first (emulator only)
-      if (VrPreviewPanels::enabled())
+      if (VrPreviewWindow::panels())
         m_submitter.finish();
 
       m_preview->present(eyes, views);
@@ -1131,6 +1131,11 @@ namespace dxvk {
 
     m_spectatorTried = true;
     m_spectator = VrSpectatorWindow::create(m_device);
+
+    // Without the window nothing needs the panels: the recording would only
+    // keep textures alive
+    if (!m_spectator && !VrPreviewWindow::panels())
+      VrPreviewPanels::disable();
   }
 
 

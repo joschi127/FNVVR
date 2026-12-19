@@ -11,6 +11,10 @@ namespace dxvk {
     struct TrackedPanel {
       VrPreviewPanel panel;
       bool           shown = false;
+      // The order of the last image and the last hide: with the submission
+      // thread a hide can arrive after the next image was already noted
+      uint64_t       recorded = 0;
+      uint64_t       hidden   = 0;
     };
 
     struct TrackedPointer {
@@ -20,6 +24,7 @@ namespace dxvk {
 
     std::atomic<bool> g_enabled = { false };
     std::mutex g_mutex;
+    uint64_t g_sequence = 0;
     std::array<TrackedPanel, VrPanelCount> g_panels;
     std::array<TrackedPointer, VrHandCount> g_pointers;
 
@@ -35,14 +40,34 @@ namespace dxvk {
   void VrPreviewPanels::clear() {
     std::lock_guard<std::mutex> lock(g_mutex);
 
-    // A hidden panel keeps its texture until here, so that a panel shown
-    // again without a new image (moved) is still drawn: the panels' owners
-    // keep these textures alive anyway
     for (TrackedPanel& panel : g_panels)
       panel = TrackedPanel();
 
     for (TrackedPointer& pointer : g_pointers)
       pointer = TrackedPointer();
+  }
+
+
+  void VrPreviewPanels::disable() {
+    g_enabled = false;
+    clear();
+  }
+
+
+  void VrPreviewPanels::releaseHidden() {
+    // Released outside the lock: the last reference may free the texture
+    std::array<Com<IDirect3DTexture9>, VrPanelCount> released;
+
+    {
+      std::lock_guard<std::mutex> lock(g_mutex);
+
+      for (uint32_t i = 0; i < VrPanelCount; i++) {
+        const TrackedPanel& panel = g_panels[i];
+
+        if (!panel.shown && panel.recorded < panel.hidden && panel.panel.texture != nullptr)
+          released[i] = std::move(g_panels[i].panel.texture);
+      }
+    }
   }
 
 
@@ -59,6 +84,7 @@ namespace dxvk {
       return;
 
     std::lock_guard<std::mutex> lock(g_mutex);
+    g_panels[index].recorded = ++g_sequence;
     VrPreviewPanel& panel = g_panels[index].panel;
     panel.texture = texture;
     panel.pose = pose;
@@ -77,6 +103,9 @@ namespace dxvk {
     std::lock_guard<std::mutex> lock(g_mutex);
     TrackedPanel& panel = g_panels[index];
     panel.shown = shown;
+
+    if (!shown)
+      panel.hidden = ++g_sequence;
 
     if (shown && pose) {
       panel.panel.pose   = *pose;
@@ -103,8 +132,10 @@ namespace dxvk {
   void VrPreviewPanels::forgetShown() {
     std::lock_guard<std::mutex> lock(g_mutex);
 
-    for (TrackedPanel& panel : g_panels)
-      panel.shown = false;
+    for (TrackedPanel& panel : g_panels) {
+      panel.shown  = false;
+      panel.hidden = ++g_sequence;
+    }
 
     for (TrackedPointer& pointer : g_pointers)
       pointer.shown = false;

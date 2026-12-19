@@ -41,6 +41,10 @@ namespace dxvk {
     /// Width of the windows made from now on, see d3d9.vrPreviewWidth
     static void setWidth(uint32_t width);
 
+    /// Whether the windows draw the panels and lasers, see d3d9.vrPreviewPanels
+    static void setPanels(bool panels);
+    static bool panels();
+
     static std::unique_ptr<VrPreviewWindow> create(
             IDirect3DDevice9*     device,
             const VrExtent&       eyeExtent);

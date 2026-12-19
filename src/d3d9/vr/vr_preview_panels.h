@@ -43,6 +43,9 @@ namespace dxvk {
     /// Lets go of every recorded panel's texture, as the device's textures go
     static void clear();
 
+    /// Turns the recording off again and lets go of everything, when no window draws the panels
+    static void disable();
+
     static bool enabled();
 
     /// Called for every panel handed to the backend through the D3D9 bridge
@@ -57,6 +60,10 @@ namespace dxvk {
 
     /// Called by the tracker when the session ends: nothing is shown any more
     static void forgetShown();
+
+    /// Lets go of the textures of hidden panels: their owners may free them.
+    /// On the game's thread, which owns the textures
+    static void releaseHidden();
 
     /// The panel if it is shown and its texture known
     static bool panel(VrPanelId id, VrPreviewPanel& result);

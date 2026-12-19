@@ -21,6 +21,7 @@ namespace dxvk {
     // Width of the window's client area, the height follows the eye aspect
     // ratio: d3d9.vrPreviewWidth, at most the screen's width
     uint32_t g_previewWidth = VrPreviewWindow::DefaultWidth;
+    bool     g_previewPanels = false;
 
     LRESULT CALLBACK previewWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
       // The swapchain needs the window, so closing it only hides it
@@ -57,6 +58,16 @@ namespace dxvk {
 
   void VrPreviewWindow::setWidth(uint32_t width) {
     g_previewWidth = width;
+  }
+
+
+  void VrPreviewWindow::setPanels(bool panels) {
+    g_previewPanels = panels;
+  }
+
+
+  bool VrPreviewWindow::panels() {
+    return g_previewPanels && VrPreviewPanels::enabled();
   }
 
 
@@ -131,7 +142,7 @@ namespace dxvk {
       m_device->StretchRect(source.ptr(), nullptr, backBuffer.ptr(), &target, D3DTEXF_LINEAR);
     }
 
-    if (VrPreviewPanels::enabled())
+    if (panels())
       drawOverlays(backBuffer.ptr(), views);
 
     VrOwnPresent own;

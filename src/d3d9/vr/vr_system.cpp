@@ -447,6 +447,7 @@ namespace dxvk {
       int32_t(VrPreviewWindow::DefaultWidth)), 0)));
 
     bool previewPanels = showPreview && name == "emulator" && config.getOption<bool>("d3d9.vrPreviewPanels", true);
+    VrPreviewWindow::setPanels(previewPanels);
 
     // The spectator window on the monitor, for people watching: the emulator
     // has its preview instead
