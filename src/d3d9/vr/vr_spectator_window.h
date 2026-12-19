@@ -67,6 +67,9 @@ namespace dxvk {
 
     void drawFlatHud();
 
+    /// Whether the window is to be drawn: not when closed or minimised
+    bool ready();
+
     void present();
 
     IDirect3DDevice9*              m_device;

@@ -216,6 +216,9 @@ namespace dxvk {
 
   void VrSpectatorWindow::presentEyes(IDirect3DTexture9* const eyes[VrEyeCount],
       const std::array<VrEyeView, VrEyeCount>& views) {
+    if (!ready())
+      return;
+
     uint32_t eye = std::min(uint32_t(m_config.eye), VrEyeCount - 1);
     Com<IDirect3DSurface9> backBuffer;
     Com<IDirect3DSurface9> source;
@@ -251,6 +254,9 @@ namespace dxvk {
 
 
   void VrSpectatorWindow::presentScreen(IDirect3DTexture9* image) {
+    if (!ready())
+      return;
+
     Com<IDirect3DSurface9> backBuffer;
     Com<IDirect3DSurface9> source;
     D3DSURFACE_DESC desc;
@@ -270,6 +276,14 @@ namespace dxvk {
       m_device->StretchRect(source.ptr(), nullptr, backBuffer.ptr(), &target, D3DTEXF_LINEAR);
 
     present();
+  }
+
+
+  bool VrSpectatorWindow::ready() {
+    // Closed or minimised: no copy, no drawing, no present. Hidden panels'
+    // textures go back to their owners on the way
+    VrPreviewPanels::releaseHidden();
+    return IsWindowVisible(m_window) && !IsIconic(m_window);
   }
 
 
