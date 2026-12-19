@@ -114,11 +114,14 @@ namespace dxvk {
     m_device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
     m_device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
     m_device->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
+    m_device->SetRenderState(D3DRS_CLIPPLANEENABLE, 0);
+    m_device->SetRenderState(D3DRS_MULTISAMPLEMASK, 0xFFFFFFFF);
     m_device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     m_device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
     m_device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
     m_device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     m_device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    m_device->SetTextureStageState(0, D3DTSS_RESULTARG, D3DTA_CURRENT);
     m_device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
     m_device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
