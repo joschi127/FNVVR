@@ -6,6 +6,7 @@
 #include "../../util/util_string.h"
 
 #include "vr_overlay_draw.h"
+#include "vr_own_present.h"
 #include "vr_preview_panels.h"
 #include "vr_preview_projection.h"
 #include "vr_preview_window.h"
@@ -133,6 +134,7 @@ namespace dxvk {
     if (VrPreviewPanels::enabled())
       drawOverlays(backBuffer.ptr(), views);
 
+    VrOwnPresent own;
     m_swapChain->Present(nullptr, nullptr, nullptr, nullptr, 0);
   }
 

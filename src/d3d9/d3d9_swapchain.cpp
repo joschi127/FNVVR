@@ -1,4 +1,5 @@
 #include "d3d9_swapchain.h"
+#include "vr/vr_own_present.h"
 #include "vr/vr_system.h"
 #include "d3d9_surface.h"
 #include "d3d9_monitor.h"
@@ -155,6 +156,11 @@ namespace dxvk {
 
     if (options->presentInterval >= 0)
       presentInterval = options->presentInterval;
+
+    // FNVVR's own windows (preview, spectator) never wait for the monitor:
+    // the headset paces the frames, and they present inside the game's frame
+    if (VrOwnPresent::active())
+      presentInterval = 0;
 
     HWND window = m_presentParams.hDeviceWindow;
 

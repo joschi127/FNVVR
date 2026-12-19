@@ -20,6 +20,7 @@
 #include "vr_emulator_backend.h"
 #include "vr_emulator_keyboard.h"
 #include "vr_preview_panels.h"
+#include "vr_own_present.h"
 #include "vr_panel_tracker.h"
 #include "vr_preview_window.h"
 #include "vr_spectator_window.h"
@@ -646,6 +647,10 @@ namespace dxvk {
 
 
   VrPresentMode VrSystem::onPresent(IDirect3DSwapChain9* swapchain) {
+    // The preview's and spectator's own windows are not game frames
+    if (VrOwnPresent::active())
+      return VrPresentMode::Game;
+
     VrGameHeap::logStatsIfDue();
 
     if (!g_vrSystem || !g_vrSystem->m_stereoRenderer)
