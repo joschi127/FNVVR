@@ -5,7 +5,7 @@
 #include "../../util/log/log.h"
 #include "../../util/util_string.h"
 
-#include "vr_math.h"
+#include "vr_overlay_draw.h"
 #include "vr_preview_panels.h"
 #include "vr_preview_projection.h"
 #include "vr_preview_window.h"
@@ -138,144 +138,41 @@ namespace dxvk {
 
 
   void VrPreviewWindow::drawOverlays(IDirect3DSurface9* target, const std::array<VrEyeView, VrEyeCount>& views) {
-    struct TexturedVertex { float x, y, z, rhw, u, v; };
-    struct ColoredVertex  { float x, y, z, rhw; D3DCOLOR color; };
+    if (!m_overlay)
+      m_overlay = std::make_unique<VrOverlayDraw>(m_device);
 
-    // The order a headset shows them in: the menu, the tiles in the world and the compass, the head's HUD
-    // over them, the hands' panels over that
-    static const VrPanelId Order[] = {
-      VrPanelId::Menu, VrPanelId::WorldTile0, VrPanelId::WorldTile1, VrPanelId::WorldTile2, VrPanelId::WorldTile3,
-      VrPanelId::WorldTile4, VrPanelId::WorldTile5, VrPanelId::WorldTile6, VrPanelId::WorldTile7,
-      VrPanelId::WorldTile8, VrPanelId::Compass, VrPanelId::HudStand, VrPanelId::Terminal, VrPanelId::CaravanValues, VrPanelId::PipBoyLampBar,
-      VrPanelId::PipBoyHint, VrPanelId::HudHead, VrPanelId::HudWrist, VrPanelId::HudPrompt,
-      VrPanelId::HudCharge, VrPanelId::HudAmmo, VrPanelId::QuickWheel,
-    };
-
-    // Made once: a state block of all state is large
-    if (m_overlayState == nullptr && FAILED(m_device->CreateStateBlock(D3DSBT_ALL, &m_overlayState))) {
-      m_overlayState = nullptr;
+    if (!m_overlay->begin(target, m_width, m_height))
       return;
-    }
 
-    m_overlayState->Capture();
-
-    Com<IDirect3DSurface9> oldTarget;
-    Com<IDirect3DSurface9> oldDepth;
-    m_device->GetRenderTarget(0, &oldTarget);
-    m_device->GetDepthStencilSurface(&oldDepth);
-    m_device->SetRenderTarget(0, target);
-    m_device->SetDepthStencilSurface(nullptr);
-
-    D3DVIEWPORT9 viewport = { 0, 0, DWORD(m_width), DWORD(m_height), 0.0f, 1.0f };
-    m_device->SetViewport(&viewport);
-    m_device->SetVertexShader(nullptr);
-    m_device->SetPixelShader(nullptr);
-    m_device->SetRenderState(D3DRS_ZENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_LIGHTING, FALSE);
-    m_device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-    m_device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_FOGENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
-    m_device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
-    m_device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-    m_device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
-    m_device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-    m_device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    m_device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    m_device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-    m_device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    m_device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-    m_device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-    m_device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-    m_device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-    m_device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-    m_device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
-    m_device->SetSamplerState(0, D3DSAMP_SRGBTEXTURE, FALSE);
-
-    bool began = SUCCEEDED(m_device->BeginScene());
     float half = float(m_width / 2);
+    float height = float(m_height);
     VrPose head = vrHeadFromEyes(views[0], views[1]);
 
     for (uint32_t e = 0; e < VrEyeCount; e++) {
       float left = float(e) * half;
+      VrEyeToWindow toWindow = [left, half, height] (float u, float v, float& x, float& y) {
+        x = left + u * half;
+        y = v * height;
+      };
 
-      // Panels
-      m_device->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
-      m_device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-      m_device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-      m_device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-      m_device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-
-      for (VrPanelId id : Order) {
+      for (VrPanelId id : vrHeadsetPanelOrder()) {
         VrPreviewPanel panel;
-        D3DSURFACE_DESC desc;
+        VrOverlayVertex corners[4];
 
-        if (!VrPreviewPanels::panel(id, panel) || FAILED(panel.texture->GetLevelDesc(0, &desc)) || !desc.Width)
-          continue;
-
-        VrPose pose = panel.anchor == VrPanelAnchor::Head ? vrCompose(head, panel.pose) : panel.pose;
-        float w = panel.width * 0.5f;
-        float h = panel.width * float(desc.Height) / float(desc.Width) * 0.5f;
-        const VrVector3 corners[4] = { { -w, h, 0.0f }, { w, h, 0.0f }, { w, -h, 0.0f }, { -w, -h, 0.0f } };
-        const float uv[4][2] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
-        TexturedVertex vertices[4];
-        bool visible = true;
-
-        for (uint32_t c = 0; c < 4 && visible; c++) {
-          VrEyePoint point;
-          visible = vrProjectToEye(views[e], vrTransformPoint(pose, corners[c]), point);
-          vertices[c] = { left + point.u * half, point.v * float(m_height), 0.5f, point.rhw, uv[c][0], uv[c][1] };
-        }
-
-        if (!visible)
-          continue;
-
-        m_device->SetRenderState(D3DRS_SRCBLEND, panel.premultiplied ? D3DBLEND_ONE : D3DBLEND_SRCALPHA);
-        m_device->SetTexture(0, panel.texture.ptr());
-        m_device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, vertices, sizeof(TexturedVertex));
+        if (VrPreviewPanels::panel(id, panel) && vrProjectPanel(panel, head, views[e], toWindow, corners))
+          m_overlay->quad(panel.texture.ptr(), panel.premultiplied, corners);
       }
-
-      // Lasers
-      m_device->SetTexture(0, nullptr);
-      m_device->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
-      m_device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-      m_device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-      m_device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-      m_device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
-      m_device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
 
       for (uint32_t hand = 0; hand < VrHandCount; hand++) {
         VrPointerSubmission pointer;
+        VrOverlayVertex ends[2];
 
-        if (!VrPreviewPanels::pointer(VrHand(hand), pointer) || pointer.length <= 0.0f)
-          continue;
-
-        VrVector3 start = pointer.origin.position;
-        VrVector3 end   = start + vrRotate(pointer.origin.orientation, { 0.0f, 0.0f, -pointer.length });
-        VrEyePoint a, b;
-
-        if (!vrProjectToEye(views[e], start, a) || !vrProjectToEye(views[e], end, b))
-          continue;
-
-        D3DCOLOR color = pointer.active ? D3DCOLOR_ARGB(255, 255, 210, 80) : D3DCOLOR_ARGB(180, 255, 170, 40);
-        ColoredVertex line[2] = {
-          { left + a.u * half, a.v * float(m_height), 0.5f, a.rhw, color },
-          { left + b.u * half, b.v * float(m_height), 0.5f, b.rhw, color },
-        };
-        m_device->DrawPrimitiveUP(D3DPT_LINELIST, 1, line, sizeof(ColoredVertex));
+        if (VrPreviewPanels::pointer(VrHand(hand), pointer) && vrProjectPointer(pointer, views[e], toWindow, ends))
+          m_overlay->line(ends, vrPointerColor(pointer));
       }
     }
 
-    if (began)
-      m_device->EndScene();
-
-    m_device->SetRenderTarget(0, oldTarget.ptr());
-    m_device->SetDepthStencilSurface(oldDepth.ptr());
-    m_overlayState->Apply();
+    m_overlay->end();
   }
 
 }

@@ -12,6 +12,8 @@
 
 namespace dxvk {
 
+  class VrOverlayDraw;
+
   /**
    * \brief Window that shows both eyes side by side
    *
@@ -63,7 +65,7 @@ namespace dxvk {
     IDirect3DDevice9*       m_device;
     HWND                    m_window;
     Com<IDirect3DSwapChain9> m_swapChain;
-    Com<IDirect3DStateBlock9> m_overlayState;
+    std::unique_ptr<VrOverlayDraw> m_overlay;
 
     uint32_t                m_width  = 0;
     uint32_t                m_height = 0;

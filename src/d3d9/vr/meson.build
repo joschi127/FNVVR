@@ -90,6 +90,7 @@ vr_src = files([
 # Parts that depend on DXVK and Vulkan, only built into d3d9.dll
 vr_dxvk_src = files([
   'vr_preview_panels.cpp',
+  'vr_panel_tracker.cpp',
   'vr_test_pipe.cpp',
   'vr_test_capture.cpp',
   'vr_test_backend.cpp',
@@ -180,6 +181,8 @@ vr_dxvk_src = files([
   'vr_hand_activate_pick.cpp',
   'vr_hand_throw.cpp',
   'vr_preview_window.cpp',
+  'vr_overlay_draw.cpp',
+  'vr_spectator_window.cpp',
   'vr_render_passes.cpp',
   'vr_repeated_passes.cpp',
   'vr_sky_anchor.cpp',

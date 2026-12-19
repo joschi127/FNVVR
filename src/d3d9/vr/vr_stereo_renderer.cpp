@@ -1112,6 +1112,25 @@ namespace dxvk {
 
       m_preview->present(eyes, views);
     }
+
+    // The spectator draws the panels as the backend got them by the last
+    // frame: a frame late with the submission thread, which no one watching
+    // the monitor sees
+    createSpectator();
+
+    if (m_spectator)
+      m_spectator->presentEyes(eyes, views);
+  }
+
+
+  void VrStereoRenderer::createSpectator() {
+    // Once, and only on the thread that pumps the game's messages, which
+    // owns the window: the main loop's, or before it the start's
+    if (m_spectatorTried || (m_mainThread && m_mainThread != GetCurrentThreadId()))
+      return;
+
+    m_spectatorTried = true;
+    m_spectator = VrSpectatorWindow::create(m_device);
   }
 
 
@@ -4212,6 +4231,12 @@ namespace dxvk {
     m_panelShown = m_submitter.submitPanel(VrPanelId::Menu,
       m_panelTexture.ptr(), m_panelPose, m_panelConfig.width, VrPanelAnchor::Room);
     m_panelWidth = m_panelConfig.width;
+
+    // The screen fills the spectator window, as in a flat game
+    createSpectator();
+
+    if (m_spectator)
+      m_spectator->presentScreen(m_panelTexture.ptr());
 
     if (!m_panelShown && !m_loggedPanelFailure) {
       Logger::err("VR: The backend rejected the panel");

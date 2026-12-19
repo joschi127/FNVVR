@@ -63,6 +63,7 @@
 #include "vr_pipboy_render.h"
 #include "vr_pipboy_touch_game.h"
 #include "vr_preview_window.h"
+#include "vr_spectator_window.h"
 #include "vr_prompt_icon.h"
 #include "vr_render_passes.h"
 #include "vr_repeated_passes.h"
@@ -415,6 +416,13 @@ namespace dxvk {
 
     Com<IDirect3DTexture9> m_eyeTextures[VrEyeCount];
     std::unique_ptr<VrPreviewWindow> m_preview;
+
+    // The window on the monitor for people watching, made on the thread
+    // that pumps the game's messages (createSpectator)
+    std::unique_ptr<VrSpectatorWindow> m_spectator;
+    bool               m_spectatorTried = false;
+
+    void createSpectator();
 
     // Every panel and frame of the renderer goes to the backend through it
     VrFrameSubmitter   m_submitter;

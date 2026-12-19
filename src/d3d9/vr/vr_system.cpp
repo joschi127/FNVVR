@@ -20,7 +20,9 @@
 #include "vr_emulator_backend.h"
 #include "vr_emulator_keyboard.h"
 #include "vr_preview_panels.h"
+#include "vr_panel_tracker.h"
 #include "vr_preview_window.h"
+#include "vr_spectator_window.h"
 #include "vr_test_backend.h"
 #include "vr_extension_provider.h"
 #include "vr_game_console.h"
@@ -151,8 +153,7 @@ namespace dxvk {
   VrSystem::~VrSystem() {
     detachDevice();
 
-    // The emulator goes with the backend
-    VrPreviewPanels::enable(nullptr);
+    VrPreviewPanels::clear();
   }
 
 
@@ -444,9 +445,34 @@ namespace dxvk {
     VrPreviewWindow::setWidth(uint32_t(std::max(config.getOption<int32_t>("d3d9.vrPreviewWidth",
       int32_t(VrPreviewWindow::DefaultWidth)), 0)));
 
-    if (showPreview && config.getOption<bool>("d3d9.vrPreviewPanels", true)) {
-      if (auto* emulator = dynamic_cast<VrEmulatorBackend*>(backend.get()))
-        VrPreviewPanels::enable(emulator);
+    bool previewPanels = showPreview && name == "emulator" && config.getOption<bool>("d3d9.vrPreviewPanels", true);
+
+    // The spectator window on the monitor, for people watching: the emulator
+    // has its preview instead
+    VrSpectatorConfig spectator;
+    spectator.enabled = config.getOption<bool>("d3d9.vrSpectator", name != "emulator");
+    spectator.eye = config.getOption<std::string>("d3d9.vrSpectatorEye", "") == "left" ? VrEye::Left : VrEye::Right;
+    spectator.fov = std::clamp(config.getOption<float>("d3d9.vrSpectatorFov", spectator.fov), 0.0f, 170.0f);
+    spectator.fullscreen = config.getOption<bool>("d3d9.vrSpectatorFullscreen", spectator.fullscreen);
+    spectator.monitor = uint32_t(std::max(config.getOption<int32_t>("d3d9.vrSpectatorMonitor", 0), 0));
+    spectator.windowWidth = uint32_t(std::max(config.getOption<int32_t>("d3d9.vrSpectatorWidth",
+      int32_t(spectator.windowWidth)), 0));
+    spectator.compassWidth = std::clamp(config.getOption<float>("d3d9.vrSpectatorCompassWidth",
+      spectator.compassWidth), 0.1f, 1.0f);
+    spectator.menuDim = std::clamp(config.getOption<float>("d3d9.vrSpectatorMenuDim", spectator.menuDim), 0.0f, 1.0f);
+
+    std::string hud = config.getOption<std::string>("d3d9.vrSpectatorHud", "");
+
+    if (!hud.empty() && !vrParseSpectatorHud(hud, spectator.hud))
+      Logger::warn(str::format("VR: d3d9.vrSpectatorHud: '", hud, "' is not off, 2d or vr, the 2D HUD is used"));
+
+    VrSpectatorWindow::configure(spectator);
+
+    // The windows draw the panels and lasers themselves: they learn which
+    // are shown from the backend's calls
+    if (previewPanels || spectator.enabled) {
+      VrPreviewPanels::enable();
+      backend = std::make_unique<VrPanelTracker>(std::move(backend));
     }
 
     // Test tools drive VR input through a named pipe, off by default
