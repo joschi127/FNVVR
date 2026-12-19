@@ -156,8 +156,9 @@ TEST_CASE(spectator_lays_the_hud_out_like_a_flat_game) {
   // No wrist HUD while the compass bar shows the health
   CHECK(layout.wrist.width() == 0.0f);
 
-  // The game's HUD texts where the game puts them: the whole height
-  CHECK_NEAR(layout.head.height(), 1080.0f, 1e-3f);
+  // The game's HUD texts where the game puts them, below the compass bar
+  CHECK_NEAR(layout.head.top, layout.compass.bottom, 1e-3f);
+  CHECK_NEAR(layout.head.bottom, 1080.0f, 1e-3f);
   CHECK_NEAR(layout.head.left + layout.head.right, 1920.0f, 1e-3f);
 
   // Conversation at the bottom in the middle, not past the window

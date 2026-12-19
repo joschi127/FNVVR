@@ -133,7 +133,8 @@ namespace dxvk {
    * The compass bar, with the health and ammunition below it, at the top in
    * the middle. The head panel holds the game's own HUD texts (messages,
    * objectives, subtitles) where the game places them on its screen, so it
-   * covers the whole window. The lines of conversation and chat at the
+   * covers the window below the compass bar, whose left end the messages
+   * would cover otherwise. The lines of conversation and chat at the
    * bottom in the middle. The health bar and compass of the right hand only
    * when the compass bar is not shown, at the bottom left.
    */

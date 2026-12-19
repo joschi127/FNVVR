@@ -136,8 +136,13 @@ namespace dxvk {
       layout.wrist = { margin, windowHeight - margin - height, margin + width, windowHeight - margin };
     }
 
-    if (usable(images.head))
-      layout.head = vrSpectatorFit(images.head, 1.0f, window);
+    // Below the compass bar: the game puts its messages at the top left,
+    // where they would cover the bar's left end and the ammunition
+    if (usable(images.head)) {
+      VrSpectatorRect area = window;
+      area.top = std::min(std::max(layout.compass.bottom, 0.0f), windowHeight * 0.5f);
+      layout.head = vrSpectatorFit(images.head, 1.0f, area);
+    }
 
     if (usable(images.stand)) {
       float width  = windowWidth * StandWidth;

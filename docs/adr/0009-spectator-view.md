@@ -40,7 +40,7 @@ B, `VrSpectatorWindow` (`vr_spectator_window.cpp`), with the pure parts in `vr_s
   - off: the world and the tiles in it (friends' names);
   - 2d: the HUD at fixed places, as in a flat game: the compass bar of ADR 0008 with health and ammunition at
     the top in the middle, the game's messages and subtitles (the head panel) where the game places them,
-    covering the window, conversation and chat lines at the bottom in the middle, and the right hand's health
+    in the window below the compass bar (run c102: at the top left they covered the bar's left end), conversation and chat lines at the bottom in the middle, and the right hand's health
     bar and compass at the bottom left only when the compass bar is off. Panels with no fixed place (the
     terminal, the caravan values, the quick wheel, the Pip-Boy panel's lamp bar and hint) and the tiles in the
     world are drawn where the headset shows them;
