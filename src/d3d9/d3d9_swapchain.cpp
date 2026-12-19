@@ -953,7 +953,8 @@ namespace dxvk {
 
     DxvkLatencyStats latencyStats = { };
 
-    if (m_latencyTracker && status == VK_SUCCESS) {
+    // FNVVR's own windows present inside the game's frame: no latency sleep
+    if (m_latencyTracker && status == VK_SUCCESS && !VrOwnPresent::active()) {
       latencyStats = m_latencyTracker->getStatistics(m_wctx->frameId);
       m_latencyTracker->sleepAndBeginFrame(m_wctx->frameId + 1, std::abs(m_targetFrameRate));
 
@@ -1150,6 +1151,10 @@ namespace dxvk {
 
   void D3D9SwapChainEx::UpdateTargetFrameRate(uint32_t SyncInterval) {
     double frameRate = double(m_parent->GetOptions()->maxFrameRate);
+
+    // FNVVR's own windows present inside the game's frame: no frame limiter
+    if (VrOwnPresent::active())
+      frameRate = 0.0;
 
     if (frameRate != -1.0) {
       if (frameRate == 0.0 && SyncInterval) {
