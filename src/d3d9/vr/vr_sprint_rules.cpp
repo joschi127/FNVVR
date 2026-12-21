@@ -1,0 +1,177 @@
+#include <algorithm>
+#include <cmath>
+
+#include "vr_sprint_rules.h"
+
+namespace dxvk {
+
+  bool VrRightStickSneak::update(const VrVector2& stick, bool allowed, float dt) {
+    float step = std::max(dt, 0.0f);
+
+    if (!allowed) {
+      m_pulseTime = 0.0f;
+
+      if (stick.y <= -PressThreshold)
+        m_armed = false;
+      else if (stick.y >= -ReleaseThreshold)
+        m_armed = true;
+
+      return false;
+    }
+
+    if (m_armed
+     && stick.y <= -PressThreshold
+     && -stick.y >= ConeRatio * std::abs(stick.x)) {
+      m_armed     = false;
+      m_pulseTime = PulseDuration;
+    } else if (!m_armed && stick.y >= -ReleaseThreshold) {
+      m_armed = true;
+    }
+
+    if (m_pulseTime > 0.0f) {
+      m_pulseTime = std::max(0.0f, m_pulseTime - step);
+      return true;
+    }
+
+    return false;
+  }
+
+
+  void VrRightStickSneak::reset() {
+    m_armed     = true;
+    m_pulseTime = 0.0f;
+  }
+
+
+  void VrSprintRules::setConfig(const VrSprintConfig& config) {
+    m_config = config;
+
+    if (!m_config.enabled)
+      stop();
+  }
+
+
+  void VrSprintRules::stop() {
+    m_active       = false;
+    m_standingUp   = false;
+    m_standUpTime  = 0.0f;
+    m_standUpPulse = 0.0f;
+  }
+
+
+  void VrSprintRules::reset() {
+    m_wasPressed = false;
+    stop();
+  }
+
+
+  VrSprintOutput VrSprintRules::update(const VrSprintInput& input) {
+    VrSprintOutput output;
+    float dt = std::clamp(input.dt, 0.0f, MaxStepTime);
+
+    bool justPressed = input.buttonPressed && !m_wasPressed;
+    m_wasPressed = input.buttonPressed;
+
+    float forwardThreshold = (m_active || m_standingUp)
+      ? ForwardKeepThreshold
+      : ForwardStartThreshold;
+    bool pushingForward = input.move.y >= forwardThreshold;
+
+    if (!m_config.enabled || !input.allowed || !pushingForward) {
+      stop();
+      return output;
+    }
+
+    if (input.sneaking && input.physicalSneak) {
+      stop();
+      return output;
+    }
+
+    bool usesAp     = m_config.apPerSecond > 0.0f;
+    bool hasStartAp = !usesAp || input.actionPoints >= m_config.minStartAp;
+    bool hasKeepAp  = !usesAp || input.actionPoints > 0.0f;
+
+    if (m_config.hold) {
+      if (!input.buttonPressed) {
+        stop();
+        return output;
+      }
+
+      if (!m_active && !m_standingUp) {
+        if (!hasStartAp)
+          return output;
+
+        if (input.sneaking) {
+          m_standingUp   = true;
+          m_standUpTime  = StandUpGraceTime;
+          m_standUpPulse = StandUpPulseTime;
+        } else {
+          m_active = true;
+        }
+      } else if (m_active && !hasKeepAp) {
+        stop();
+        return output;
+      }
+    } else {
+      if (justPressed) {
+        if (m_active || m_standingUp) {
+          stop();
+          return output;
+        }
+
+        if (hasStartAp) {
+          if (input.sneaking) {
+            m_standingUp   = true;
+            m_standUpTime  = StandUpGraceTime;
+            m_standUpPulse = StandUpPulseTime;
+          } else {
+            m_active = true;
+          }
+        }
+      }
+
+      if (m_active && !hasKeepAp) {
+        stop();
+        return output;
+      }
+    }
+
+    if (m_standingUp) {
+      if (!input.sneaking) {
+        m_standingUp   = false;
+        m_standUpTime  = 0.0f;
+        m_standUpPulse = 0.0f;
+
+        if (hasKeepAp)
+          m_active = true;
+      } else {
+        m_standUpTime = std::max(0.0f, m_standUpTime - dt);
+
+        if (m_standUpTime <= 0.0f) {
+          stop();
+        } else if (m_standUpPulse > 0.0f) {
+          output.standUp = true;
+          m_standUpPulse = std::max(0.0f, m_standUpPulse - dt);
+        }
+
+        return output;
+      }
+    }
+
+    // If the player started sneaking while sprinting (e.g. via right stick down),
+    // sneaking takes precedence and ends the sprint.
+    if (m_active && input.sneaking) {
+      stop();
+      return output;
+    }
+
+    if (m_active) {
+      output.sprinting = true;
+      output.speedMult = std::max(1.0f, m_config.speedMult);
+      output.apDrain   = usesAp ? m_config.apPerSecond * dt : 0.0f;
+    }
+
+    return output;
+  }
+
+}
