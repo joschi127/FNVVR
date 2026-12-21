@@ -103,7 +103,7 @@ namespace dxvk {
     if (m_terminalPanel && m_context == VrInputContext::Menu && input.hasActions)
       updateTerminal(input, actions, dt);
     else
-      updateGameInput(input, actions, menuPanel, dt);
+      updateGameInput(input, actions, menuPanel, inGame, dt);
 
     if (m_headLook) {
       VrPose head;
@@ -128,6 +128,7 @@ namespace dxvk {
     const VrInputState&         input,
           VrActionState&        actions,
     const VrPanelPlacement*     menuPanel,
+          bool                  inGame,
           float                 dt) {
     m_terminalPointer  = VrPointerState();
     m_terminalBack     = false;
@@ -154,7 +155,7 @@ namespace dxvk {
     if (crouchSneaks || sprintTakesSneak)
       actions.setPressed(VrAction::Sneak, false);
 
-    bool rightStickFree = m_context == VrInputContext::Game
+    bool rightStickFree = inGame
       && !crouchSneaks
       && !m_rightStickTaken
       && !(m_lootListShown && m_lootListHand == VrHand::Right);

@@ -40,6 +40,9 @@ namespace dxvk {
     }
 
     bool canSprint(const uint8_t* actor) {
+      if (*reinterpret_cast<const uint32_t*>(VrGame::VatsCameraState) != 0)
+        return false;
+
       if (readField<uint32_t>(actor, VrGame::ActorLifeState) != 0)
         return false;
 
@@ -66,6 +69,7 @@ namespace dxvk {
 
   std::unique_ptr<VrSprint> VrSprint::install() {
     bool found = VrGameMemory::readable(VrGame::Player, sizeof(uintptr_t))
+      && VrGameMemory::readable(VrGame::VatsCameraState, sizeof(uint32_t))
       && VrGameMemory::matches(VrGame::ActorIsSneaking,
            VrGame::ActorIsSneakingPrologue, sizeof(VrGame::ActorIsSneakingPrologue))
       && VrGameMemory::canChainCall(VrGame::ActorIsSwimmingCallSite, VrGame::ActorIsSwimming);
@@ -89,6 +93,9 @@ namespace dxvk {
   void VrSprint::setConfig(const VrSprintConfig& config) {
     m_rules.setConfig(config);
 
+    if (!config.enabled)
+      m_output = VrSprintOutput();
+
     if (!m_loggedMode) {
       if (config.enabled) {
         Logger::info(str::format("VR: Sprinting on left stick click (",
@@ -111,14 +118,15 @@ namespace dxvk {
           float                 dt) {
     const uint8_t* actor = player();
 
-    if (!actor || !inGame) {
+    if (!m_rules.config().enabled || !actor || !inGame) {
       m_rules.reset();
       m_output = VrSprintOutput();
       return;
     }
 
     bool godMode = m_canDrainAp && reinterpret_cast<IsGodModeFn>(VrGame::PlayerIsGodMode)();
-    float ap = (m_canDrainAp && !godMode) ? currentActionPoints(actor) : 100.0f;
+    bool trackAp = m_canDrainAp && !godMode;
+    float ap = trackAp ? currentActionPoints(actor) : std::max(m_rules.config().minStartAp, 1.0f);
 
     VrSprintInput input;
     input.buttonPressed = buttonPressed;
@@ -126,12 +134,12 @@ namespace dxvk {
     input.allowed       = canSprint(actor);
     input.sneaking      = (reinterpret_cast<IsSneakingFn>(VrGame::ActorIsSneaking)(actor, nullptr) & 0xFF) != 0;
     input.physicalSneak = physicalSneak;
-    input.actionPoints  = (m_canDrainAp && !godMode) ? ap : std::max(m_rules.config().minStartAp, 1.0f);
+    input.actionPoints  = ap;
     input.dt            = dt;
 
     m_output = m_rules.update(input);
 
-    if (m_output.apDrain > 0.0f && m_canDrainAp && !godMode && ap > 0.0f) {
+    if (m_output.apDrain > 0.0f && trackAp && ap > 0.0f) {
       reinterpret_cast<DamagePointsFn>(VrGame::PlayerDamageActionPoints)(actor, nullptr,
         std::min(m_output.apDrain, ap));
     }

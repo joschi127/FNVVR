@@ -333,13 +333,6 @@ namespace dxvk {
 
     renderer->m_controls.setSneak(std::move(sneak));
 
-    auto sprint = VrSprint::install();
-
-    if (!sprint)
-      Logger::info("VR: The player's movement state was not found, sprinting is disabled");
-
-    renderer->m_controls.setSprint(std::move(sprint));
-
     if (weaponInHand)
       renderer->m_weaponHand = VrWeaponHand::install();
 
@@ -471,8 +464,17 @@ namespace dxvk {
 
     renderer->m_roomscale = VrRoomscale::install();
 
-    if (!renderer->m_roomscale)
+    if (!renderer->m_roomscale) {
       Logger::info("VR: The player's move was not found, the capsule does not follow the head");
+      Logger::info("VR: The player's move hook is unavailable, sprinting is disabled");
+    } else {
+      auto sprint = VrSprint::install();
+
+      if (!sprint)
+        Logger::info("VR: The player's movement state was not found, sprinting is disabled");
+
+      renderer->m_controls.setSprint(std::move(sprint));
+    }
 
     renderer->m_bodyView = VrBodyView::install();
 

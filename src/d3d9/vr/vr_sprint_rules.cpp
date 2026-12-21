@@ -88,8 +88,8 @@ namespace dxvk {
     }
 
     bool usesAp     = m_config.apPerSecond > 0.0f;
-    bool hasStartAp = !usesAp || input.actionPoints >= m_config.minStartAp;
     bool hasKeepAp  = !usesAp || input.actionPoints > 0.0f;
+    bool hasStartAp = !usesAp || (hasKeepAp && input.actionPoints >= m_config.minStartAp);
 
     if (m_config.hold) {
       if (!input.buttonPressed) {

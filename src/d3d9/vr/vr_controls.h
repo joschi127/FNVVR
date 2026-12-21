@@ -461,6 +461,7 @@ namespace dxvk {
       const VrInputState&         input,
             VrActionState&        actions,
       const VrPanelPlacement*     menuPanel,
+            bool                  inGame,
             float                 dt);
 
     void updateTerminal(

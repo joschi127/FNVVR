@@ -119,6 +119,15 @@ TEST_CASE(sprint_respects_ap_limits_and_zero_ap_mode) {
   VrSprintOutput out = sprint.update(forwardInput(0.0f, true));
   CHECK(out.sprinting);
   CHECK_NEAR(out.apDrain, 0.0f, 1e-6);
+
+  // Positive AP drain with minStartAp = 0 must still refuse to start at 0 AP
+  VrSprintConfig zeroMinConfig;
+  zeroMinConfig.hold       = true;
+  zeroMinConfig.minStartAp = 0.0f;
+  sprint.setConfig(zeroMinConfig);
+  sprint.reset();
+  CHECK(!sprint.update(forwardInput(0.0f, true)).sprinting);
+  CHECK(!sprint.update(forwardInput(0.0f, true)).sprinting);
 }
 
 
