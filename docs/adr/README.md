@@ -34,3 +34,4 @@ reverse-engineering material.
 | [0007](0007-where-test-automation-lives.md) | Where test automation lives (VR side in FNVVR, game side in FNVVR-Test-Bridge) | Accepted |
 | [0008](0008-compass-at-the-top-of-the-view.md) | A compass along the top of the view, in the look of the game's | Accepted |
 | [0009](0009-spectator-view.md) | A spectator view on the monitor: one eye, cropped, with the HUD off, in 2D or as in VR | Accepted |
+| [0010](0010-sprint-and-right-stick-sneak.md) | VR sprinting on left stick click and right-stick-down sneak shortcut | Accepted |
