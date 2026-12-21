@@ -65,6 +65,17 @@ namespace dxvk {
   }
 
 
+  void VrControls::setSprint(std::unique_ptr<VrSprint> sprint) {
+    m_sprint = std::move(sprint);
+  }
+
+
+  void VrControls::setSprintConfig(const VrSprintConfig& config) {
+    if (m_sprint)
+      m_sprint->setConfig(config);
+  }
+
+
   void VrControls::update(
     const VrInputState&         input,
           VrGameStateKind       state,
@@ -75,9 +86,16 @@ namespace dxvk {
     VrActionState actions = m_filter.update(input.actions, m_context, dt);
     m_voice.update(m_filter.voicePressed(), m_filter.voiceHeld());
 
-    if (m_sneak) {
-      bool inGame = state == VrGameStateKind::InGame && m_context == VrInputContext::Game;
+    bool inGame = state == VrGameStateKind::InGame && m_context == VrInputContext::Game;
+
+    if (m_sneak)
       m_sneak->update(input.isHeadTracked ? &input.headPose.position.y : nullptr, inGame, dt);
+
+    if (m_sprint) {
+      bool sprintButton = inGame && actions.isPressed(VrAction::Sneak);
+      VrVector2 move = (inGame && !m_moveHeld) ? actions.move : VrVector2();
+      bool physicalSneak = m_sneak && m_sneak->physical();
+      m_sprint->update(sprintButton, move, inGame && !m_moveHeld, physicalSneak, dt);
     }
 
     m_pipBoyOpen = state == VrGameStateKind::PipBoy;
@@ -128,11 +146,19 @@ namespace dxvk {
     if (m_moveHeld && m_context == VrInputContext::Game)
       actions.move = VrVector2();
 
-    // The crouch sneaks instead of the button
+    // The crouch sneaks instead of the button; when sprinting is enabled,
+    // left stick click sprints instead of sneaking
     bool crouchSneaks = m_sneak && m_sneak->physical() && m_context == VrInputContext::Game;
+    bool sprintTakesSneak = m_sprint && m_sprint->enabled() && m_context == VrInputContext::Game;
 
-    if (crouchSneaks)
+    if (crouchSneaks || sprintTakesSneak)
       actions.setPressed(VrAction::Sneak, false);
+
+    bool rightStickFree = m_context == VrInputContext::Game
+      && !crouchSneaks
+      && !m_rightStickTaken
+      && !(m_lootListShown && m_lootListHand == VrHand::Right);
+    bool rightStickSneak = m_rightStickSneak.update(actions.turn, rightStickFree, dt);
 
     const VrPanelPlacement* panel = nullptr;
 
@@ -260,7 +286,10 @@ namespace dxvk {
      && !(m_lootListHand == VrHand::Right && m_rightStickTaken))
       vrApplyLootListScroll(pad, actions, m_lootListHand);
 
-    if (crouchSneaks && m_sneak->holdsSneakControl())
+    if (m_context == VrInputContext::Game
+     && ((crouchSneaks && m_sneak->holdsSneakControl())
+      || rightStickSneak
+      || (m_sprint && m_sprint->holdsStandUp())))
       vrPressGameControl(pad, VrGameControl::Sneak, gameBindings());
 
     // The game switches the light once its Pip-Boy control is held long
@@ -276,6 +305,8 @@ namespace dxvk {
     const VrInputState&         input,
           VrActionState&        actions,
           float                 dt) {
+    m_rightStickSneak.update(actions.turn, false, dt);
+
     bool back = actions.isPressed(VrAction::MenuBack);
     m_terminalBack     = back && !m_terminalBackDown;
     m_terminalBackDown = back;

@@ -122,6 +122,7 @@ namespace dxvk {
     bool                                 m_asyncSubmit  = false;
     bool                                 m_occlusionCulling = true;
     VrSneakConfig                        m_sneakConfig;
+    VrSprintConfig                       m_sprintConfig;
     bool                                 m_weaponInHand;
     VrGameTimerConfig                    m_timerConfig;
     VrRenderPassConfig                   m_passConfig;

@@ -106,6 +106,11 @@ namespace dxvk {
   void* VrRoomscale::movePlayer(uint8_t* player, float dt, VrVector3* move, uint8_t flags) {
     constexpr float Units = VrGameUnitsPerMetre;
 
+    if (m_moveScale > 1.0f && move->y > 0.0f) {
+      move->x *= m_moveScale;
+      move->y *= m_moveScale;
+    }
+
     float heading = playerHeading(player);
     float maxStep = VrRoomscaleMaxSpeed * Units * dt;
 

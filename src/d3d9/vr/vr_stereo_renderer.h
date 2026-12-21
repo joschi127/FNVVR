@@ -357,6 +357,13 @@ namespace dxvk {
     }
 
     /**
+     * \brief Changes the VR sprint configuration
+     */
+    void setSprintConfig(const VrSprintConfig& config) {
+      m_controls.setSprintConfig(config);
+    }
+
+    /**
      * \brief Turns the scopes' lenses on or off
      *
      * \param [in] enabled Whether scopes show the world on a lens

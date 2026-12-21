@@ -169,6 +169,7 @@ vr_dxvk_src = files([
   'vr_game_sound.cpp',
   'vr_npc_gaze.cpp',
   'vr_sneak.cpp',
+  'vr_sprint.cpp',
   'vr_pipboy_animation.cpp',
   'vr_pipboy_control.cpp',
   'vr_pipboy_render.cpp',

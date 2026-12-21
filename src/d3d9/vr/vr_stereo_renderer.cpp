@@ -333,6 +333,13 @@ namespace dxvk {
 
     renderer->m_controls.setSneak(std::move(sneak));
 
+    auto sprint = VrSprint::install();
+
+    if (!sprint)
+      Logger::info("VR: The player's movement state was not found, sprinting is disabled");
+
+    renderer->m_controls.setSprint(std::move(sprint));
+
     if (weaponInHand)
       renderer->m_weaponHand = VrWeaponHand::install();
 
@@ -1266,6 +1273,9 @@ namespace dxvk {
 
     m_controls.update(input, state, m_hasReference ? &m_reference : nullptr, menuPanel(), dt);
 
+    if (m_roomscale)
+      m_roomscale->setMoveScale(m_controls.sprintSpeedMult());
+
     if (m_controls.quicksavePressed())
       VrMenuCursor::tapQuicksave();
 
@@ -1306,6 +1316,9 @@ namespace dxvk {
 
     m_controls.update(input, readGameState(),
       m_hasReference ? &m_reference : nullptr, menuPanel(), dt);
+
+    if (m_roomscale)
+      m_roomscale->setMoveScale(m_controls.sprintSpeedMult());
   }
 
 

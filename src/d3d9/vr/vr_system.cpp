@@ -517,6 +517,11 @@ namespace dxvk {
       VrPipBoyPanelDefaultCornerRadius), 0.2f);
     g_vrSystem->m_sneakConfig.physical = options.physicalSneak;
     g_vrSystem->m_sneakConfig.crouch   = crouch;
+    g_vrSystem->m_sprintConfig.enabled     = config.getOption<bool>("d3d9.vrSprint", true);
+    g_vrSystem->m_sprintConfig.hold        = config.getOption<bool>("d3d9.vrSprintHold", false);
+    g_vrSystem->m_sprintConfig.speedMult   = std::clamp(config.getOption<float>("d3d9.vrSprintSpeed", 1.45f), 1.0f, 3.0f);
+    g_vrSystem->m_sprintConfig.apPerSecond = std::clamp(config.getOption<float>("d3d9.vrSprintApPerSecond", 12.0f), 0.0f, 100.0f);
+    g_vrSystem->m_sprintConfig.minStartAp  = std::clamp(config.getOption<float>("d3d9.vrSprintMinAp", 10.0f), 0.0f, 100.0f);
     g_vrSystem->m_forceGameSettings = !emulated && config.getOption<bool>("d3d9.vrForceGameSettings", true);
     g_vrSystem->m_rewriteTutorials = !emulated && config.getOption<bool>("d3d9.vrTutorials", true);
     g_vrSystem->m_hideGameWindow = !emulated && config.getOption<bool>("d3d9.vrHideGameWindow", true);
@@ -636,6 +641,7 @@ namespace dxvk {
       m_stereoRenderer->setPipBoyPanel(m_pipBoyPanel);
       m_stereoRenderer->setManualReload(m_manualReload);
       m_stereoRenderer->setSneakConfig(m_sneakConfig);
+      m_stereoRenderer->setSprintConfig(m_sprintConfig);
     }
 
     VrOptionsFile::save(options);
@@ -715,6 +721,7 @@ namespace dxvk {
       m_stereoRenderer->setHandPush(m_handPush);
       m_stereoRenderer->setNpcHandling(m_npcHandling);
       m_stereoRenderer->setSneakConfig(m_sneakConfig);
+      m_stereoRenderer->setSprintConfig(m_sprintConfig);
       m_stereoRenderer->setAsyncSubmit(m_asyncSubmit);
       m_stereoRenderer->setOcclusionCulling(m_occlusionCulling);
     }

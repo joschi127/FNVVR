@@ -48,6 +48,15 @@ namespace dxvk {
     }
 
     /**
+     * \brief Scales the player's forward horizontal movement (for sprinting)
+     *
+     * \param [in] scale Multiplier >= 1.0 applied before roomscale displacement
+     */
+    void setMoveScale(float scale) {
+      m_moveScale = scale > 1.0f ? scale : 1.0f;
+    }
+
+    /**
      * \brief Takes what the capsule did and sets its next move
      *
      * Called once per frame, once the game's camera is known.
@@ -69,6 +78,7 @@ namespace dxvk {
 
     bool      m_enabled      = false;
     bool      m_loggedActive = false;
+    float     m_moveScale    = 1.0f;
 
     // In the world's ground plane, in game units
     VrVector2 m_wanted;

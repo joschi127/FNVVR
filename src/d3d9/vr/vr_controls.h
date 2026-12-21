@@ -11,6 +11,7 @@
 #include "vr_menu_pointer.h"
 #include "vr_pipboy_touch.h"
 #include "vr_sneak.h"
+#include "vr_sprint.h"
 
 namespace dxvk {
 
@@ -52,6 +53,23 @@ namespace dxvk {
      * \brief Changes how the player sneaks
      */
     void setSneakConfig(const VrSneakConfig& config);
+
+    /**
+     * \brief Enables VR sprinting on the left stick click
+     */
+    void setSprint(std::unique_ptr<VrSprint> sprint);
+
+    /**
+     * \brief Changes the VR sprint configuration
+     */
+    void setSprintConfig(const VrSprintConfig& config);
+
+    /**
+     * \brief Horizontal movement multiplier from sprinting (1.0 when not sprinting)
+     */
+    float sprintSpeedMult() const {
+      return m_sprint ? m_sprint->speedMult() : 1.0f;
+    }
 
     /**
      * \brief Processes the input sampled for a frame
@@ -462,6 +480,8 @@ namespace dxvk {
     IVRBackend&                 m_backend;
     std::unique_ptr<VrHeadLook> m_headLook;
     std::unique_ptr<VrSneak>    m_sneak;
+    std::unique_ptr<VrSprint>   m_sprint;
+    VrRightStickSneak           m_rightStickSneak;
     bool                        m_cameraFollowsHead = false;
     VrActionFilter              m_filter;
     VrVoiceGesture              m_voice;
