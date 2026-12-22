@@ -27,5 +27,5 @@ Implement lightweight sprinting and a right-stick-down sneak shortcut directly i
 
 - No new game addresses or hooks are required; all game checks and hooks already existed in `vr_game_addresses.h` and `VrRoomscale`.
 - Savegames stay clean even if the player saves or crashes mid-sprint.
-- Compatible with New Vegas True Co-op without protocol changes or ESP requirements on both PCs (the remote puppet catches up via its existing steering/speed-mult logic).
+- Compatible with New Vegas True Co-op without protocol changes or ESP requirements on both PCs. The other machines' copy of the player catches up by raising its speed, but the original co-op mod stops at 135 %, below the default sprint speed of 145 %: there the copy falls behind during a sprint and catches up afterwards (with `d3d9.vrSprintApPerSecond = 0` the gap can keep growing). FNVVR-Coop-Compat raises that limit to 150 % so the copy keeps up (not yet tested with two players).
 - Memory footprint is a few dozen bytes of per-session state with no heap buffers.
