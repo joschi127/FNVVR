@@ -131,6 +131,60 @@ TEST_CASE(sprint_respects_ap_limits_and_zero_ap_mode) {
 }
 
 
+TEST_CASE(sprint_toggle_press_before_pushing_forward_starts_sprint) {
+  VrSprintRules sprint;
+
+  // Clicking while standing, then pushing forward within PressLatchTime
+  VrSprintInput still = forwardInput(80.0f, true);
+  still.move = { 0.0f, 0.0f };
+  CHECK(!sprint.update(still).sprinting);
+
+  still.buttonPressed = false;
+  for (int i = 0; i < 10; i++)
+    CHECK(!sprint.update(still).sprinting);
+
+  CHECK(sprint.update(forwardInput(80.0f, false)).sprinting);
+
+  // A second click still toggles off, and the stick staying forward does not restart it
+  CHECK(!sprint.update(forwardInput(79.0f, true)).sprinting);
+  CHECK(!sprint.update(forwardInput(79.0f, false)).sprinting);
+
+  // Half forward (below the start threshold), then fully forward
+  sprint.reset();
+  VrSprintInput half = forwardInput(80.0f, true);
+  half.move.y = 0.4f;
+  CHECK(!sprint.update(half).sprinting);
+  half.buttonPressed = false;
+  CHECK(!sprint.update(half).sprinting);
+  CHECK(sprint.update(forwardInput(80.0f, false)).sprinting);
+}
+
+
+TEST_CASE(sprint_toggle_press_expires_after_latch_time) {
+  VrSprintRules sprint;
+
+  VrSprintInput still = forwardInput(80.0f, true);
+  still.move = { 0.0f, 0.0f };
+  CHECK(!sprint.update(still).sprinting);
+
+  // About 0.5 s later the click no longer counts
+  still.buttonPressed = false;
+  for (int i = 0; i < 45; i++)
+    CHECK(!sprint.update(still).sprinting);
+
+  CHECK(!sprint.update(forwardInput(80.0f, false)).sprinting);
+
+  // A click while stopped after a sprint does not count as a latch once it expired either
+  CHECK(sprint.update(forwardInput(80.0f, true)).sprinting);
+  VrSprintInput released = forwardInput(80.0f, false);
+  released.move = { 0.0f, 0.0f };
+  CHECK(!sprint.update(released).sprinting);
+  for (int i = 0; i < 45; i++)
+    CHECK(!sprint.update(released).sprinting);
+  CHECK(!sprint.update(forwardInput(80.0f, false)).sprinting);
+}
+
+
 TEST_CASE(sprint_hold_mode_sprints_only_while_held) {
   VrSprintConfig config;
   config.hold = true;

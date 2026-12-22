@@ -17,7 +17,7 @@ Implement lightweight sprinting and a right-stick-down sneak shortcut directly i
    Pulling the right stick straight down (`turn.y <= -0.65`, cone ratio `|y| >= 1.5 * |x|`, release hysteresis `turn.y >= -0.35`) pulses the game's Sneak control. It is suppressed while physical crouching is enabled, while the right stick is taken by another feature, or while a right-hand loot list is shown.
 2. **Sprinting on left stick click (L3, on by default, configurable in `dxvk.conf`):**
    - `d3d9.vrSprint` (`True` by default): when enabled, L3 sprints instead of sneaking. When `False`, L3 sneaks as before.
-   - `d3d9.vrSprintHold` (`False` by default): toggle mode by default (press L3 while pushing forward; stops on stick release, 0 AP, sneaking, or a second L3 press), or hold mode when `True`.
+   - `d3d9.vrSprintHold` (`False` by default): toggle mode by default (press L3 while pushing forward, or up to 0.3 s before; stops on stick release, 0 AP, sneaking, or a second L3 press), or hold mode when `True`.
    - `d3d9.vrSprintSpeed` (`1.45` by default, clamped 1.0–3.0): scales the player's forward horizontal displacement inside the existing `MobileObject::Move` hook (`VrRoomscale::movePlayer`) before roomscale displacement is added. Vertical movement (`z`) is untouched, and `SpeedMult` is never modified, so saves cannot be corrupted.
    - `d3d9.vrSprintApPerSecond` (`12` by default, `0` disables AP drain) and `d3d9.vrSprintMinAp` (`10` by default): drains action points via `PlayerCharacter::DamageActionPoints` (skipped in god mode).
    - Starting a sprint while button-sneaking automatically pulses Sneak to stand up; physical crouching blocks sprinting without pulsing Sneak.

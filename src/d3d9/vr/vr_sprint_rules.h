@@ -100,7 +100,9 @@ namespace dxvk {
    *
    * Supports toggle (default) and hold modes, forward-stick thresholds with
    * hysteresis, action-point drain with a minimum start threshold, and
-   * automatic standing up when starting a sprint from button sneaking.
+   * automatic standing up when starting a sprint from button sneaking. In
+   * toggle mode a press made shortly before the stick is pushed forward
+   * (PressLatchTime) still starts the sprint, so the order does not matter.
    */
   class VrSprintRules {
 
@@ -116,6 +118,8 @@ namespace dxvk {
     static constexpr float StandUpGraceTime      = 0.5f;
     /// Maximum frame step used for action-point drain, in seconds
     static constexpr float MaxStepTime           = 0.1f;
+    /// In toggle mode, how long a press made before the stick is forward still starts a sprint, in seconds
+    static constexpr float PressLatchTime        = 0.3f;
 
     explicit VrSprintRules(const VrSprintConfig& config = VrSprintConfig())
     : m_config(config) { }
@@ -147,6 +151,7 @@ namespace dxvk {
     bool           m_standingUp   = false;
     float          m_standUpTime  = 0.0f;
     float          m_standUpPulse = 0.0f;
+    float          m_pendingPress = 0.0f;
 
   };
 

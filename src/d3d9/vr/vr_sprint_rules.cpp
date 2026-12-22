@@ -60,7 +60,8 @@ namespace dxvk {
 
 
   void VrSprintRules::reset() {
-    m_wasPressed = false;
+    m_wasPressed   = false;
+    m_pendingPress = 0.0f;
     stop();
   }
 
@@ -76,6 +77,14 @@ namespace dxvk {
       ? ForwardKeepThreshold
       : ForwardStartThreshold;
     bool pushingForward = input.move.y >= forwardThreshold;
+
+    // A toggle press before the stick is forward is kept for a moment, so
+    // clicking first and then pushing forward also starts the sprint
+    m_pendingPress = std::max(0.0f, m_pendingPress - dt);
+
+    if (justPressed && !m_config.hold && m_config.enabled && input.allowed
+     && !m_active && !m_standingUp && !pushingForward)
+      m_pendingPress = PressLatchTime;
 
     if (!m_config.enabled || !input.allowed || !pushingForward) {
       stop();
@@ -113,11 +122,13 @@ namespace dxvk {
         return output;
       }
     } else {
-      if (justPressed) {
-        if (m_active || m_standingUp) {
-          stop();
-          return output;
-        }
+      if (justPressed && (m_active || m_standingUp)) {
+        stop();
+        return output;
+      }
+
+      if ((justPressed || m_pendingPress > 0.0f) && !m_active && !m_standingUp) {
+        m_pendingPress = 0.0f;
 
         if (hasStartAp) {
           if (input.sneaking) {
