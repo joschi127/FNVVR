@@ -369,6 +369,16 @@ namespace dxvk {
     renderer->m_controls.setVoiceGestureMode(panel.voiceGesture);
     renderer->m_controls.setQuicksaveGesture(panel.quicksaveGesture && VrMenuCursor::quicksaveAvailable());
 
+    renderer->m_recenterKey    = VrHotkey(panel.recenterKey);
+    renderer->m_recenteredText = texts.text("recenter.done", "Recentered");
+    renderer->m_hudMessageFound = VrGameMemory::matches(VrGame::ShowHudMessage,
+      VrGame::ShowHudMessagePrologue, sizeof(VrGame::ShowHudMessagePrologue));
+
+    if (panel.quicksaveKey && !VrMenuCursor::quicksaveAvailable())
+      Logger::warn("VR: d3d9.vrQuicksaveKey is set, but the game's quicksave was not found; the key does nothing");
+    else
+      renderer->m_quicksaveKey = VrHotkey(panel.quicksaveKey);
+
     if (renderer->m_hudAvailable) {
       renderer->m_worldTiles = std::make_unique<VrWorldTiles>(*renderer->m_painter, backend, renderer->m_gameImages);
       renderer->m_worldTiles->setSubmitter(&renderer->m_submitter);
@@ -845,9 +855,29 @@ namespace dxvk {
     VrInputState input = m_backend.pollInput(timing.predictedDisplayTime);
     trackHead(input);
 
+    // The recenter key: the view is set again as at the start, from where the
+    // head is and looks now
+    bool recenter = m_recenterKey.update(m_recenterKey.enabled()
+      && (GetAsyncKeyState(m_recenterKey.key()) & 0x8000) != 0);
+
+    if (recenter && input.isHeadTracked && m_hasReference)
+      m_hasReference = false;
+    else
+      recenter = false;
+
     if (!m_hasReference && input.isHeadTracked) {
       m_reference    = vrMakeRecenterReference(input.headPose);
       m_hasReference = true;
+    }
+
+    if (recenter) {
+      Logger::info("VR: Recentered by the recenter key");
+
+      if (m_hudMessageFound) {
+        using ShowHudMessageFn = uint32_t (__cdecl*)(const char* text, uint32_t emotion, const char* image,
+          const char* sound, float seconds, uint32_t instant);
+        reinterpret_cast<ShowHudMessageFn>(VrGame::ShowHudMessage)(m_recenteredText.c_str(), 0, nullptr, nullptr, 2.0f, 0);
+      }
     }
 
     // The weapon hand decided on the previous frame whether the game aims,
@@ -1278,7 +1308,10 @@ namespace dxvk {
     if (m_roomscale)
       m_roomscale->setMoveScale(m_controls.sprintSpeedMult());
 
-    if (m_controls.quicksavePressed())
+    bool quicksaveKey = m_quicksaveKey.update(m_quicksaveKey.enabled()
+      && (GetAsyncKeyState(m_quicksaveKey.key()) & 0x8000) != 0);
+
+    if (m_controls.quicksavePressed() || quicksaveKey)
       VrMenuCursor::tapQuicksave();
 
     if (m_pipBoyTouch) {

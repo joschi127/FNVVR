@@ -250,3 +250,7 @@ Consommé :
 
 [text consumable.read]
 Lu :
+
+# Message du HUD quand la touche de recentrage (d3d9.vrRecenterKey) a recentré la vue.
+[text recenter.done]
+Vue recentrée

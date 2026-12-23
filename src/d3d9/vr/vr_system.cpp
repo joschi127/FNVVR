@@ -32,6 +32,7 @@
 #include "vr_gamepad_head.h"
 #include "vr_game_hotkeys.h"
 #include "vr_gamepad_hook.h"
+#include "vr_hotkey.h"
 #include "vr_large_address.h"
 #include "vr_live_casino.h"
 #include "vr_engine_patches.h"
@@ -234,6 +235,17 @@ namespace dxvk {
 
     // B with the right hand at the Pip-Boy quicksaves (the game's own quicksave)
     panel.quicksaveGesture = config.getOption<bool>("d3d9.vrQuicksaveGesture", panel.quicksaveGesture);
+
+    // Keys FNVVR reads itself, whatever window is in front: recenter the view, quicksave
+    auto hotkey = [&] (const char* name) {
+      std::string text = config.getOption<std::string>(name, "");
+      int key = 0;
+      if (!vrParseKeyName(text, key))
+        Logger::warn(str::format("VR: ", name, " = ", text, " is not a known key name, no key is used"));
+      return key;
+    };
+    panel.recenterKey  = hotkey("d3d9.vrRecenterKey");
+    panel.quicksaveKey = hotkey("d3d9.vrQuicksaveKey");
 
     // The compass along the top of the view
     VrCompassConfig& compass = panel.compass;

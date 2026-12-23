@@ -43,6 +43,7 @@
 #include "vr_game_images.h"
 #include "vr_quick_wheel.h"
 #include "vr_consumables.h"
+#include "vr_hotkey.h"
 #include "vr_melee_swing.h"
 #include "vr_menu_scenes.h"
 #include "vr_minigames.h"
@@ -130,6 +131,10 @@ namespace dxvk {
     /// Talking switched by the right hand at the Pip-Boy and A, see VrVoiceGesture
     VrVoiceGestureMode       voiceGesture = VrVoiceGestureMode::Off;
     bool                     quicksaveGesture = true;
+    /// Keys FNVVR reads itself (virtual-key codes, 0 = none): recenter the view,
+    /// quicksave (d3d9.vrRecenterKey, d3d9.vrQuicksaveKey)
+    int                      recenterKey  = 0;
+    int                      quicksaveKey = 0;
   };
 
   /**
@@ -814,6 +819,11 @@ namespace dxvk {
 
     VrPose m_reference;
     bool   m_hasReference  = false;
+    // Keys read by FNVVR (d3d9.vrRecenterKey, d3d9.vrQuicksaveKey)
+    VrHotkey    m_recenterKey;
+    VrHotkey    m_quicksaveKey;
+    bool        m_hudMessageFound = false;
+    std::string m_recenteredText;
     bool   m_texturesFailed = false;
     bool   m_loggedStart   = false;
     bool   m_loggedFailure = false;
