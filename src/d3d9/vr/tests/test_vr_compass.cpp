@@ -767,3 +767,31 @@ TEST_CASE(compass_actor_dots_are_red_when_hostile_and_left_out_beyond_the_span) 
   CHECK(vrSetCompassValue(config, "actors", "off") && !config.actors);
   CHECK(vrDescribeCompass(config).find("actors=off actorrange=60") != std::string::npos);
 }
+
+
+TEST_CASE(quest_marker_image_points_down_and_shows_the_level) {
+  VrPaintList list(VrQuestMarkerImage::Width, VrQuestMarkerImage::Height);
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+  constexpr float W = float(VrQuestMarkerImage::Width);
+  constexpr float H = float(VrQuestMarkerImage::Height);
+
+  // Without the game's picture and font: the drawn arrow, its point at the bottom middle
+  vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, 0);
+  CHECK(test::probePaint(list, 0.5f * W + 0.5f, H - 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W - 40.0f, H - 12.0f).a < 0.1f);   // narrow at the point
+  CHECK(test::probePaint(list, 0.5f * W - 40.0f, H - 130.0f).a > 0.5f);  // wide at the top
+  // Nothing above the arrow without a level
+  CHECK(test::probePaint(list, 0.5f * W + 0.5f, 40.0f).a < 0.1f);
+
+  // Above: a triangle above the arrow, wide at its bottom, pointed at its top
+  vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, 1);
+  float cy = H - 3.0f - 140.0f - 18.0f - 20.0f;
+  CHECK(test::probePaint(list, 0.5f * W + 0.5f, cy + 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy + 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy - 12.0f).a < 0.1f);
+
+  // Below: the other way round
+  vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, -1);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy - 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy + 12.0f).a < 0.1f);
+}

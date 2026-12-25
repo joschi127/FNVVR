@@ -297,6 +297,18 @@ namespace dxvk {
     compass.questTextSize = std::clamp(config.getOption<float>("d3d9.vrCompassQuestTextSize", compass.questTextSize), 0.5f, 1.5f);
     compass.backdropOpacity = std::clamp(config.getOption<float>("d3d9.vrCompassBackdropOpacity", compass.backdropOpacity), 0.0f, 1.0f);
 
+    // The quest's marker standing in the world; the level of a target counts for the compass too
+    VrQuestMarkerConfig& quest = panel.questMarker;
+    quest.enabled      = config.getOption<bool>("d3d9.vrQuestWorldMarker", quest.enabled);
+    quest.height       = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerHeight", quest.height), -5.0f, 20.0f);
+    quest.width        = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerWidth", quest.width), 0.05f, 5.0f);
+    quest.minAngle     = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerMinAngle", quest.minAngle), 0.0f, 30.0f);
+    quest.minDistance  = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerMinDistance", quest.minDistance), 0.3f, 100.0f);
+    quest.maxDistance  = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerMaxDistance", quest.maxDistance), 1.0f, 1000.0f);
+    quest.hideDistance = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerHideDistance", quest.hideDistance), 0.0f, 100000.0f);
+    quest.levelMetres  = std::clamp(config.getOption<float>("d3d9.vrQuestLevelMetres", quest.levelMetres), 0.0f, 100.0f);
+    compass.levelMetres = quest.levelMetres;
+
     // Colours as RRGGBB; DXVK gives an empty text for an option not set
     auto colourOption = [&] (const char* name, uint32_t& colour) {
       std::string text = config.getOption<std::string>(name, "");

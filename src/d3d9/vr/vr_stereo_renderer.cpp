@@ -394,15 +394,24 @@ namespace dxvk {
 
     // The compass's panel also carries the health bar, the meters, the
     // ammunition and the quest's text
+    // It also reads the quest's targets for their marker in the world
     if (panel.compass.enabled || panel.compass.health || panel.compass.ammo || panel.compass.actionPoints
-     || panel.compass.radiation || panel.compass.questText) {
+     || panel.compass.radiation || panel.compass.questText || panel.questMarker.enabled) {
       renderer->m_compass = std::make_unique<VrCompass>(*renderer->m_painter, backend, renderer->m_gameImages);
       renderer->m_compass->setSubmitter(&renderer->m_submitter);
 
-      if (renderer->m_compass->initialize())
+      if (renderer->m_compass->initialize()) {
         renderer->m_compass->setConfig(panel.compass);
-      else
+        renderer->m_compass->setTargetsWanted(panel.questMarker.enabled);
+      } else {
         renderer->m_compass = nullptr;
+      }
+    }
+
+    if (renderer->m_compass && panel.questMarker.enabled) {
+      renderer->m_questMarker = std::make_unique<VrQuestMarker>(*renderer->m_painter, backend, renderer->m_gameImages);
+      renderer->m_questMarker->setSubmitter(&renderer->m_submitter);
+      renderer->m_questMarker->setConfig(panel.questMarker);
     }
 
     if (VrGameConsole::install())
@@ -808,6 +817,9 @@ namespace dxvk {
       // Drawn only on stereo frames, see showWorldHud
       if (m_compass)
         m_compass->hide();
+
+      if (m_questMarker)
+        m_questMarker->hide();
 
       if (m_worldTiles)
         m_worldTiles->hide();
@@ -3705,6 +3717,13 @@ namespace dxvk {
 
       static const std::vector<VrWorldTileInfo> NoTiles;
       m_compass->show(shown, heading, m_worldTiles ? m_worldTiles->tiles() : NoTiles, fov);
+
+      if (m_questMarker) {
+        VrVector3 target = { };
+        VrVector3 player = { };
+        bool found = shown && m_compass->nearestQuestTarget(target, player);
+        m_questMarker->show(found, target, player, m_reference, m_gameCameraPose, m_headPose);
+      }
     }
   }
 

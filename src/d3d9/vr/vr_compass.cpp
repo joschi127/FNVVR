@@ -204,6 +204,32 @@ namespace dxvk {
   }
 
 
+  bool VrCompass::nearestQuestTarget(VrVector3& target, VrVector3& player) const {
+    if (!m_hasPlayer)
+      return false;
+
+    float best = -1.0f;
+
+    for (const Target& t : m_targets) {
+      if (t.kind != VrCompassMarkerKind::Quest)
+        continue;
+
+      float dx = t.position.x - m_player.x;
+      float dy = t.position.y - m_player.y;
+      float dz = t.position.z - m_player.z;
+      float d  = dx * dx + dy * dy + dz * dz;
+
+      if (best < 0.0f || d < best) {
+        best   = d;
+        target = t.position;
+      }
+    }
+
+    player = m_player;
+    return best >= 0.0f;
+  }
+
+
   void VrCompass::readTargets() {
     m_targets.clear();
     m_north = 0.0f;
@@ -469,15 +495,16 @@ namespace dxvk {
 
   void VrCompass::show(bool shown, float heading, const std::vector<VrWorldTileInfo>& tiles, const VrFov& fov) {
     if (!shown || !m_available || m_failed || !(m_config.enabled || m_config.health || m_config.ammo
-     || m_config.actionPoints || m_config.radiation || m_config.questText)) {
+     || m_config.actionPoints || m_config.radiation || m_config.questText || m_targetsWanted)) {
       hide();
+      m_hasPlayer = false;
       return;
     }
 
     uintptr_t player = readField<uintptr_t>(VrGame::Player, 0);
 
     if (m_frame++ % TargetReadInterval == 0) {
-      if (m_config.enabled)
+      if (m_config.enabled || m_targetsWanted)
         readTargets();
 
       if (m_config.health)
@@ -498,8 +525,12 @@ namespace dxvk {
 
     if (!readPosition(player, from)) {
       hide();
+      m_hasPlayer = false;
       return;
     }
+
+    m_player    = from;
+    m_hasPlayer = true;
 
     bool healthShown = m_config.health && m_health.known;
     double now = steadySeconds();
@@ -550,6 +581,7 @@ namespace dxvk {
       marker.bearing = vrCompassBearing(from, target.position) - m_north;
       // In steps that change the text, so that walking does not draw every frame
       marker.metres  = m_config.markerDistance ? vrCompassDistanceStep(vrCompassMetres(from, target.position)) : -1;
+      marker.level   = vrQuestTargetLevel((target.position.z - from.z) / VrGameUnitsPerMetre, m_config.levelMetres);
       markers.push_back(marker);
     }
 
@@ -594,7 +626,7 @@ namespace dxvk {
 
     for (size_t i = 0; same && i < markers.size(); i++) {
       same = markers[i].kind == m_shownMarkers[i].kind && markers[i].initial == m_shownMarkers[i].initial
-        && markers[i].metres == m_shownMarkers[i].metres
+        && markers[i].metres == m_shownMarkers[i].metres && markers[i].level == m_shownMarkers[i].level
         && std::fabs(vrCompassOffset(markers[i].bearing, m_shownMarkers[i].bearing)) < redraw;
     }
 

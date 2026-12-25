@@ -64,6 +64,55 @@ namespace dxvk {
   VrWorldTilePlace vrPlaceWorldTile(const VrWorldTileConfig& config, const VrPose& head, const VrVector3& anchor);
 
   /**
+   * \brief How the marker of the active quest's target stands in the world,
+   *    see VrQuestMarker
+   *
+   * The compass's arrow, pointing down, above the target (or the door that
+   * leads there), with the distance to it and whether it is above or below
+   * the player: a target a floor up or down is seen through the floor at
+   * its place. Unlike a friend's tile it is shown at every distance: far
+   * away it keeps a smallest size in the view.
+   */
+  struct VrQuestMarkerConfig {
+    /// Show the marker at all
+    bool  enabled      = true;
+    /// Height of the arrow's tip above the target, in metres
+    float height       = 2.2f;
+    /// Width of the marker's image in the world, in metres
+    float width        = 0.5f;
+    /// Smallest width of the image in the view, in degrees
+    float minAngle     = 2.5f;
+    /// Nearer than this to the marker it is not shown, in metres
+    float minDistance  = 3.0f;
+    /// Farthest the marker stands from the head, in metres: farther away it
+    /// stands at this distance on the line to the target, as much smaller
+    float maxDistance  = 50.0f;
+    /// Beyond this distance it is not shown, in metres; 0: always shown
+    float hideDistance = 0.0f;
+    /// A target this much higher or lower than the player, in metres, is
+    /// marked as above or below (here and on the compass); 0: never
+    float levelMetres  = 3.0f;
+  };
+
+  /**
+   * \brief Places the quest's marker, see VrQuestMarkerConfig
+   *
+   * \param [in] config Placement rules
+   * \param [in] head Head pose in tracking space
+   * \param [in] anchor The arrow's tip in tracking space, in metres
+   */
+  VrWorldTilePlace vrPlaceQuestMarker(const VrQuestMarkerConfig& config, const VrPose& head, const VrVector3& anchor);
+
+  /**
+   * \brief Whether a target is above (1) or below (-1) the player, or on
+   *    the same level (0)
+   *
+   * \param [in] rise Height of the target over the player, in metres
+   * \param [in] threshold Height that counts as another level, in metres; 0: never
+   */
+  int32_t vrQuestTargetLevel(float rise, float threshold);
+
+  /**
    * \brief Checks whether a HUD tile's name starts with one of the prefixes
    */
   bool vrTileNameMatches(const char* name, const std::vector<std::string>& prefixes);

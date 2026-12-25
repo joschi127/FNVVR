@@ -123,6 +123,17 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   (high and middle-high level) are read a few times a second into room kept for at most 40 dots; their bearings
   follow the player each frame. Dots beyond the strip's span are not held at its ends. `d3d9.vrCompassActors`,
   `...ActorDotSize`, `...HostileColour`, `...NeutralColour`.
+- Quest target in the world and its level (2026-12-26, the maintainer's wish: the compass did not tell when a
+  target is a floor up or down): the compass's arrow, pointing down, stands in the world 2.2 m over the nearest
+  target of the active objective (or the door that leads there, as on the compass), always (decided: "always, with
+  distance, in the room"), with the distance above it. Panels are drawn over the scene, so a target a floor up or
+  down is seen through the floor at its place, in perspective. It has a width of 0.5 m in the world and keeps at
+  least 2.5 degrees in the view far away; it stands at most 50 m from the head (farther targets along the line,
+  as much smaller) and is hidden nearer than 3 m. A target more than 3 m higher or lower than the player gets a
+  small triangle pointing up or down beside its distance, on the marker and on the compass
+  (`d3d9.vrQuestLevelMetres`). `d3d9.vrQuestWorldMarker`, `...Height`, `...Width`, `...MinAngle`,
+  `...MinDistance`, `...MaxDistance`, `...HideDistance`. One marker, for the nearest target: an objective with
+  several targets shows the others on the compass only.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

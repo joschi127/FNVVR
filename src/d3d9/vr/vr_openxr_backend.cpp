@@ -98,6 +98,7 @@ namespace dxvk {
         case VrPanelId::HudStand:      return "conversation and chat";
         case VrPanelId::PipBoyHint:    return "Pip-Boy hint";
         case VrPanelId::PipBoyLampBar: return "Pip-Boy lamp bar";
+        case VrPanelId::QuestMarker:   return "quest marker";
         default:
           if (id >= VrPanelId::WorldTile0 && uint32_t(id) < uint32_t(VrPanelId::WorldTile0) + VrWorldTileCount)
             return "world tile";

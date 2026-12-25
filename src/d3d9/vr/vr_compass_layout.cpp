@@ -117,6 +117,14 @@ namespace dxvk {
     constexpr float MeterTop        = 6.0f;
     constexpr float MeterBottom     = 26.0f;
 
+    // A small triangle pointing up (level 1) or down, centred on x, y
+    void paintLevelTriangle(VrPaintList& list, float x, float y, float size, int32_t level, const VrColour& colour) {
+      float h = 0.5f * size;
+      const float up[]   = { x, y - h,  x + h, y + h,  x - h, y + h };
+      const float down[] = { x - h, y - h,  x + h, y - h,  x, y + h };
+      list.fillPolygon(level > 0 ? up : down, 3, colour);
+    }
+
     VrColour rgb(uint32_t colour, float alpha = 1.0f) {
       return { float((colour >> 16) & 0xFF) / 255.0f, float((colour >> 8) & 0xFF) / 255.0f,
         float(colour & 0xFF) / 255.0f, alpha };
@@ -905,10 +913,86 @@ namespace dxvk {
 
           float base = rowTop + 0.5f * rowHeight + 0.5f * 17.0f * size;
           list.drawText(*font, text, left, std::min(base, height - 1.0f), textScale, c);
+
+          // Another level: a small triangle after the distance, or before
+          // it when the distance stands on the left of the marker
+          if (marker.level != 0) {
+            float t  = 13.0f * size;
+            float tx = left > x ? left + textWidth + 3.0f + 0.5f * t : left - 3.0f - 0.5f * t;
+            paintLevelTriangle(list, tx, std::min(base, height - 1.0f) - 0.5f * 17.0f * size, t, marker.level, c);
+          }
+        } else if (marker.level != 0) {
+          float size = std::clamp(config.markerSize, 0.5f, 1.5f);
+          float t    = 13.0f * size;
+          float tx   = std::min(x + 0.45f * rowHeight + 3.0f + 0.5f * t, width - 0.5f * t - 1.0f);
+          paintLevelTriangle(list, tx, rowTop + 0.5f * rowHeight, t, marker.level, c);
         }
       }
     }
 
+  }
+
+
+  void vrPaintQuestMarker(VrPaintList& list, const VrImage* arrow, const VrPaintFont* font,
+      const VrColour& colour, int32_t metres, int32_t level) {
+    constexpr float W = float(VrQuestMarkerImage::Width);
+    constexpr float H = float(VrQuestMarkerImage::Height);
+    // The arrow in the lower part, its tip at the bottom; the text above
+    constexpr float ArrowHeight = 140.0f;
+    constexpr float TextCapitals = 40.0f;
+    constexpr float Triangle    = 34.0f;
+
+    list.clear();
+
+    float tip = H - 3.0f;
+    float cx  = 0.5f * W;
+
+    if (arrow) {
+      // The picture turned upside down: its tip, at MarkerTop, comes to the bottom
+      float scale = ArrowHeight / (MarkerBottom - MarkerTop);
+      float left  = cx - MarkerCentreX * scale;
+      float top   = tip - (MarkerSize - MarkerTop) * scale;
+      list.drawImage(*arrow, VrPaintImageUse::Shape, left, top,
+        left + MarkerSize * scale, top + MarkerSize * scale, 0.0f, 1.0f, 1.0f, 0.0f, colour);
+    } else {
+      // The game's arrow drawn: a pentagon pointing down
+      float h = ArrowHeight;
+      float w = 0.33f * h;
+      float t = tip - h;
+      const float shape[] = {
+        cx - w, t,  cx + w, t,  cx + w, t + 0.55f * h,
+        cx, tip,  cx - w, t + 0.55f * h };
+      list.fillPolygon(shape, 5, colour);
+    }
+
+    float base = H - 3.0f - ArrowHeight - 18.0f;
+    std::string text = font ? vrCompassDistanceText(metres) : std::string();
+    float textWidth = 0.0f;
+    float scale = 1.0f;
+
+    if (!text.empty()) {
+      float capitals = std::max(font->metrics.glyph('A').ascent, 1.0f);
+      scale     = TextCapitals / capitals;
+      textWidth = VrPaintList::measureText(*font, text, scale);
+
+      float room = W - 8.0f - (level != 0 ? Triangle + 8.0f : 0.0f);
+
+      if (textWidth > room) {
+        scale    *= room / textWidth;
+        textWidth = room;
+      }
+    }
+
+    float total = textWidth + (level != 0 ? Triangle + (text.empty() ? 0.0f : 8.0f) : 0.0f);
+    float left  = 0.5f * (W - total);
+
+    if (level != 0) {
+      paintLevelTriangle(list, left + 0.5f * Triangle, base - 0.5f * TextCapitals, Triangle, level, colour);
+      left += Triangle + 8.0f;
+    }
+
+    if (!text.empty())
+      list.drawText(*font, text, left, base, scale, colour);
   }
 
 
@@ -1018,6 +1102,7 @@ namespace dxvk {
       c.questText = value == "on";
     }
     else if (name == "questtextsize")  ok = number(0.5f, 1.5f, c.questTextSize);
+    else if (name == "level")          ok = number(0.0f, 100.0f, c.levelMetres);
     else if (name == "rad") {
       ok = value == "on" || value == "off";
       c.radiation = value == "on";
@@ -1063,7 +1148,7 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g questtext=%s questtextsize=%g frienddistance=%s actors=%s actorrange=%g actordot=%g",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g questtext=%s questtextsize=%g frienddistance=%s actors=%s actorrange=%g actordot=%g level=%g",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
       c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off", c.markerDistanceSize,
@@ -1073,7 +1158,7 @@ namespace dxvk {
       c.healthWidth, c.healthLow, c.healthCritical, c.healthPulse ? "on" : "off",
       c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap, c.actionPoints ? "on" : "off",
       c.radiation ? "on" : "off", c.radiationFlash, c.questText ? "on" : "off", c.questTextSize,
-      c.friendDistance ? "on" : "off", c.actors ? "on" : "off", c.actorRange, c.actorDotSize);
+      c.friendDistance ? "on" : "off", c.actors ? "on" : "off", c.actorRange, c.actorDotSize, c.levelMetres);
     return text;
   }
 

@@ -63,6 +63,24 @@ namespace dxvk {
 
     void hide();
 
+    /**
+     * \brief Reads the quest's targets also while the strip is off, for
+     *    the quest's marker in the world
+     */
+    void setTargetsWanted(bool wanted) {
+      m_targetsWanted = wanted;
+    }
+
+    /**
+     * \brief The nearest target of the active quest's objective (or the
+     *    door that leads there), as last read
+     *
+     * \param [out] target Its place in the game world, in game units
+     * \param [out] player The player's place when it was read
+     * \returns \c false when there is none
+     */
+    bool nearestQuestTarget(VrVector3& target, VrVector3& player) const;
+
   private:
 
     struct ActorDot {
@@ -80,6 +98,9 @@ namespace dxvk {
     VrGameImages&     m_images;
     VrCompassConfig   m_config;
 
+    bool              m_targetsWanted = false;
+    bool              m_hasPlayer = false;
+    VrVector3         m_player = { };
     bool              m_available = false;
     bool              m_failed    = false;
     uint32_t          m_frame     = 0;

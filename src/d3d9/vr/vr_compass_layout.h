@@ -80,6 +80,10 @@ namespace dxvk {
     bool  markerDistance = true;
     /// The distance to friends too, after their initial
     bool  friendDistance = true;
+    /// A target of the quest or the own marker this much higher or lower
+    /// than the player, in metres, gets a small triangle pointing up or
+    /// down beside its distance (a floor up or down); 0: never
+    float levelMetres  = 3.0f;
     /// Small dots for the living actors within actorRange metres: red when
     /// fighting the player, grey otherwise (not companions and friends)
     bool  actors       = true;
@@ -356,7 +360,34 @@ namespace dxvk {
     /// Distance to it in metres, written beside the marker (after a
     /// friend's initial); negative: none
     int32_t             metres  = -1;
+    /// Above the player (1), below (-1), or on the same level (0), see levelMetres
+    int32_t             level   = 0;
   };
+
+  /**
+   * \brief The image of the quest's marker standing in the world, see VrQuestMarker
+   */
+  struct VrQuestMarkerImage {
+    constexpr static uint32_t Width  = 256;
+    constexpr static uint32_t Height = 256;
+  };
+
+  /**
+   * \brief Draws the quest's marker standing in the world
+   *
+   * The compass's arrow, pointing down, its tip at the image's bottom; the
+   * distance above it, with a triangle pointing up or down beside it when
+   * the target is on another level.
+   *
+   * \param [out] list Paint list of the image's size
+   * \param [in] arrow The game's picture of the quest's arrow, or \c nullptr for a drawn one
+   * \param [in] font Font of the distance, or \c nullptr to write none
+   * \param [in] colour The HUD's colour
+   * \param [in] metres Distance to the target; negative: none
+   * \param [in] level Above (1), below (-1) or on the same level (0)
+   */
+  void vrPaintQuestMarker(VrPaintList& list, const VrImage* arrow, const VrPaintFont* font,
+    const VrColour& colour, int32_t metres, int32_t level);
 
   /**
    * \brief Metres between two points of the game world, on the ground
@@ -439,7 +470,7 @@ namespace dxvk {
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,
    * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds),
-   * frienddistance (on|off), actors (on|off), actorrange (metres), actordot, ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize.
+   * frienddistance (on|off), actors (on|off), actorrange (metres), actordot, ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize, level (metres).
    *
    * \returns \c false, the settings unchanged, for an unknown name or value
    */
