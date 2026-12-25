@@ -70,6 +70,20 @@ namespace dxvk {
   }
 
 
+  uint32_t vrHealthBandColour(float fraction, float low, float critical,
+      uint32_t good, uint32_t lowColour, uint32_t criticalColour) {
+    return fraction < critical ? criticalColour : fraction < low ? lowColour : good;
+  }
+
+
+  float vrTileHealth(float value) {
+    if (!std::isfinite(value) || value < 0.0f)
+      return -1.0f;
+
+    return std::min(value, 1.0f);
+  }
+
+
   int32_t vrQuestTargetLevel(float rise, float threshold) {
     if (!(threshold > 0.0f) || !std::isfinite(rise))
       return 0;

@@ -25,6 +25,9 @@ namespace dxvk {
     /// The mod marks the tile as a person's (trait user6 = 1), such as a
     /// friend's name: the compass shows a marker for it
     bool        person = false;
+    /// A person's health, a share from 0 to 1 (trait user7), or -1 when the
+    /// mod does not give it
+    float       health = -1.0f;
   };
 
   /**
@@ -114,6 +117,8 @@ namespace dxvk {
       uintptr_t   tile = 0;
       std::string text;
       uint32_t    colour = 0;
+      /// The health drawn, in steps of 2 %; -1: none
+      int32_t     healthStep = -1;
       bool        drawn  = false;
       /// Where the runtime shows the image; given again only when it moved
       /// or was drawn anew, as the runtime takes the image when it is given
@@ -134,6 +139,7 @@ namespace dxvk {
     uint32_t       m_traitY    = 0;
     uint32_t       m_traitZ    = 0;
     uint32_t       m_traitKind = 0;
+    uint32_t       m_traitHealth = 0;
     uint32_t       m_traitSystemColour = 0;
     uint32_t       m_traitRed   = 0;
     uint32_t       m_traitGreen = 0;

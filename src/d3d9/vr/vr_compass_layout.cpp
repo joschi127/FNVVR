@@ -865,6 +865,19 @@ namespace dxvk {
             list.drawText(*font, text, textX, rowEnd - 4.0f * size, textScale, c);
           }
 
+          // Their health: a thin bar under the mark and initial, the track faint
+          if (marker.health >= 0.0f) {
+            VrColour hc = rgb(marker.health < config.healthCritical ? config.healthCriticalColour
+              : marker.health < config.healthLow ? config.healthLowColour : config.healthColour, alpha);
+            float barLeft  = x - 6.0f * size;
+            float barRight = x + 30.0f * size;
+            float barTop   = rowEnd + 1.0f;
+            float thick    = 3.0f * size;
+            list.fillRect(barLeft, barTop, barRight, barTop + thick, hc.faded(0.3f));
+            list.fillRect(barLeft, barTop, barLeft + (barRight - barLeft) * std::clamp(marker.health, 0.0f, 1.0f),
+              barTop + thick, hc);
+          }
+
           continue;
         }
 

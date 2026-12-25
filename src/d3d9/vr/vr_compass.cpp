@@ -597,6 +597,8 @@ namespace dxvk {
       marker.bearing = vrCompassBearing(from, tile.anchor) - m_north;
       marker.initial = 0;
       marker.metres  = m_config.friendDistance ? vrCompassDistanceStep(vrCompassMetres(from, tile.anchor)) : -1;
+      // In steps of 2 %, so that a changing health does not draw every frame
+      marker.health  = tile.health >= 0.0f ? std::round(tile.health * 50.0f) / 50.0f : -1.0f;
 
       for (char c : tile.text) {
         if (c != ' ' && c != '\r' && c != '\n') {
@@ -627,6 +629,7 @@ namespace dxvk {
     for (size_t i = 0; same && i < markers.size(); i++) {
       same = markers[i].kind == m_shownMarkers[i].kind && markers[i].initial == m_shownMarkers[i].initial
         && markers[i].metres == m_shownMarkers[i].metres && markers[i].level == m_shownMarkers[i].level
+        && markers[i].health == m_shownMarkers[i].health
         && std::fabs(vrCompassOffset(markers[i].bearing, m_shownMarkers[i].bearing)) < redraw;
     }
 

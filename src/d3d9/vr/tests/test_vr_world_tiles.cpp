@@ -162,3 +162,16 @@ TEST_CASE(quest_target_level_counts_beyond_the_threshold) {
   CHECK(vrQuestTargetLevel(-2.9f, 3.0f) == 0);
   CHECK(vrQuestTargetLevel(40.0f, 0.0f) == 0);   // off
 }
+
+
+TEST_CASE(tile_health_is_a_share_or_not_known) {
+  CHECK(vrTileHealth(0.5f) == 0.5f);
+  CHECK(vrTileHealth(1.7f) == 1.0f);
+  CHECK(vrTileHealth(0.0f) == 0.0f);
+  CHECK(vrTileHealth(-1.0f) < 0.0f);
+  CHECK(vrTileHealth(std::nanf("")) < 0.0f);
+
+  CHECK(vrHealthBandColour(0.8f, 0.5f, 0.25f, 1, 2, 3) == 1);
+  CHECK(vrHealthBandColour(0.4f, 0.5f, 0.25f, 1, 2, 3) == 2);
+  CHECK(vrHealthBandColour(0.1f, 0.5f, 0.25f, 1, 2, 3) == 3);
+}

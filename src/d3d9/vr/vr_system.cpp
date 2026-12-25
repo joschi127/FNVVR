@@ -364,6 +364,14 @@ namespace dxvk {
     colourOption("d3d9.vrHealthBarLowColour", compass.healthLowColour);
     colourOption("d3d9.vrHealthBarCriticalColour", compass.healthCriticalColour);
     colourOption("d3d9.vrHealthBarPulseColour", compass.healthPulseColour);
+
+    // A friend's health in the same colours, under their name and on the compass
+    worldTiles.health          = config.getOption<bool>("d3d9.vrFriendHealth", worldTiles.health);
+    worldTiles.healthLow       = compass.healthLow;
+    worldTiles.healthCritical  = compass.healthCritical;
+    worldTiles.healthColour    = compass.healthColour;
+    worldTiles.healthLowColour = compass.healthLowColour;
+    worldTiles.healthCriticalColour = compass.healthCriticalColour;
     compass.healthPulsePeriod = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulsePeriod", compass.healthPulsePeriod), 0.2f, 10.0f);
     compass.healthPulseBeat   = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulseBeat", compass.healthPulseBeat), 0.0f, 5.0f);
     compass.healthPulseGap    = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulseGap", compass.healthPulseGap), 0.0f, 5.0f);

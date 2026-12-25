@@ -795,3 +795,43 @@ TEST_CASE(quest_marker_image_points_down_and_shows_the_level) {
   CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy - 12.0f).a > 0.5f);
   CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy + 12.0f).a < 0.1f);
 }
+
+
+TEST_CASE(compass_friend_shows_their_health_as_a_thin_bar) {
+  VrCompassConfig config;
+  config.health = false;
+  config.ammo   = false;
+  config.markerSize = 1.0f;
+  config.stripHeight = 1.0f;
+  config.markerGapNoBackdrop = 0.0f;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+  float x = 0.5f * float(VrCompassImage::Width);
+  float y = float(VrCompassImage::QuestBand) + 146.0f + 2.5f;
+
+  VrCompassMarker friendMarker;
+  friendMarker.kind    = VrCompassMarkerKind::Friend;
+  friendMarker.bearing = 0.0f;
+  VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+
+  // Not known: no bar
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  CHECK(test::probePaint(list, x + 10.3f, y).a < 0.1f);
+
+  // Well: green up to its share, the rest faint
+  friendMarker.health = 0.8f;
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  test::PaintProbe full  = test::probePaint(list, x + 10.3f, y);
+  test::PaintProbe faint = test::probePaint(list, x + 26.3f, y);
+  CHECK(full.a > 0.9f && full.g > full.r);
+  CHECK(faint.a > 0.1f && faint.a < 0.5f);
+
+  // Low: yellow; critical: red
+  friendMarker.health = 0.4f;
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  test::PaintProbe yellow = test::probePaint(list, x - 3.7f, y);
+  CHECK(yellow.a > 0.9f && yellow.r > 0.8f && yellow.g > 0.7f && yellow.b < 0.4f);
+  friendMarker.health = 0.1f;
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  test::PaintProbe red = test::probePaint(list, x - 3.7f, y);
+  CHECK(red.a > 0.9f && red.r > red.g + 0.2f);
+}

@@ -362,6 +362,9 @@ namespace dxvk {
     int32_t             metres  = -1;
     /// Above the player (1), below (-1), or on the same level (0), see levelMetres
     int32_t             level   = 0;
+    /// A friend's health, a share from 0 to 1, drawn as a thin bar under
+    /// their mark in the health bar's colours; negative: not known
+    float               health  = -1.0f;
   };
 
   /**

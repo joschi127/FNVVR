@@ -39,7 +39,30 @@ namespace dxvk {
     /// friend's red) is drawn in alertColour, a red like the Pip-Boy's lamps
     uint32_t personColour = 0xA6E585;
     uint32_t alertColour  = 0xE0705A;
+    /// A person's health, when the mod gives it (trait user7, a share from
+    /// 0 to 1): a thin bar under the name, in the colours of the player's
+    /// health bar (the same options): green, yellow below healthLow, red
+    /// below healthCritical
+    bool     health          = true;
+    float    healthLow       = 0.5f;
+    float    healthCritical  = 0.25f;
+    uint32_t healthColour    = 0xA6E585;
+    uint32_t healthLowColour = 0xE8D848;
+    uint32_t healthCriticalColour = 0xE0705A;
   };
+
+  /**
+   * \brief The colour of a health share, 0xRRGGBB: good, low below \c low,
+   *    critical below \c critical
+   */
+  uint32_t vrHealthBandColour(float fraction, float low, float critical,
+    uint32_t good, uint32_t lowColour, uint32_t criticalColour);
+
+  /**
+   * \brief A person's health as a tile gives it (trait user7): a share from
+   *    0 to 1, or -1 when not known (not set, negative or not a number)
+   */
+  float vrTileHealth(float value);
 
   /**
    * \brief Where a tile anchored in the world is shown

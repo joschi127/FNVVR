@@ -134,6 +134,11 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   (`d3d9.vrQuestLevelMetres`). `d3d9.vrQuestWorldMarker`, `...Height`, `...Width`, `...MinAngle`,
   `...MinDistance`, `...MaxDistance`, `...HideDistance`. One marker, for the nearest target: an objective with
   several targets shows the others on the compass only.
+- Friends' health (2026-12-26, the maintainer's wish: "a small bar at the name plate and the compass"): a person's
+  tile may carry the health as a share in trait `user7` (docs/hud-world-tiles.md; FNVVR-Coop-Compat writes it).
+  Then a thin bar under the friend's name on the world tile and under their mark on the compass shows it, in the
+  player's health bar colours (green, yellow below 50 %, red below 25 %, the same options). Drawn anew in steps
+  of 2 %. `d3d9.vrFriendHealth`.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

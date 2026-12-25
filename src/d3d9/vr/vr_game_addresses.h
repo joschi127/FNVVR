@@ -4451,11 +4451,13 @@ namespace dxvk {
     constexpr uint32_t  TileTraitUser4        = 0x1008;
     constexpr uint32_t  TileTraitUser5        = 0x1009;
     constexpr uint32_t  TileTraitUser6        = 0x100A;
+    constexpr uint32_t  TileTraitUser7        = 0x100B;
     constexpr char      WorldTileFlagTrait[]  = "user5";
     constexpr char      WorldTileXTrait[]     = "user2";
     constexpr char      WorldTileYTrait[]     = "user3";
     constexpr char      WorldTileZTrait[]     = "user4";
     constexpr char      WorldTileKindTrait[]  = "user6";
+    constexpr char      WorldTileHealthTrait[] = "user7";
     constexpr char      TileSystemColourTrait[] = "systemcolor";
     constexpr char      TileRedTrait[]        = "red";
     constexpr char      TileGreenTrait[]      = "green";
