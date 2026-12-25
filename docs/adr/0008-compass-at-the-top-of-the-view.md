@@ -112,6 +112,9 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   everything on it at about 80 percent of its size. The default width is now 0.42 of the field of view (80 percent
   of 0.53); strip, markers, health, meters, ammunition and texts are drawn in the panel's image, so they all shrink
   by the same factor and keep their proportions.
+- Friends' distance (2026-12-26, the maintainer's wish): friends' markers show their distance too, after the
+  initial (`d3d9.vrCompassFriendDistance`). All distances a bit smaller: `d3d9.vrCompassDistanceSize` 1.2 instead
+  of 1.5 (with the smaller panel about two thirds of their size before).
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

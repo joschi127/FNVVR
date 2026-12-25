@@ -444,6 +444,7 @@ namespace dxvk {
       marker.kind    = VrCompassMarkerKind::Friend;
       marker.bearing = vrCompassBearing(from, tile.anchor) - m_north;
       marker.initial = 0;
+      marker.metres  = m_config.friendDistance ? vrCompassDistanceStep(vrCompassMetres(from, tile.anchor)) : -1;
 
       for (char c : tile.text) {
         if (c != ' ' && c != '\r' && c != '\n') {

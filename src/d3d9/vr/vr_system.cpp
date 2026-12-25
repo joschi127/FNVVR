@@ -288,6 +288,7 @@ namespace dxvk {
     compass.markerSize  = std::clamp(config.getOption<float>("d3d9.vrCompassMarkerSize", compass.markerSize), 0.5f, 1.5f);
     compass.gameStrip   = config.getOption<bool>("d3d9.vrCompassGameStrip", compass.gameStrip);
     compass.markerDistance = config.getOption<bool>("d3d9.vrCompassMarkerDistance", compass.markerDistance);
+    compass.friendDistance = config.getOption<bool>("d3d9.vrCompassFriendDistance", compass.friendDistance);
     compass.markerDistanceSize = std::clamp(config.getOption<float>("d3d9.vrCompassDistanceSize", compass.markerDistanceSize), 0.5f, 3.0f);
     compass.questText     = config.getOption<bool>("d3d9.vrCompassQuestText", compass.questText);
     compass.questTextSize = std::clamp(config.getOption<float>("d3d9.vrCompassQuestTextSize", compass.questTextSize), 0.5f, 1.5f);

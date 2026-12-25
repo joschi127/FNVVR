@@ -810,6 +810,7 @@ namespace dxvk {
         if (kind == VrCompassMarkerKind::Friend) {
           VrColour c = friendColour.faded(alpha);
           float scale = rowHeight / (TickBottom - TickTop);
+          float size  = std::clamp(config.markerSize, 0.5f, 1.5f);
 
           if (pictures.person) {
             float left = x - TickCentreX * scale;
@@ -820,11 +821,26 @@ namespace dxvk {
             list.fillRect(x - 3.0f, rowTop, x + 3.0f, rowEnd, c);
           }
 
+          float textX = x + 8.0f * size;
+
           if (font && marker.initial) {
             std::string initial(1, marker.initial);
-            float size      = std::clamp(config.markerSize, 0.5f, 1.5f);
             float textScale = 22.0f * size / capitals;
-            list.drawText(*font, initial, x + 8.0f * size, rowEnd - 4.0f * size, textScale, c);
+            list.drawText(*font, initial, textX, rowEnd - 4.0f * size, textScale, c);
+            textX += VrPaintList::measureText(*font, initial, textScale) + 4.0f * size;
+          }
+
+          // The distance after the initial, as small as beside the quest's marker
+          if (font && config.friendDistance && marker.metres >= 0) {
+            std::string text = vrCompassDistanceText(marker.metres);
+            float textScale  = 17.0f * size * std::clamp(config.markerDistanceSize, 0.5f, 3.0f) / capitals;
+            float textWidth  = VrPaintList::measureText(*font, text, textScale);
+
+            // On the other side when it would leave the image
+            if (textX + textWidth > width - 2.0f)
+              textX = std::max(x - 8.0f * size - textWidth, 0.0f);
+
+            list.drawText(*font, text, textX, rowEnd - 4.0f * size, textScale, c);
           }
 
           continue;
@@ -973,6 +989,10 @@ namespace dxvk {
       ok = value == "on" || value == "off";
       c.markerDistance = value == "on";
     }
+    else if (name == "frienddistance") {
+      ok = value == "on" || value == "off";
+      c.friendDistance = value == "on";
+    }
     else if (name == "questtext") {
       ok = value == "on" || value == "off";
       c.questText = value == "on";
@@ -1023,7 +1043,7 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g questtext=%s questtextsize=%g",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g questtext=%s questtextsize=%g frienddistance=%s",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
       c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off", c.markerDistanceSize,
@@ -1032,7 +1052,8 @@ namespace dxvk {
       c.healthEcg ? "on" : "off", c.healthEcgScroll ? "on" : "off", c.healthEcgBeat, c.healthEcgPeriod, c.healthAlign == VrHealthAlign::Right ? "right" : "centre",
       c.healthWidth, c.healthLow, c.healthCritical, c.healthPulse ? "on" : "off",
       c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap, c.actionPoints ? "on" : "off",
-      c.radiation ? "on" : "off", c.radiationFlash, c.questText ? "on" : "off", c.questTextSize);
+      c.radiation ? "on" : "off", c.radiationFlash, c.questText ? "on" : "off", c.questTextSize,
+      c.friendDistance ? "on" : "off");
     return text;
   }
 

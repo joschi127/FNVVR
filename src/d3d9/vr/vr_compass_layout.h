@@ -78,6 +78,8 @@ namespace dxvk {
     /// The distance to the quest's target and the own map marker, small
     /// beside the marker ("237m", "1.2km" from a kilometre)
     bool  markerDistance = true;
+    /// The distance to friends too, after their initial
+    bool  friendDistance = true;
     /// Colour of friends' markers, 0xRRGGBB: a phosphor green, as their name
     /// plates (VrWorldTileConfig::personColour); the others take the HUD's colour
     uint32_t friendColour = 0xA6E585;
@@ -142,7 +144,7 @@ namespace dxvk {
     /// (the health bar's colours).
     /// Size of the distance beside the quest and own markers, as a factor
     /// of its first size (17 image pixels at the marker size)
-    float    markerDistanceSize = 1.5f;
+    float    markerDistanceSize = 1.2f;
 
     bool     ammo            = true;
     VrAmmoStyle ammoStyle    = VrAmmoStyle::Rounds;
@@ -341,8 +343,8 @@ namespace dxvk {
     float               bearing = 0.0f;
     /// Initial written beside a friend's mark
     char                initial = 0;
-    /// Distance to it in metres, written beside a quest's or the own
-    /// marker; negative: none
+    /// Distance to it in metres, written beside the marker (after a
+    /// friend's initial); negative: none
     int32_t             metres  = -1;
   };
 
@@ -427,7 +429,7 @@ namespace dxvk {
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,
    * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds),
-   * ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize.
+   * frienddistance (on|off), ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize.
    *
    * \returns \c false, the settings unchanged, for an unknown name or value
    */
