@@ -27,5 +27,6 @@ Implement lightweight sprinting and a right-stick-down sneak shortcut directly i
 
 - No new game addresses or hooks are required; all game checks and hooks already existed in `vr_game_addresses.h` and `VrRoomscale`.
 - Savegames stay clean even if the player saves or crashes mid-sprint.
+- The same pull opens the quick wheel (right stick down from -0.6), so both happened together. Headset session h30 (2026-12-25) found this; `d3d9.vrQuickWheel = False` turns the quick wheel off so the pull only sneaks. The default keeps the quick wheel.
 - Compatible with New Vegas True Co-op without protocol changes or ESP requirements on both PCs. The other machines' copy of the player catches up by raising its speed, but the original co-op mod stops at 135 %, below the default sprint speed of 145 %: there the copy falls behind during a sprint and catches up afterwards (with `d3d9.vrSprintApPerSecond = 0` the gap can keep growing). FNVVR-Coop-Compat raises that limit to 150 % so the copy keeps up (not yet tested with two players).
 - Memory footprint is a few dozen bytes of per-session state with no heap buffers.

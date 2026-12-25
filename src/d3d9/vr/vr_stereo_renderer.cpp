@@ -356,7 +356,10 @@ namespace dxvk {
 
     renderer->m_painter    = std::make_unique<VrPainter>(device);
     renderer->m_chargeRing = std::make_unique<VrChargeRing>(*renderer->m_painter, backend);
-    renderer->m_quickWheel = std::make_unique<VrQuickWheel>(*renderer->m_painter, backend, renderer->m_gameImages);
+    if (panel.quickWheel)
+      renderer->m_quickWheel = std::make_unique<VrQuickWheel>(*renderer->m_painter, backend, renderer->m_gameImages);
+    else
+      Logger::info("VR: The quick wheel is off (d3d9.vrQuickWheel)");
     renderer->m_ammoLabel  = std::make_unique<VrAmmoLabel>(*renderer->m_painter, backend, renderer->m_gameImages);
     renderer->m_pipBoyHint = std::make_unique<VrPipBoyHint>(*renderer->m_painter, backend, renderer->m_gameImages,
       texts.text("pipboy.close", "Close"));
@@ -457,7 +460,7 @@ namespace dxvk {
     // by hand
     renderer->m_consumables = VrConsumables::install(texts);
 
-    if (renderer->m_consumables) {
+    if (renderer->m_consumables && renderer->m_quickWheel) {
       renderer->m_quickWheel->setConsumer([self] (uint32_t slot, const VrHotKeyItem& item) {
         return self->m_consumables->begin(slot, item);
       });

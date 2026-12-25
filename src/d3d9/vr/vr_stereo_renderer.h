@@ -131,6 +131,8 @@ namespace dxvk {
     /// Talking switched by the right hand at the Pip-Boy and A, see VrVoiceGesture
     VrVoiceGestureMode       voiceGesture = VrVoiceGestureMode::Off;
     bool                     quicksaveGesture = true;
+    /// The quick wheel on the right stick pulled down (d3d9.vrQuickWheel)
+    bool                     quickWheel = true;
     /// Keys FNVVR reads itself (virtual-key codes, 0 = none): recenter the view,
     /// quicksave (d3d9.vrRecenterKey, d3d9.vrQuicksaveKey)
     int                      recenterKey  = 0;

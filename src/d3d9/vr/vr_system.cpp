@@ -236,6 +236,9 @@ namespace dxvk {
     // B with the right hand at the Pip-Boy quicksaves (the game's own quicksave)
     panel.quicksaveGesture = config.getOption<bool>("d3d9.vrQuicksaveGesture", panel.quicksaveGesture);
 
+    // The quick wheel; off, pulling the right stick down only sneaks
+    panel.quickWheel = config.getOption<bool>("d3d9.vrQuickWheel", panel.quickWheel);
+
     // Keys FNVVR reads itself, whatever window is in front: recenter the view, quicksave
     auto hotkey = [&] (const char* name) {
       std::string text = config.getOption<std::string>(name, "");
