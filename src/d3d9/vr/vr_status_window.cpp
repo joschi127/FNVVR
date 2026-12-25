@@ -105,12 +105,28 @@ namespace dxvk {
       return DefWindowProcW(window, message, wParam, lParam);
     }
 
+    BOOL CALLBACK firstIconGroup(HMODULE, LPCWSTR, LPWSTR name, LONG_PTR data) {
+      *reinterpret_cast<LPWSTR*>(data) = name;
+      return FALSE;
+    }
+
+    /// The game's own icon, for the title bar and the taskbar
+    HICON gameIcon(HINSTANCE instance) {
+      LPWSTR name = nullptr;
+      EnumResourceNamesW(instance, MAKEINTRESOURCEW(14), firstIconGroup, LONG_PTR(&name)); // RT_GROUP_ICON
+
+      // Names that are strings are only valid during the enumeration: the
+      // game's icons have numbers
+      return name && IS_INTRESOURCE(name) ? LoadIconW(instance, name) : nullptr;
+    }
+
     DWORD WINAPI windowThread(void*) {
       HINSTANCE instance = GetModuleHandleW(nullptr);
 
       WNDCLASSW windowClass = { };
       windowClass.lpfnWndProc   = statusWindowProc;
       windowClass.hInstance     = instance;
+      windowClass.hIcon         = gameIcon(instance);
       windowClass.hCursor       = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); // IDC_ARROW
       windowClass.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
       windowClass.lpszClassName = WindowClassName;
