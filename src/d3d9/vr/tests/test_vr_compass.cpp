@@ -610,3 +610,54 @@ TEST_CASE(compass_marker_distance_in_metres_and_kilometres) {
   CHECK(!vrSetCompassValue(config, "markerdistance", "maybe"));
   CHECK(vrDescribeCompass(config).find("markerdistance=off") != std::string::npos);
 }
+
+
+TEST_CASE(compass_action_points_draw_below_the_health_bar_in_blue) {
+  VrCompassConfig config;
+  config.enabled = false;
+  config.ammo    = false;
+  config.healthEcg = false;
+  VrHealthState health;
+  health.known    = true;
+  health.fraction = 1.0f;
+  VrCompassExtras extras;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+
+  auto extent = [&] (float& top, float& bottom) {
+    VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+    vrPaintCompass(list, config, 0.0f, { }, amber, nullptr, VrCompassPictures(), health, VrAmmoState(), extras);
+    top = 1.0e9f;
+    bottom = -1.0e9f;
+    for (const VrPaintVertex& v : list.vertices()) {
+      CHECK(v.y >= 0.0f && v.y <= float(VrCompassImage::Height));
+      top    = std::min(top, v.y);
+      bottom = std::max(bottom, v.y);
+    }
+    return list;
+  };
+
+  float hpTop = 0.0f, hpBottom = 0.0f;
+  extent(hpTop, hpBottom);
+
+  extras.actionPoints.known    = true;
+  extras.actionPoints.fraction = 0.5f;
+  float top = 0.0f, bottom = 0.0f;
+  VrPaintList both = extent(top, bottom);
+  CHECK(bottom > hpBottom + 10.0f);
+  CHECK_NEAR(top, hpTop, 0.5);
+
+  // The full half of the meter in the pale blue, the rest faint
+  float x    = float(VrCompassImage::Width) - 16.0f - 0.75f * config.healthWidth * float(VrCompassImage::Width) + 0.3f;
+  bool  blue = false;
+  for (float y = hpBottom + 0.25f; y < bottom && !blue; y += 0.5f) {
+    test::PaintProbe p = test::probePaint(both, x, y);
+    blue = p.a > 0.8f && p.b > p.r + 0.1f;
+  }
+  CHECK(blue);
+
+  // Off: only the health bar
+  CHECK(vrSetCompassValue(config, "ap", "off") && !config.actionPoints);
+  extent(top, bottom);
+  CHECK_NEAR(bottom, hpBottom, 0.5);
+  CHECK(vrDescribeCompass(config).find("ap=off") != std::string::npos);
+}

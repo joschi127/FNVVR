@@ -85,10 +85,13 @@ namespace dxvk {
     std::string       m_loggedTargets;
     // The player's health, read with the targets
     VrHealthState     m_health;
+    // The meters below it and more, read with them
+    VrCompassExtras   m_extras;
 
     // What the image shows, to draw it only when it changes
     std::vector<VrCompassMarker> m_shownMarkers;
     VrHealthState     m_shownHealth;
+    VrCompassExtras   m_shownExtras;
     VrAmmoState       m_ammo;
     VrAmmoState       m_shownAmmo;
     float             m_shownHeading = -100.0f;
@@ -99,6 +102,8 @@ namespace dxvk {
     void readTargets();
 
     void readHealth(uintptr_t player);
+
+    void readMeters(uintptr_t player);
 
   };
 

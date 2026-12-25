@@ -348,6 +348,10 @@ namespace dxvk {
     compass.healthPulseBeat   = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulseBeat", compass.healthPulseBeat), 0.0f, 5.0f);
     compass.healthPulseGap    = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulseGap", compass.healthPulseGap), 0.0f, 5.0f);
 
+    // The meters below the health bar
+    compass.actionPoints = config.getOption<bool>("d3d9.vrActionPointsBar", compass.actionPoints);
+    colourOption("d3d9.vrActionPointsBarColour", compass.actionPointsColour);
+
     VrTurnConfig turn;
     turn.smooth      = config.getOption<bool>("d3d9.vrSmoothTurn", turn.smooth);
     turn.snapAngle   = config.getOption<float>("d3d9.vrSnapTurnAngle", turn.snapAngle);

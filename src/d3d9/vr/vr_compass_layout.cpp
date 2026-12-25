@@ -52,6 +52,8 @@ namespace dxvk {
 
     constexpr float HealthSpace     = 8.0f;    // between the markers' bottom and the bar
     constexpr float HealthRowHeight = 30.0f;
+    constexpr float MeterRowGap     = 5.0f;    // between the rows of health and meters
+    constexpr uint32_t MeterRowCount = 3;       // health, action points, radiation
     constexpr float HealthCapFull   = 17.0f;   // height of the "HP" label's capitals
     constexpr float HealthLabelGap  = 8.0f;
     constexpr float HealthEmpty     = 0.22f;   // brightness of the meter's empty part
@@ -119,18 +121,115 @@ namespace dxvk {
     float markerRowHeight(const VrCompassConfig& config);
 
     // Top of the health bar's row: just below the markers, which move with the
-    // gap, the strip's height and their size, but always inside the image (the
-    // markers then keep above it)
+    // gap, the strip's height and their size, but always inside the image with
+    // the meters' rows below it (the markers then keep above it)
     float healthRowTop(const VrCompassConfig& config, float width) {
       float gap   = config.backdrop ? config.markerGap : config.markerGapNoBackdrop;
       float top   = markerRowTop(config, width) + markerRowHeight(config) + std::min(gap, 14.0f) + HealthSpace;
       float light = std::clamp(config.stripHeight, 0.5f, 1.0f);
-      return std::min(top, float(VrCompassImage::Height) - HealthRowHeight * light - 1.0f);
+      float rows  = float(MeterRowCount) * HealthRowHeight * light + float(MeterRowCount - 1) * MeterRowGap * light;
+      return std::min(top, float(VrCompassImage::Height) - rows - 1.0f);
+    }
+
+    // Top of the n-th row of the right column: the health bar, then the meters
+    float meterRowTop(const VrCompassConfig& config, float width, uint32_t row) {
+      float light = std::clamp(config.stripHeight, 0.5f, 1.0f);
+      return healthRowTop(config, width) + float(row) * (HealthRowHeight + MeterRowGap) * light;
+    }
+
+    // The right column of health and meters: where it is and how wide its
+    // labels are, the widest of those shown, so that the bars line up
+    struct MeterColumn {
+      float left       = 0.0f;
+      float right      = 0.0f;
+      float labelWidth = 0.0f;
+      float labelScale = 1.0f;
+      float cap        = 0.0f;
+      float rowHeight  = 0.0f;
+    };
+
+    MeterColumn meterColumn(const VrCompassConfig& config, float width, const VrPaintFont* font,
+        const char* const* labels, uint32_t labelCount) {
+      MeterColumn column;
+      float group  = std::clamp(config.healthWidth, 0.1f, 1.0f) * width;
+      column.left  = config.healthAlign == VrHealthAlign::Right
+        ? width - EdgeSpace - group : 0.5f * (width - group);
+      column.right = column.left + group;
+
+      float light = std::clamp(config.stripHeight, 0.5f, 1.0f);
+      column.cap       = HealthCapFull * light;
+      column.rowHeight = HealthRowHeight * light;
+
+      if (font) {
+        float capitals = std::max(font->metrics.glyph('H').ascent, 1.0f);
+        column.labelScale = column.cap / capitals;
+
+        for (uint32_t i = 0; i < labelCount; i++)
+          column.labelWidth = std::max(column.labelWidth, VrPaintList::measureText(*font, labels[i], column.labelScale));
+
+        if (column.labelWidth > 0.0f)
+          column.labelWidth += HealthLabelGap;
+      }
+
+      return column;
+    }
+
+    // A meter's row below the health bar, in its look: the label, a thin line
+    // with a faint glow, its full part bright and the rest faint, and tick
+    // marks rising from it (as dense as on the HP meter, or at the given
+    // shares only, taller)
+    void paintMeterRow(VrPaintList& list, const VrCompassConfig& config, const VrPaintFont* font,
+        const MeterColumn& column, float top, const char* label, float fraction, const VrColour& c,
+        const float* marks, uint32_t markCount) {
+      float light = std::clamp(config.stripHeight, 0.5f, 1.0f);
+
+      if (font)
+        list.drawText(*font, label, column.left, top + 0.5f * (column.rowHeight + column.cap), column.labelScale, c);
+
+      float x0 = column.left + column.labelWidth;
+      float x1 = column.right;
+
+      if (x1 - x0 < 8.0f)
+        return;
+
+      fraction = std::clamp(fraction, 0.0f, 1.0f);
+      float xs   = x0 + (x1 - x0) * fraction;
+      float line = top + 0.75f * column.rowHeight;
+      float rise = 0.75f * OwnTickRise * light;
+
+      auto part = [&] (float a, float b, const VrColour& colour) {
+        if (b <= a)
+          return;
+        list.fillRect(a, line - 0.5f * OwnGlow, b, line + 0.5f * OwnGlow, colour.faded(0.15f));
+        list.fillRect(a, line - 0.5f * OwnLine, b, line + 0.5f * OwnLine, colour.faded(0.9f));
+      };
+
+      part(x0, xs, c);
+      part(xs, x1, c.faded(HealthEmpty));
+
+      auto tick = [&] (float share, float height) {
+        float x = x0 + (x1 - x0) * share;
+        list.fillRect(x - 0.5f * OwnTick, line - height, x + 0.5f * OwnTick, line,
+          x <= xs + 0.5f ? c : c.faded(HealthEmpty));
+      };
+
+      if (!marks) {
+        constexpr uint32_t Ticks = 14;
+
+        for (uint32_t i = 0; i <= Ticks; i++)
+          tick(float(i) / float(Ticks), rise);
+      } else {
+        tick(0.0f, 0.6f * rise);
+        tick(1.0f, 0.6f * rise);
+
+        for (uint32_t i = 0; i < markCount; i++)
+          tick(marks[i], 1.2f * rise);
+      }
     }
 
     // The label "HP" and the meter, its full part bright and the rest faint
     void paintHealth(VrPaintList& list, const VrCompassConfig& config, const VrPaintFont* font,
-        const VrImage* meter, const VrHealthState& health) {
+        const VrImage* meter, const VrHealthState& health, const MeterColumn& column) {
       float width    = float(list.width());
       float fraction = std::clamp(health.fraction, 0.0f, 1.0f);
       // The heartbeat: the same opaque bar, blended towards the dark colour
@@ -140,27 +239,17 @@ namespace dxvk {
       VrColour c     = { dark.r + (full.r - dark.r) * p, dark.g + (full.g - dark.g) * p,
                          dark.b + (full.b - dark.b) * p, dark.a + (full.a - dark.a) * p };
 
-      float group = std::clamp(config.healthWidth, 0.1f, 1.0f) * width;
-      float left  = config.healthAlign == VrHealthAlign::Right
-        ? width - EdgeSpace - group : 0.5f * (width - group);
       // As light as the strip: thinner with it
       float light        = std::clamp(config.stripHeight, 0.5f, 1.0f);
       float HealthRowTop = healthRowTop(config, width);
-      float rowHeight    = HealthRowHeight * light;
+      float rowHeight    = column.rowHeight;
       float HealthRowEnd = HealthRowTop + rowHeight;
-      float cap          = HealthCapFull * light;
 
-      float labelWidth = 0.0f;
+      if (font)
+        list.drawText(*font, "HP", column.left, HealthRowTop + 0.5f * (rowHeight + column.cap), column.labelScale, c);
 
-      if (font) {
-        float capitals = std::max(font->metrics.glyph('H').ascent, 1.0f);
-        float scale = cap / capitals;
-        labelWidth = VrPaintList::measureText(*font, "HP", scale) + HealthLabelGap;
-        list.drawText(*font, "HP", left, HealthRowTop + 0.5f * (rowHeight + cap), scale, c);
-      }
-
-      float x0 = left + labelWidth;
-      float x1 = left + group;
+      float x0 = column.left + column.labelWidth;
+      float x1 = column.right;
 
       if (x1 - x0 < 8.0f)
         return;
@@ -251,7 +340,7 @@ namespace dxvk {
       float right = left + group;
 
       // Clear of a centred or wide health bar in the same row
-      if (config.health) {
+      if (config.health || config.actionPoints) {
         float healthGroup = std::clamp(config.healthWidth, 0.1f, 1.0f) * width;
         float healthLeft  = config.healthAlign == VrHealthAlign::Right
           ? width - EdgeSpace - healthGroup : 0.5f * (width - healthGroup);
@@ -605,14 +694,35 @@ namespace dxvk {
 
   void vrPaintCompass(VrPaintList& list, const VrCompassConfig& config, float heading,
       const std::vector<VrCompassMarker>& markers, const VrColour& colour, const VrPaintFont* font,
-      const VrCompassPictures& pictures, const VrHealthState& health, const VrAmmoState& ammo) {
+      const VrCompassPictures& pictures, const VrHealthState& health, const VrAmmoState& ammo,
+      const VrCompassExtras& extras) {
     float width  = float(list.width());
     float height = float(list.height());
 
     list.clear();
 
-    if (config.health && health.known)
-      paintHealth(list, config, font, pictures.healthBar, health);
+    // The right column: health, then the meters below it, in rows without gaps
+    bool healthShown = config.health && health.known;
+    bool apShown     = config.actionPoints && extras.actionPoints.known;
+    const char* labels[3];
+    uint32_t labelCount = 0;
+
+    if (healthShown) labels[labelCount++] = "HP";
+    if (apShown)     labels[labelCount++] = "AP";
+
+    MeterColumn column = meterColumn(config, width, font, labels, labelCount);
+    uint32_t row = 0;
+
+    if (healthShown) {
+      paintHealth(list, config, font, pictures.healthBar, health, column);
+      row++;
+    }
+
+    if (apShown) {
+      paintMeterRow(list, config, font, column, meterRowTop(config, width, row++), "AP",
+        extras.actionPoints.fraction, rgb(config.actionPointsColour).faded(std::clamp(extras.actionPoints.glow, 0.0f, 1.0f)),
+        nullptr, 0);
+    }
 
     if (config.ammo && ammo.known && ammo.capacity > 0)
       paintAmmo(list, config, font, colour, ammo);
@@ -826,6 +936,10 @@ namespace dxvk {
       ok = value == "on" || value == "off";
       c.markerDistance = value == "on";
     }
+    else if (name == "ap") {
+      ok = value == "on" || value == "off";
+      c.actionPoints = value == "on";
+    }
     else if (name == "healthwidth")    ok = number(0.1f, 1.0f, c.healthWidth);
     else if (name == "healthlow")      ok = number(0.0f, 1.0f, c.healthLow);
     else if (name == "healthcritical") ok = number(0.0f, 1.0f, c.healthCritical);
@@ -849,7 +963,7 @@ namespace dxvk {
 
 
   std::string vrDescribeCompass(const VrCompassConfig& c) {
-    char text[840];
+    char text[1200];
     auto deg = [] (float v, char* out, size_t size) {
       if (v == 0.0f)
         std::snprintf(out, size, "auto");
@@ -862,7 +976,7 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
       c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off", c.markerDistanceSize,
@@ -870,7 +984,7 @@ namespace dxvk {
       c.enabled ? "on" : "off", c.health ? "on" : "off", c.healthPicture ? "on" : "off",
       c.healthEcg ? "on" : "off", c.healthEcgScroll ? "on" : "off", c.healthEcgBeat, c.healthEcgPeriod, c.healthAlign == VrHealthAlign::Right ? "right" : "centre",
       c.healthWidth, c.healthLow, c.healthCritical, c.healthPulse ? "on" : "off",
-      c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap);
+      c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap, c.actionPoints ? "on" : "off");
     return text;
   }
 

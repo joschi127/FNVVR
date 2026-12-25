@@ -93,6 +93,11 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   Headset session h16 (2026-11-29): too small; its own size `d3d9.vrCompassDistanceSize` (factor, default 1.5
   for now), the default to be chosen from emulator images of 1.25, 1.5 and 2. Headset session h19 (2026-11-29): 1.5
   chosen over 1.25 and 2, so it stays the default.
+- Action points (2026-12-26, the maintainer's wish after playing): a row below the health bar, in its look and
+  width, with the label "AP" and the player's action points of their full value (the permanent value, with perks
+  and worn items), in a pale blue like an old display's (8CB4D2, not neon), beside the health's green and the
+  Pip-Boy's amber. The labels of the rows share one width, so that the bars line up. Off with
+  `d3d9.vrActionPointsBar = False`, colour `d3d9.vrActionPointsBarColour`.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

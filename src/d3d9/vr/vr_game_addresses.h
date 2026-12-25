@@ -3080,6 +3080,10 @@ namespace dxvk {
     /// current one, next but one in the same table (IDA)
     constexpr uintptr_t AvOwnerBaseFloatSlot    = 0x04;
     constexpr uintptr_t AvOwnerFloatSlot        = 0x0C;
+    /// ActorValueOwner::GetPermanentActorValue, the base value with the
+    /// permanent modifiers (perks, worn items), the ninth entry of the table
+    /// (ActorValueOwner in JIP LN NVSE's GameForms.h)
+    constexpr uintptr_t AvOwnerPermanentFloatSlot = 0x20;
     /// ActorValue::Index of Health
     constexpr uint32_t  AvHealth                = 16;
 

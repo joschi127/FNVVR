@@ -149,6 +149,7 @@ namespace dxvk {
   void VrCompass::setConfig(const VrCompassConfig& config) {
     m_config = config;
     m_health = VrHealthState();
+    m_extras = VrCompassExtras();
     m_drawn  = false;
     m_placed = false;
   }
@@ -238,8 +239,37 @@ namespace dxvk {
   }
 
 
+  void VrCompass::readMeters(uintptr_t player) {
+    m_extras.actionPoints = VrMeterState();
+
+    if (!player || !VrGameMemory::readable(player + VrGame::ActorValueOwnerBase, sizeof(uintptr_t)))
+      return;
+
+    uintptr_t values = player + VrGame::ActorValueOwnerBase;
+    uintptr_t vtable = readField<uintptr_t>(values, 0);
+
+    if (!vtable || !VrGameMemory::readable(vtable, VrGame::AvOwnerPermanentFloatSlot + sizeof(uintptr_t)))
+      return;
+
+    auto current = virtualFunction<GetAvFloatFn>(values, VrGame::AvOwnerFloatSlot);
+
+    // Action points of their full value: the permanent one, with perks and
+    // worn items, as the game's AP meter
+    if (m_config.actionPoints) {
+      float ap   = current(values, nullptr, VrGame::AvActionPoints);
+      float full = virtualFunction<GetAvFloatFn>(values, VrGame::AvOwnerPermanentFloatSlot)(values, nullptr, VrGame::AvActionPoints);
+
+      if (std::isfinite(ap) && std::isfinite(full) && full > 0.0f) {
+        m_extras.actionPoints.known    = true;
+        m_extras.actionPoints.fraction = std::clamp(ap / full, 0.0f, 1.0f);
+      }
+    }
+  }
+
+
   void VrCompass::show(bool shown, float heading, const std::vector<VrWorldTileInfo>& tiles, const VrFov& fov) {
-    if (!shown || !m_available || m_failed || !(m_config.enabled || m_config.health || m_config.ammo)) {
+    if (!shown || !m_available || m_failed || !(m_config.enabled || m_config.health || m_config.ammo
+     || m_config.actionPoints)) {
       hide();
       return;
     }
@@ -252,6 +282,8 @@ namespace dxvk {
 
       if (m_config.health)
         readHealth(player);
+
+      readMeters(player);
 
       m_ammo = VrAmmoState();
 
@@ -275,7 +307,9 @@ namespace dxvk {
     // The numbers style draws nothing without the game's font
     bool ammoShown = m_config.ammo && m_ammo.known && (m_config.ammoStyle != VrAmmoStyle::Numbers || m_images.font());
 
-    if (!m_config.enabled && !healthShown && !ammoShown) {
+    bool metersShown = m_config.actionPoints && m_extras.actionPoints.known;
+
+    if (!m_config.enabled && !healthShown && !ammoShown && !metersShown) {
       hide();
       return;
     }
@@ -330,7 +364,8 @@ namespace dxvk {
       && band(m_health.fraction) == band(m_shownHealth.fraction);
     // Without the strip the heading does not matter
     bool sameHeading = !m_config.enabled || std::fabs(vrCompassOffset(compassHeading, m_shownHeading)) < redraw;
-    bool same = m_drawn && sameHealth && m_ammo == m_shownAmmo && sameHeading && markers.size() == m_shownMarkers.size();
+    bool sameExtras = m_extras.actionPoints == m_shownExtras.actionPoints;
+    bool same = m_drawn && sameHealth && sameExtras && m_ammo == m_shownAmmo && sameHeading && markers.size() == m_shownMarkers.size();
 
     for (size_t i = 0; same && i < markers.size(); i++) {
       same = markers[i].kind == m_shownMarkers[i].kind && markers[i].initial == m_shownMarkers[i].initial
@@ -347,7 +382,7 @@ namespace dxvk {
       pictures.healthBar = m_config.health && m_config.healthPicture ? m_images.picture(HealthPicture) : nullptr;
 
       vrPaintCompass(m_list, m_config, compassHeading, markers, VrGameImages::hudColour(), m_images.font(),
-        pictures, m_health, m_ammo);
+        pictures, m_health, m_ammo, m_extras);
 
       if (!m_panel.paint(m_list)) {
         Logger::err("VR: Failed to draw the compass, it is not shown");
@@ -362,6 +397,7 @@ namespace dxvk {
       m_shownMarkers = std::move(markers);
       m_shownHealth  = m_health;
       m_shownAmmo    = m_ammo;
+      m_shownExtras  = m_extras;
     }
 
     // Fixed to the head: given again for a new image or after it was hidden,

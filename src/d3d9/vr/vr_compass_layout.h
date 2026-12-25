@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -115,6 +116,11 @@ namespace dxvk {
     float    healthEcgBeat   = 0.25f;
     float    healthEcgPeriod = 1.4f;
 
+    /// The player's action points in a row below the health bar, of the
+    /// same look, in a pale blue like an old display's (not a neon one)
+    bool     actionPoints       = true;
+    uint32_t actionPointsColour = 0x8CB4D2;
+
     /// The rounds of the drawn weapon, in the same row as the health bar at
     /// the strip's left end, in the HUD's colour: loaded of the clip's size,
     /// a row of standing cartridges, the spent ones as outlines (or a frame
@@ -146,6 +152,31 @@ namespace dxvk {
   bool vrParseAmmoStyle(const std::string& name, VrAmmoStyle& style);
 
   const char* vrAmmoStyleName(VrAmmoStyle style);
+
+  /**
+   * \brief A meter below the health bar, such as the action points
+   */
+  struct VrMeterState {
+    /// Whether it is shown: its value could be read (and, for the
+    /// radiation, is above 0)
+    bool  known    = false;
+    /// Its value as a share of the full meter, 0 to 1
+    float fraction = 0.0f;
+    /// Brightness, 1 normally; lower in the dark phase of a flash
+    float glow     = 1.0f;
+
+    bool operator == (const VrMeterState& other) const {
+      return known == other.known && glow == other.glow && std::fabs(fraction - other.fraction) < 0.005f;
+    }
+  };
+
+  /**
+   * \brief More of what the compass's panel shows besides health and ammunition
+   */
+  struct VrCompassExtras {
+    /// The player's action points, current of their full value
+    VrMeterState actionPoints;
+  };
 
   struct VrHealthState {
     /// Whether the health could be read
@@ -247,9 +278,9 @@ namespace dxvk {
    */
   struct VrCompassImage {
     constexpr static uint32_t Width  = 768;
-    /// The strip and markers at the top, the health bar just below them
-    /// (lower when the markers are moved down)
-    constexpr static uint32_t Height = 206;
+    /// The strip and markers at the top, the health bar and the meters
+    /// just below them (lower when the markers are moved down)
+    constexpr static uint32_t Height = 256;
   };
 
   enum class VrCompassMarkerKind : uint32_t {
@@ -333,11 +364,12 @@ namespace dxvk {
    * \param [in] pictures The game's compass pictures
    * \param [in] health The player's health, drawn when known and on
    * \param [in] ammo The drawn weapon's rounds, drawn when known and on
+   * \param [in] extras The meters below the health bar and more
    */
   void vrPaintCompass(VrPaintList& list, const VrCompassConfig& config, float heading,
     const std::vector<VrCompassMarker>& markers, const VrColour& colour, const VrPaintFont* font,
     const VrCompassPictures& pictures, const VrHealthState& health = VrHealthState(),
-    const VrAmmoState& ammo = VrAmmoState());
+    const VrAmmoState& ammo = VrAmmoState(), const VrCompassExtras& extras = VrCompassExtras());
 
   /**
    * \brief Changes one setting by name, for tuning it live (VR test channel)
@@ -351,7 +383,8 @@ namespace dxvk {
    * ammowidth, ammofill,
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,
-   * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds).
+   * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds),
+   * ap (on|off).
    *
    * \returns \c false, the settings unchanged, for an unknown name or value
    */
