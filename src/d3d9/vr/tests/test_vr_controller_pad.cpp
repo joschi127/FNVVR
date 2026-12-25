@@ -281,3 +281,28 @@ TEST_CASE(loot_list_scrolls_with_the_stick_of_its_hand) {
   vrApplyLootListScroll(pad, actions, VrHand::Right);
   CHECK(pad.buttons == 0);
 }
+
+TEST_CASE(wait_menu_closes_with_y_and_confirms_with_x) {
+  VrActionState close;
+  close.setPressed(VrAction::MenuOption, true);
+  vrApplyWaitMenuButtons(close);
+
+  VrPadState pad = vrComputePadState(close, VrInputContext::Menu, nullptr);
+  CHECK(pad.buttons == VrGamepadButton::B);
+
+  VrActionState confirm;
+  confirm.setPressed(VrAction::MenuAlternate, true);
+  vrApplyWaitMenuButtons(confirm);
+
+  pad = vrComputePadState(confirm, VrInputContext::Menu, nullptr);
+  CHECK(pad.buttons == VrGamepadButton::A);
+
+  // A and B keep working, nothing else is added
+  VrActionState own;
+  own.setPressed(VrAction::MenuSelect, true);
+  own.setPressed(VrAction::MenuBack,   true);
+  vrApplyWaitMenuButtons(own);
+
+  pad = vrComputePadState(own, VrInputContext::Menu, nullptr);
+  CHECK(pad.buttons == (VrGamepadButton::A | VrGamepadButton::B));
+}

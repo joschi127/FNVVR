@@ -55,6 +55,11 @@ namespace dxvk {
     static bool companionWheelShown();
 
     /**
+     * \brief Whether the menu to wait or sleep is shown
+     */
+    static bool sleepWaitShown();
+
+    /**
      * \brief Sets the pointer's state for the next game frame
      *
      * Called once per frame, on the game's thread.

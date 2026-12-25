@@ -194,6 +194,15 @@ namespace dxvk {
     }
 
     /**
+     * \brief Makes Y close and X confirm, see vrApplyWaitMenuButtons
+     *
+     * \param [in] shown Whether the menu to wait or sleep is shown
+     */
+    void setWaitMenuShown(bool shown) {
+      m_waitMenuShown = shown;
+    }
+
+    /**
      * \brief Makes A and X click with the right and left lasers
      *
      * \param [in] shown Whether the companion wheel is shown, where A
@@ -532,6 +541,7 @@ namespace dxvk {
     VrPointerSurfaceState       m_pointerSurfaceState;
     bool                        m_hotKeyWheelShown = false;
     bool                        m_dialogueShown = false;
+    bool                        m_waitMenuShown = false;
     bool                        m_companionWheelShown = false;
     bool                        m_menuBack = false;
     bool                        m_menuBackDown = false;

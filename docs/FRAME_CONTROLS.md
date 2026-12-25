@@ -31,7 +31,8 @@ press B to go back. The left stick navigates, the right stick scrolls or perform
 secondary menu actions, X is alternate, and Y is option. Use the left grip for
 the previous tab or the right grip for the next tab. In the Pip-Boy inventory,
 hold the right grip (the game's RB input) and use the left stick to assign a
-highlighted item to a hotkey slot.
+highlighted item to a hotkey slot. In the wait menu, Y closes it as B does and X
+waits as A does.
 
 ## Trigger and grip sensitivity
 

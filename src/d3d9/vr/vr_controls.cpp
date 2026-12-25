@@ -180,6 +180,10 @@ namespace dxvk {
     // game as that trigger while the left laser points at the panel; A
     // stays the gamepad's A away from the wheel's options.
     bool menu = m_context == VrInputContext::Menu;
+
+    if (menu && m_waitMenuShown)
+      vrApplyWaitMenuButtons(actions);
+
     bool leftTrigger  = actions.isPressed(VrAction::MenuLeftTrigger);
     bool rightTrigger = actions.isPressed(VrAction::MenuRightTrigger);
     bool xClicks = menu && (m_dialogueShown || m_companionWheelShown)

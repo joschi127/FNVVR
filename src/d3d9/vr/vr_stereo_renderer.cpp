@@ -1298,6 +1298,7 @@ namespace dxvk {
 
     m_controls.setDialogueShown(stereo && m_dialogueSpeaker);
     m_controls.setCompanionWheelShown(stereo && VrMenuCursor::companionWheelShown());
+    m_controls.setWaitMenuShown(VrMenuCursor::sleepWaitShown());
     m_controls.setTerminalPanel(terminal);
 
     // The fingertip measured on the Pip-Boy drawn in the previous frame;

@@ -42,6 +42,16 @@ that opened it.
 - The change is decided every frame, so switching the physical crouch in the
   game's VR settings moves the wheel at once. The log names the way.
 
+### The wait menu closes with Y and confirms with X
+
+- The wait menu (the game's SleepWaitMenu, also for sleeping) opens with Y. While
+  it is shown, Y closes it as B does and X waits as A does, so one hand can open,
+  set and close it. A and B keep working. No option: the game gives X and Y no
+  meaning there.
+- Only for that menu: in other menus X and Y keep their own meaning. The Y press
+  that opened the menu does not close it again, as presses held across the change
+  from game to menu wait for their release (VrActionFilter).
+
 ## Consequences
 
 - No new game addresses: the Jump control is pressed through the game's own

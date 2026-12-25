@@ -177,6 +177,18 @@ namespace dxvk {
           VrHand                hand);
 
   /**
+   * \brief Lets the wait menu close with Y and confirm with X
+   *
+   * The wait menu opens with Y (the Wait action) and takes A to wait and B
+   * to close, as with a gamepad. With the VR controllers, Y closes it as B
+   * does and X waits as A does, with the buttons of the hand that opened
+   * it. Only for that menu: elsewhere X and Y keep their own meaning.
+   *
+   * \param [in,out] actions Actions of the menu context for this frame
+   */
+  void vrApplyWaitMenuButtons(VrActionState& actions);
+
+  /**
    * \brief Adds a mini-game's controls to a gamepad state
    */
   void vrApplyMinigamePad(VrPadState& pad, const VrMinigamePad& minigame);
