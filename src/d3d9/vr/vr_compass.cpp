@@ -241,6 +241,7 @@ namespace dxvk {
 
   void VrCompass::readMeters(uintptr_t player) {
     m_extras.actionPoints = VrMeterState();
+    m_extras.radiation    = VrMeterState();
 
     if (!player || !VrGameMemory::readable(player + VrGame::ActorValueOwnerBase, sizeof(uintptr_t)))
       return;
@@ -264,12 +265,26 @@ namespace dxvk {
         m_extras.actionPoints.fraction = std::clamp(ap / full, 0.0f, 1.0f);
       }
     }
+
+    // Rads of the deadly 1000; a rise starts the meter's flash
+    if (m_config.radiation) {
+      float rads = current(values, nullptr, VrGame::AvRadiationRads);
+
+      if (std::isfinite(rads)) {
+        if (m_lastRads >= 0.0f && rads > m_lastRads + 0.01f)
+          m_radsRose = steadySeconds();
+
+        m_lastRads = rads;
+        m_extras.radiation.known    = rads >= 0.5f;
+        m_extras.radiation.fraction = std::clamp(rads / VrRadiationFull, 0.0f, 1.0f);
+      }
+    }
   }
 
 
   void VrCompass::show(bool shown, float heading, const std::vector<VrWorldTileInfo>& tiles, const VrFov& fov) {
     if (!shown || !m_available || m_failed || !(m_config.enabled || m_config.health || m_config.ammo
-     || m_config.actionPoints)) {
+     || m_config.actionPoints || m_config.radiation)) {
       hide();
       return;
     }
@@ -307,7 +322,9 @@ namespace dxvk {
     // The numbers style draws nothing without the game's font
     bool ammoShown = m_config.ammo && m_ammo.known && (m_config.ammoStyle != VrAmmoStyle::Numbers || m_images.font());
 
-    bool metersShown = m_config.actionPoints && m_extras.actionPoints.known;
+    m_extras.radiation.glow = vrRadiationGlow(m_config, now - m_radsRose);
+    bool metersShown = (m_config.actionPoints && m_extras.actionPoints.known)
+      || (m_config.radiation && m_extras.radiation.known);
 
     if (!m_config.enabled && !healthShown && !ammoShown && !metersShown) {
       hide();
@@ -364,7 +381,8 @@ namespace dxvk {
       && band(m_health.fraction) == band(m_shownHealth.fraction);
     // Without the strip the heading does not matter
     bool sameHeading = !m_config.enabled || std::fabs(vrCompassOffset(compassHeading, m_shownHeading)) < redraw;
-    bool sameExtras = m_extras.actionPoints == m_shownExtras.actionPoints;
+    bool sameExtras = m_extras.actionPoints == m_shownExtras.actionPoints
+      && m_extras.radiation == m_shownExtras.radiation;
     bool same = m_drawn && sameHealth && sameExtras && m_ammo == m_shownAmmo && sameHeading && markers.size() == m_shownMarkers.size();
 
     for (size_t i = 0; same && i < markers.size(); i++) {

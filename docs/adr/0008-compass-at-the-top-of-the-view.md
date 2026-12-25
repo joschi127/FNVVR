@@ -98,6 +98,11 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   and worn items), in a pale blue like an old display's (8CB4D2, not neon), beside the health's green and the
   Pip-Boy's amber. The labels of the rows share one width, so that the bars line up. Off with
   `d3d9.vrActionPointsBar = False`, colour `d3d9.vrActionPointsBarColour`.
+- Radiation (2026-12-26, same wish): a row "RAD" below the action points with the rads taken of the deadly 1000,
+  tick marks at the stages of radiation sickness (200, 400, 600, 800), in a yellow green like the game's RAD meter
+  (C8D860). Shown only while there are rads (the maintainer chose this over always). While they rise it flashes
+  (dim and bright four times a second, `d3d9.vrRadiationBarFlash` seconds after the last rise), as the flat HUD
+  shows a pointer while radiation is taken. `d3d9.vrRadiationBar`, `d3d9.vrRadiationBarColour`.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

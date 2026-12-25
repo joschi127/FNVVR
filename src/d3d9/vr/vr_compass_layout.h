@@ -120,6 +120,13 @@ namespace dxvk {
     /// same look, in a pale blue like an old display's (not a neon one)
     bool     actionPoints       = true;
     uint32_t actionPointsColour = 0x8CB4D2;
+    /// The rads taken (0 to 1000) in a row below them, ticks at the stages of
+    /// radiation sickness (200, 400, 600, 800), in a yellow green like the
+    /// game's RAD meter; hidden without rads. While the rads rise and for
+    /// radiationFlash seconds after, it flashes.
+    bool     radiation          = true;
+    uint32_t radiationColour    = 0xC8D860;
+    float    radiationFlash     = 1.5f;
 
     /// The rounds of the drawn weapon, in the same row as the health bar at
     /// the strip's left end, in the HUD's colour: loaded of the clip's size,
@@ -176,6 +183,8 @@ namespace dxvk {
   struct VrCompassExtras {
     /// The player's action points, current of their full value
     VrMeterState actionPoints;
+    /// The player's rads of 1000, known only above 0
+    VrMeterState radiation;
   };
 
   struct VrHealthState {
@@ -218,6 +227,19 @@ namespace dxvk {
    *    than ammoReserveLow clips, 2 none
    */
   uint32_t vrAmmoReserveBand(const VrCompassConfig& config, const VrAmmoState& ammo);
+
+  /**
+   * \brief Brightness of the radiation meter while it flashes
+   *
+   * Four times a second dim and bright, for radiationFlash seconds after the
+   * rads last rose; 1 otherwise.
+   *
+   * \param [in] sinceRise Seconds since the rads last rose, negative: never
+   */
+  float vrRadiationGlow(const VrCompassConfig& config, double sinceRise);
+
+  /// Rads of the full radiation meter, the deadly dose
+  constexpr float VrRadiationFull = 1000.0f;
 
   /**
    * \brief Colour of the health bar for a share of the full health
@@ -384,7 +406,7 @@ namespace dxvk {
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,
    * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds),
-   * ap (on|off).
+   * ap (on|off), rad (on|off), radflash (seconds).
    *
    * \returns \c false, the settings unchanged, for an unknown name or value
    */

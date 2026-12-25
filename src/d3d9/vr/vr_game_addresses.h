@@ -3156,6 +3156,9 @@ namespace dxvk {
     constexpr uintptr_t PackRatThreshold        = 0x011C6478;
     /// ActorValue::Index of ActionPoints
     constexpr uint32_t  AvActionPoints          = 12;
+    /// ActorValue::Index of RadiationRads (0x36 in JIP LN NVSE's GameForms.h):
+    /// the rads taken, the stages of radiation sickness at 200 to 1000
+    constexpr uint32_t  AvRadiationRads         = 54;
 
     /**
      * Manual reload, see findings/reload.md. Every reload of the player goes

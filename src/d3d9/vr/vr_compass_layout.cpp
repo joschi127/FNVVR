@@ -704,11 +704,13 @@ namespace dxvk {
     // The right column: health, then the meters below it, in rows without gaps
     bool healthShown = config.health && health.known;
     bool apShown     = config.actionPoints && extras.actionPoints.known;
+    bool radShown    = config.radiation && extras.radiation.known;
     const char* labels[3];
     uint32_t labelCount = 0;
 
     if (healthShown) labels[labelCount++] = "HP";
     if (apShown)     labels[labelCount++] = "AP";
+    if (radShown)    labels[labelCount++] = "RAD";
 
     MeterColumn column = meterColumn(config, width, font, labels, labelCount);
     uint32_t row = 0;
@@ -722,6 +724,14 @@ namespace dxvk {
       paintMeterRow(list, config, font, column, meterRowTop(config, width, row++), "AP",
         extras.actionPoints.fraction, rgb(config.actionPointsColour).faded(std::clamp(extras.actionPoints.glow, 0.0f, 1.0f)),
         nullptr, 0);
+    }
+
+    if (radShown) {
+      // Ticks at the stages of radiation sickness: minor, advanced, critical, deadly
+      static const float Stages[] = { 0.2f, 0.4f, 0.6f, 0.8f };
+      paintMeterRow(list, config, font, column, meterRowTop(config, width, row++), "RAD",
+        extras.radiation.fraction, rgb(config.radiationColour).faded(std::clamp(extras.radiation.glow, 0.0f, 1.0f)),
+        Stages, 4);
     }
 
     if (config.ammo && ammo.known && ammo.capacity > 0)
@@ -936,6 +946,11 @@ namespace dxvk {
       ok = value == "on" || value == "off";
       c.markerDistance = value == "on";
     }
+    else if (name == "rad") {
+      ok = value == "on" || value == "off";
+      c.radiation = value == "on";
+    }
+    else if (name == "radflash")       ok = number(0.0f, 10.0f, c.radiationFlash);
     else if (name == "ap") {
       ok = value == "on" || value == "off";
       c.actionPoints = value == "on";
@@ -976,7 +991,7 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
       c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off", c.markerDistanceSize,
@@ -984,7 +999,8 @@ namespace dxvk {
       c.enabled ? "on" : "off", c.health ? "on" : "off", c.healthPicture ? "on" : "off",
       c.healthEcg ? "on" : "off", c.healthEcgScroll ? "on" : "off", c.healthEcgBeat, c.healthEcgPeriod, c.healthAlign == VrHealthAlign::Right ? "right" : "centre",
       c.healthWidth, c.healthLow, c.healthCritical, c.healthPulse ? "on" : "off",
-      c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap, c.actionPoints ? "on" : "off");
+      c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap, c.actionPoints ? "on" : "off",
+      c.radiation ? "on" : "off", c.radiationFlash);
     return text;
   }
 
@@ -1042,6 +1058,15 @@ namespace dxvk {
     // that the image is drawn again only a few times per beat
     float dark = 0.5f - 0.5f * float(std::cos(t / beat * 2.0 * 3.14159265358979));
     return 1.0f - std::round(dark * 8.0f) / 8.0f;
+  }
+
+
+  float vrRadiationGlow(const VrCompassConfig& config, double sinceRise) {
+    if (sinceRise < 0.0 || sinceRise >= double(config.radiationFlash))
+      return 1.0f;
+
+    // Dim first, so that a rise shows at once
+    return std::fmod(sinceRise * 4.0, 1.0) < 0.5 ? 0.35f : 1.0f;
   }
 
 

@@ -661,3 +661,45 @@ TEST_CASE(compass_action_points_draw_below_the_health_bar_in_blue) {
   CHECK_NEAR(bottom, hpBottom, 0.5);
   CHECK(vrDescribeCompass(config).find("ap=off") != std::string::npos);
 }
+
+
+TEST_CASE(compass_radiation_draws_below_the_action_points_and_flashes_while_rising) {
+  VrCompassConfig config;
+  config.enabled = false;
+  config.ammo    = false;
+  config.healthEcg = false;
+  VrHealthState health;
+  health.known = true;
+  VrCompassExtras extras;
+  extras.actionPoints.known    = true;
+  extras.actionPoints.fraction = 1.0f;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+
+  auto bottomOf = [&] () {
+    VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+    vrPaintCompass(list, config, 0.0f, { }, amber, nullptr, VrCompassPictures(), health, VrAmmoState(), extras);
+    float bottom = -1.0e9f;
+    for (const VrPaintVertex& v : list.vertices()) {
+      CHECK(v.y <= float(VrCompassImage::Height));
+      bottom = std::max(bottom, v.y);
+    }
+    return bottom;
+  };
+
+  // Without rads not shown
+  float withoutRads = bottomOf();
+  extras.radiation.known    = true;
+  extras.radiation.fraction = 0.3f;
+  CHECK(bottomOf() > withoutRads + 10.0f);
+  CHECK(vrSetCompassValue(config, "rad", "off") && !config.radiation);
+  CHECK_NEAR(bottomOf(), withoutRads, 0.5);
+
+  // The flash: dim at once after a rise, then bright and dim four times a second, then steady
+  CHECK(vrRadiationGlow(config, -1.0) == 1.0f);
+  CHECK(vrRadiationGlow(config, 0.0) < 0.5f);
+  CHECK(vrRadiationGlow(config, 0.13) == 1.0f);
+  CHECK(vrRadiationGlow(config, 0.26) < 0.5f);
+  CHECK(vrRadiationGlow(config, 1.6) == 1.0f);
+  CHECK(vrSetCompassValue(config, "radflash", "0") && vrRadiationGlow(config, 0.0) == 1.0f);
+  CHECK(vrDescribeCompass(config).find("rad=off radflash=0") != std::string::npos);
+}

@@ -87,6 +87,9 @@ namespace dxvk {
     VrHealthState     m_health;
     // The meters below it and more, read with them
     VrCompassExtras   m_extras;
+    // The rads read last and when they last rose, for the meter's flash
+    float             m_lastRads = -1.0f;
+    double            m_radsRose = -1.0e9;
 
     // What the image shows, to draw it only when it changes
     std::vector<VrCompassMarker> m_shownMarkers;

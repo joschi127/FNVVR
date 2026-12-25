@@ -351,6 +351,9 @@ namespace dxvk {
     // The meters below the health bar
     compass.actionPoints = config.getOption<bool>("d3d9.vrActionPointsBar", compass.actionPoints);
     colourOption("d3d9.vrActionPointsBarColour", compass.actionPointsColour);
+    compass.radiation = config.getOption<bool>("d3d9.vrRadiationBar", compass.radiation);
+    colourOption("d3d9.vrRadiationBarColour", compass.radiationColour);
+    compass.radiationFlash = std::clamp(config.getOption<float>("d3d9.vrRadiationBarFlash", compass.radiationFlash), 0.0f, 10.0f);
 
     VrTurnConfig turn;
     turn.smooth      = config.getOption<bool>("d3d9.vrSmoothTurn", turn.smooth);
