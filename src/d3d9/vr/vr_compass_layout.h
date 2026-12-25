@@ -80,6 +80,13 @@ namespace dxvk {
     bool  markerDistance = true;
     /// The distance to friends too, after their initial
     bool  friendDistance = true;
+    /// Small dots for the living actors within actorRange metres: red when
+    /// fighting the player, grey otherwise (not companions and friends)
+    bool  actors       = true;
+    float actorRange   = 100.0f;
+    float actorDotSize = 1.0f;
+    uint32_t hostileColour = 0xE0705A;
+    uint32_t neutralColour = 0xA8A8A0;
     /// Colour of friends' markers, 0xRRGGBB: a phosphor green, as their name
     /// plates (VrWorldTileConfig::personColour); the others take the HUD's colour
     uint32_t friendColour = 0xA6E585;
@@ -335,6 +342,9 @@ namespace dxvk {
     Custom,
     /// A friend in co-op: the game's mark of a person, in green, with their initial
     Friend,
+    /// Another living actor near by: a small dot, red when hostile to the player
+    Hostile,
+    Neutral,
   };
 
   struct VrCompassMarker {
@@ -429,7 +439,7 @@ namespace dxvk {
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,
    * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds),
-   * frienddistance (on|off), ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize.
+   * frienddistance (on|off), actors (on|off), actorrange (metres), actordot, ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize.
    *
    * \returns \c false, the settings unchanged, for an unknown name or value
    */

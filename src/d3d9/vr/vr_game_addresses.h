@@ -3021,6 +3021,19 @@ namespace dxvk {
      */
     constexpr uintptr_t ProcessActors      = 0x011E0E88;
     constexpr uintptr_t ProcessHighEnd     = 0x011E0EA4;
+    /// The end index of the middle-high level, next after the high one's
+    /// (ProcessManager::endOffsets in JIP LN NVSE's GameProcess.h): the
+    /// actors of both levels together, those near the player
+    constexpr uintptr_t ProcessMidHighEnd  = 0x011E0EA8;
+
+    /**
+     * Whom an actor fights (VrCompass's dots), from JIP LN NVSE's
+     * GameObjects.h: Actor::combatTarget, and Actor::combatTargets, a
+     * BSSimpleArray<Actor*> pointer (items at +4, count at +8), as its
+     * IsInCombatWith reads it.
+     */
+    constexpr uintptr_t ActorCombatTarget  = 0x128;
+    constexpr uintptr_t ActorCombatTargets = 0x12C;
 
     /**
      * TESObjectREFR::IsActor vtable slot, __thiscall without arguments,

@@ -729,3 +729,41 @@ TEST_CASE(compass_quest_text_is_shortened_with_dots) {
   CHECK(vrSetCompassValue(config, "questtextsize", "1.2") && config.questTextSize == 1.2f);
   CHECK(vrDescribeCompass(config).find("questtext=off questtextsize=1.2") != std::string::npos);
 }
+
+
+TEST_CASE(compass_actor_dots_are_red_when_hostile_and_left_out_beyond_the_span) {
+  VrCompassConfig config;
+  config.health = false;
+  config.ammo   = false;
+  config.markerSize = 1.0f;
+  config.stripHeight = 1.0f;
+  config.markerGapNoBackdrop = 0.0f;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+  float y = float(VrCompassImage::QuestBand) + 0.5f * (98.0f + 146.0f) + 0.3f;
+
+  VrCompassMarker hostile;
+  hostile.kind    = VrCompassMarkerKind::Hostile;
+  hostile.bearing = degrees(30.0f);
+  VrCompassMarker neutral;
+  neutral.kind    = VrCompassMarkerKind::Neutral;
+  neutral.bearing = degrees(-30.0f);
+  VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+  vrPaintCompass(list, config, 0.0f, { hostile, neutral }, amber, nullptr, VrCompassPictures());
+
+  test::PaintProbe red  = test::probePaint(list, 0.75f * float(VrCompassImage::Width) + 0.3f, y);
+  test::PaintProbe grey = test::probePaint(list, 0.25f * float(VrCompassImage::Width) + 0.3f, y);
+  CHECK(red.a > 0.9f && red.r > red.g + 0.2f);
+  CHECK(grey.a > 0.9f && std::fabs(grey.r - grey.b) < 0.1f);
+
+  // Beyond the span: not held at the end like the others
+  VrPaintList strip(VrCompassImage::Width, VrCompassImage::Height);
+  vrPaintCompass(strip, config, 0.0f, { }, amber, nullptr, VrCompassPictures());
+  hostile.bearing = degrees(100.0f);
+  vrPaintCompass(list, config, 0.0f, { hostile }, amber, nullptr, VrCompassPictures());
+  CHECK(list.vertices().size() == strip.vertices().size());
+
+  CHECK(config.actors && config.actorRange == 100.0f);
+  CHECK(vrSetCompassValue(config, "actorrange", "60") && config.actorRange == 60.0f);
+  CHECK(vrSetCompassValue(config, "actors", "off") && !config.actors);
+  CHECK(vrDescribeCompass(config).find("actors=off actorrange=60") != std::string::npos);
+}

@@ -46,6 +46,7 @@ namespace dxvk {
     constexpr float QuestTextShare    = 0.75f;   // of the image's width at most
     constexpr float EdgeSpace     = 16.0f;   // markers held at an end stay this far inside
     constexpr float HeldAlpha     = 0.55f;   // a marker held at an end is fainter
+    constexpr float DotRadius     = 6.0f;    // an actor's dot, at the full marker size
 
     // The health bar's row below the markers, and the game's HP meter
     // (glow_hp_bar.dds, 512 x 32): its line and ticks cover x 98 to 413, y 6 to 25
@@ -789,6 +790,7 @@ namespace dxvk {
       float(config.friendColour & 0xFF) / 255.0f, 1.0f };
 
     static const VrCompassMarkerKind DrawOrder[] = {
+      VrCompassMarkerKind::Neutral, VrCompassMarkerKind::Hostile,
       VrCompassMarkerKind::Friend, VrCompassMarkerKind::Custom, VrCompassMarkerKind::Quest };
 
     float rowHeight = markerRowHeight(config);
@@ -806,6 +808,18 @@ namespace dxvk {
         float x = vrCompassX(config, vrCompassOffset(marker.bearing, heading), width, clamped);
         x = std::clamp(x, EdgeSpace, width - EdgeSpace);
         float alpha = clamped ? HeldAlpha : 1.0f;
+
+        // Actors: small dots in the middle of the row, only inside the span
+        if (kind == VrCompassMarkerKind::Hostile || kind == VrCompassMarkerKind::Neutral) {
+          if (clamped)
+            continue;
+
+          VrColour c = rgb(kind == VrCompassMarkerKind::Hostile ? config.hostileColour : config.neutralColour);
+          float r  = std::clamp(config.actorDotSize, 0.3f, 3.0f) * DotRadius * std::clamp(config.markerSize, 0.5f, 1.5f);
+          float cy = rowTop + 0.5f * rowHeight;
+          list.fillRoundedRect(x - r, cy - r, x + r, cy + r, r, c);
+          continue;
+        }
 
         if (kind == VrCompassMarkerKind::Friend) {
           VrColour c = friendColour.faded(alpha);
@@ -989,6 +1003,12 @@ namespace dxvk {
       ok = value == "on" || value == "off";
       c.markerDistance = value == "on";
     }
+    else if (name == "actors") {
+      ok = value == "on" || value == "off";
+      c.actors = value == "on";
+    }
+    else if (name == "actorrange")     ok = number(5.0f, 500.0f, c.actorRange);
+    else if (name == "actordot")       ok = number(0.3f, 3.0f, c.actorDotSize);
     else if (name == "frienddistance") {
       ok = value == "on" || value == "off";
       c.friendDistance = value == "on";
@@ -1043,7 +1063,7 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g questtext=%s questtextsize=%g frienddistance=%s",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g questtext=%s questtextsize=%g frienddistance=%s actors=%s actorrange=%g actordot=%g",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
       c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off", c.markerDistanceSize,
@@ -1053,7 +1073,7 @@ namespace dxvk {
       c.healthWidth, c.healthLow, c.healthCritical, c.healthPulse ? "on" : "off",
       c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap, c.actionPoints ? "on" : "off",
       c.radiation ? "on" : "off", c.radiationFlash, c.questText ? "on" : "off", c.questTextSize,
-      c.friendDistance ? "on" : "off");
+      c.friendDistance ? "on" : "off", c.actors ? "on" : "off", c.actorRange, c.actorDotSize);
     return text;
   }
 

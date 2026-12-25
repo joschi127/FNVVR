@@ -289,6 +289,9 @@ namespace dxvk {
     compass.gameStrip   = config.getOption<bool>("d3d9.vrCompassGameStrip", compass.gameStrip);
     compass.markerDistance = config.getOption<bool>("d3d9.vrCompassMarkerDistance", compass.markerDistance);
     compass.friendDistance = config.getOption<bool>("d3d9.vrCompassFriendDistance", compass.friendDistance);
+    compass.actors       = config.getOption<bool>("d3d9.vrCompassActors", compass.actors);
+    compass.actorRange   = std::clamp(config.getOption<float>("d3d9.vrCompassActorRange", compass.actorRange), 5.0f, 500.0f);
+    compass.actorDotSize = std::clamp(config.getOption<float>("d3d9.vrCompassActorDotSize", compass.actorDotSize), 0.3f, 3.0f);
     compass.markerDistanceSize = std::clamp(config.getOption<float>("d3d9.vrCompassDistanceSize", compass.markerDistanceSize), 0.5f, 3.0f);
     compass.questText     = config.getOption<bool>("d3d9.vrCompassQuestText", compass.questText);
     compass.questTextSize = std::clamp(config.getOption<float>("d3d9.vrCompassQuestTextSize", compass.questTextSize), 0.5f, 1.5f);
@@ -314,6 +317,8 @@ namespace dxvk {
     colourOption("d3d9.vrFriendColour", worldTiles.personColour);
     colourOption("d3d9.vrFriendAlertColour", worldTiles.alertColour);
     compass.friendColour = worldTiles.personColour;
+    colourOption("d3d9.vrCompassHostileColour", compass.hostileColour);
+    colourOption("d3d9.vrCompassNeutralColour", compass.neutralColour);
 
     // The health bar below the compass
     compass.health = config.getOption<bool>("d3d9.vrHealthBar", compass.health);

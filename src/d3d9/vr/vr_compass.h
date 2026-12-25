@@ -65,6 +65,11 @@ namespace dxvk {
 
   private:
 
+    struct ActorDot {
+      VrVector3 position = { };
+      bool      hostile  = false;
+    };
+
     struct Target {
       VrCompassMarkerKind kind = VrCompassMarkerKind::Quest;
       VrVector3           position = { };
@@ -93,6 +98,12 @@ namespace dxvk {
     float             m_lastRads = -1.0f;
     double            m_radsRose = -1.0e9;
 
+    // Living actors near by, read a few times a second into room kept for them
+    bool              m_actorsAvailable = false;
+    std::vector<ActorDot> m_actors;
+
+    // The markers of this frame, their room kept between frames
+    std::vector<VrCompassMarker> m_markers;
     // What the image shows, to draw it only when it changes
     std::vector<VrCompassMarker> m_shownMarkers;
     VrHealthState     m_shownHealth;
@@ -111,6 +122,8 @@ namespace dxvk {
     void readMeters(uintptr_t player);
 
     void readQuest(uintptr_t player);
+
+    void readActors(uintptr_t player, const VrVector3& from, const std::vector<VrWorldTileInfo>& tiles);
 
   };
 

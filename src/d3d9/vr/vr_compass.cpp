@@ -24,6 +24,20 @@ namespace dxvk {
 
     // ActorValueOwner::GetActorFloatValue and GetBaseActorFloatValue
     using GetAvFloatFn = float (__fastcall*)(uintptr_t owner, void* unused, uint32_t index);
+    // TESObjectREFR::IsActor, Actor::IsDead(bool), Actor::IsInCombat and IsPlayerTeammate
+    using IsActorFn    = uint32_t (__fastcall*)(uintptr_t reference, void* unused);
+    using IsDeadFn     = uint32_t (__fastcall*)(uintptr_t actor, void* unused, uint32_t unknown);
+    using ActorTestFn  = bool (__fastcall*)(uintptr_t actor, void* unused);
+
+    // Frames between reads of the actors near by, a few times a second
+    constexpr uint32_t ActorReadInterval = 30;
+    // Most actors looked at and shown
+    constexpr uint32_t MaxProcessActors = 4096;
+    constexpr uint32_t MaxActorDots     = 40;
+    constexpr uint32_t MaxCombatTargets = 64;
+    // An actor this near a friend's tile, on the ground, is the friend's stand-in
+    constexpr float    FriendStandInRange = 128.0f;
+    constexpr float    UnitsPerMetre    = 70.0f;
 
     template<typename Fn>
     Fn virtualFunction(uintptr_t object, uintptr_t slot) {
@@ -165,6 +179,18 @@ namespace dxvk {
     if (!m_available)
       Logger::warn("VR: The player cannot be read, the compass is not shown");
 
+    // The actors near by, from the game's process lists
+    m_actorsAvailable = VrGameMemory::readable(VrGame::ProcessActors, sizeof(uintptr_t))
+      && VrGameMemory::readable(VrGame::ProcessMidHighEnd, sizeof(uint32_t))
+      && VrGameMemory::callsTo(VrGame::ActorIsInCombatCallSite, VrGame::ActorIsInCombat)
+      && VrGameMemory::callsTo(VrGame::ActorIsPlayerTeammateCallSite, VrGame::ActorIsPlayerTeammate);
+
+    if (m_available && !m_actorsAvailable)
+      Logger::warn("VR: The actors near by cannot be read, the compass shows no dots for them");
+
+    m_actors.reserve(MaxActorDots);
+    m_markers.reserve(MaxActorDots + 16);
+    m_shownMarkers.reserve(MaxActorDots + 16);
     return m_available;
   }
 
@@ -363,6 +389,84 @@ namespace dxvk {
   }
 
 
+  void VrCompass::readActors(uintptr_t player, const VrVector3& from, const std::vector<VrWorldTileInfo>& tiles) {
+    m_actors.clear();
+
+    if (!m_actorsAvailable || !player)
+      return;
+
+    auto actors = *reinterpret_cast<const uintptr_t* const*>(VrGame::ProcessActors);
+    uint32_t end = *reinterpret_cast<const uint32_t*>(VrGame::ProcessMidHighEnd);
+
+    if (!actors || end > MaxProcessActors || !VrGameMemory::readable(reinterpret_cast<uintptr_t>(actors), end * sizeof(uintptr_t)))
+      return;
+
+    float range = std::max(m_config.actorRange, 1.0f) * UnitsPerMetre;
+
+    for (uint32_t i = 0; i < end && m_actors.size() < MaxActorDots; i++) {
+      uintptr_t actor = actors[i];
+
+      if (!actor || actor == player || !VrGameMemory::readable(actor, VrGame::ActorCombatTargets + sizeof(uintptr_t)))
+        continue;
+
+      uintptr_t vtable = readField<uintptr_t>(actor, 0);
+
+      if (!vtable || !VrGameMemory::readable(vtable, VrGame::ActorIsDeadSlot + sizeof(uintptr_t)))
+        continue;
+
+      ActorDot dot;
+
+      if (!readPosition(actor, dot.position))
+        continue;
+
+      float dx = dot.position.x - from.x;
+      float dy = dot.position.y - from.y;
+
+      if (dx * dx + dy * dy > range * range)
+        continue;
+
+      if (!(reinterpret_cast<IsActorFn>(readField<uintptr_t>(vtable, VrGame::RefIsActorSlot))(actor, nullptr) & 0xFF)
+       || (reinterpret_cast<IsDeadFn>(readField<uintptr_t>(vtable, VrGame::ActorIsDeadSlot))(actor, nullptr, 0) & 0xFF)
+       || reinterpret_cast<ActorTestFn>(VrGame::ActorIsPlayerTeammate)(actor, nullptr))
+        continue;
+
+      // A friend's stand-in has a mark of its own
+      bool friend_ = false;
+
+      for (const VrWorldTileInfo& tile : tiles) {
+        float fx = tile.anchor.x - dot.position.x;
+        float fy = tile.anchor.y - dot.position.y;
+
+        if (tile.person && fx * fx + fy * fy < FriendStandInRange * FriendStandInRange) {
+          friend_ = true;
+          break;
+        }
+      }
+
+      if (friend_)
+        continue;
+
+      // Hostile: in combat with the player
+      if (reinterpret_cast<ActorTestFn>(VrGame::ActorIsInCombat)(actor, nullptr)) {
+        dot.hostile = readField<uintptr_t>(actor, VrGame::ActorCombatTarget) == player;
+        uintptr_t targets = readField<uintptr_t>(actor, VrGame::ActorCombatTargets);
+
+        if (!dot.hostile && targets && VrGameMemory::readable(targets, VrGame::SimpleArrayCount + sizeof(uint32_t))) {
+          uintptr_t items = readField<uintptr_t>(targets, VrGame::SimpleArrayItems);
+          uint32_t  count = std::min(readField<uint32_t>(targets, VrGame::SimpleArrayCount), MaxCombatTargets);
+
+          if (items && VrGameMemory::readable(items, count * sizeof(uintptr_t))) {
+            for (uint32_t t = 0; t < count && !dot.hostile; t++)
+              dot.hostile = readField<uintptr_t>(items, t * sizeof(uintptr_t)) == player;
+          }
+        }
+      }
+
+      m_actors.push_back(dot);
+    }
+  }
+
+
   void VrCompass::show(bool shown, float heading, const std::vector<VrWorldTileInfo>& tiles, const VrFov& fov) {
     if (!shown || !m_available || m_failed || !(m_config.enabled || m_config.health || m_config.ammo
      || m_config.actionPoints || m_config.radiation || m_config.questText)) {
@@ -419,7 +523,23 @@ namespace dxvk {
     // In an interior, headings count from the cell's north
     float compassHeading = heading - m_north;
 
-    std::vector<VrCompassMarker> markers;
+    std::vector<VrCompassMarker>& markers = m_markers;
+    markers.clear();
+
+    // The actors near by, read a few times a second; their bearings each frame
+    if (m_config.enabled && m_config.actors) {
+      if (m_frame % ActorReadInterval == 1)
+        readActors(player, from, tiles);
+
+      for (const ActorDot& dot : m_actors) {
+        VrCompassMarker marker;
+        marker.kind    = dot.hostile ? VrCompassMarkerKind::Hostile : VrCompassMarkerKind::Neutral;
+        marker.bearing = vrCompassBearing(from, dot.position) - m_north;
+        markers.push_back(marker);
+      }
+    } else {
+      m_actors.clear();
+    }
 
     for (const Target& target : m_targets) {
       if (!m_config.enabled)
@@ -499,7 +619,7 @@ namespace dxvk {
       m_drawn        = true;
       m_placed       = false;
       m_shownHeading = compassHeading;
-      m_shownMarkers = std::move(markers);
+      m_shownMarkers = markers;
       m_shownHealth  = m_health;
       m_shownAmmo    = m_ammo;
       m_shownExtras  = m_extras;

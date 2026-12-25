@@ -115,6 +115,14 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
 - Friends' distance (2026-12-26, the maintainer's wish): friends' markers show their distance too, after the
   initial (`d3d9.vrCompassFriendDistance`). All distances a bit smaller: `d3d9.vrCompassDistanceSize` 1.2 instead
   of 1.5 (with the smaller panel about two thirds of their size before).
+- Actors (2026-12-26, the maintainer's wish, as on the game's compass): every living actor within 100 m
+  (`d3d9.vrCompassActorRange`; the game keeps actors only in the cells loaded around the player, about 117 m each
+  way) is a small dot in the markers' row: red (E0705A) when it fights the player (in combat with the player as its
+  target or one of its targets), grey otherwise. Companions (the game's teammates) and co-op friends' stand-ins
+  (an actor right below a person's tile) are left out; there is no line of sight test. The game's process lists
+  (high and middle-high level) are read a few times a second into room kept for at most 40 dots; their bearings
+  follow the player each frame. Dots beyond the strip's span are not held at its ends. `d3d9.vrCompassActors`,
+  `...ActorDotSize`, `...HostileColour`, `...NeutralColour`.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of
@@ -134,7 +142,8 @@ JIP LN NVSE.
 ## Consequences
 
 - The compass turns with the head at once and is right in V.A.T.S., on furniture and in dialogues.
-- It shows fewer markers than the game's (no enemies, map markers or companions of the player).
+- It shows fewer markers than the game's (no map markers or companions of the player; since 2026-12-26 dots for
+  the actors near by).
 - The sign of an interior's north rotation is taken from public plugin sources and has to be checked against
   the game's compass in an interior.
 - Test: emulator runs that turn the head to known headings, with a quest target, a placed marker and a
