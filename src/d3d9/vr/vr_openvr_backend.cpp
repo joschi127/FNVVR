@@ -91,7 +91,7 @@ namespace dxvk {
       "fnvvr.world.5", "fnvvr.world.6", "fnvvr.world.7", "fnvvr.world.8", "fnvvr.compass", "fnvvr.hud.stand",
       "fnvvr.hud.head", "fnvvr.hud.wrist", "fnvvr.hud.prompt", "fnvvr.hud.charge",
       "fnvvr.hud.ammo", "fnvvr.quickwheel", "fnvvr.terminal",
-      "fnvvr.caravan.values", "fnvvr.pipboy.hint", "fnvvr.pipboy.lampbar" };
+      "fnvvr.caravan.values", "fnvvr.pipboy.hint", "fnvvr.pipboy.lampbar", "fnvvr.hud.buttons" };
     constexpr std::array<const char*, VrPanelCount> PanelOverlayNames = {
       "Fallout: New Vegas",
       "Fallout: New Vegas world tile 1", "Fallout: New Vegas world tile 2", "Fallout: New Vegas world tile 3",
@@ -102,7 +102,7 @@ namespace dxvk {
       "Fallout: New Vegas interaction prompt", "Fallout: New Vegas power attack charge",
       "Fallout: New Vegas ammunition", "Fallout: New Vegas quick wheel", "Fallout: New Vegas console",
       "Fallout: New Vegas Caravan values", "Fallout: New Vegas Pip-Boy hint",
-      "Fallout: New Vegas Pip-Boy lamp bar" };
+      "Fallout: New Vegas Pip-Boy lamp bar", "Fallout: New Vegas button legend" };
 
     // Overlay key and name of each hand's laser, indexed by VrHand. Lasers
     // are drawn over the panels.

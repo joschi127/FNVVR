@@ -367,6 +367,13 @@ namespace dxvk {
     renderer->m_pipBoyHint->setSubmitter(&renderer->m_submitter);
     renderer->m_pipBoyLampBar = std::make_unique<VrPipBoyLampBar>(*renderer->m_painter, backend, renderer->m_gameImages);
     renderer->m_pipBoyLampBar->setSubmitter(&renderer->m_submitter);
+
+    if (panel.buttonLegend) {
+      renderer->m_buttonLegend = std::make_unique<VrButtonLegend>(*renderer->m_painter, backend,
+        renderer->m_gameImages, panel.buttonLegendSize);
+      renderer->m_buttonLegend->setSubmitter(&renderer->m_submitter);
+      Logger::info("VR: The button legend is on (d3d9.vrButtonLegend), it shows above the hand looked at");
+    }
     renderer->m_pipBoyArmTexture = std::make_unique<VrPipBoyArmTexture>(device);
     renderer->m_caravanValues = std::make_unique<VrCaravanValues>(*renderer->m_painter, backend, renderer->m_gameImages);
 
@@ -1102,6 +1109,14 @@ namespace dxvk {
       submitHandHud(input, dt);
     else
       hideHandHud();
+
+    // In game only: the menus have their own button hints
+    if (m_buttonLegend) {
+      if (state == VrGameStateKind::InGame && input.hasActions)
+        m_buttonLegend->update(m_hasHeadPose ? &m_headPose : nullptr, input.controllers.data(), dt);
+      else
+        m_buttonLegend->hide();
+    }
 
     showWorldHud(views);
 

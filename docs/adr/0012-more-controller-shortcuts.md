@@ -42,6 +42,22 @@ that opened it.
 - The change is decided every frame, so switching the physical crouch in the
   game's VR settings moves the wheel at once. The log names the way.
 
+### A legend of the face buttons (`d3d9.vrButtonLegend`, default `False`)
+
+- For players new to the VR controllers: the two face buttons of a hand, upper
+  one first (left Y above X, right B above A), in the game's own gamepad button
+  images tinted in the HUD's colour (the letters in the game's font while the
+  images are not loaded), a little above the controller, upright and facing the
+  head.
+- Shown only while the player looks at that hand: within 20 degrees of the
+  view's centre and 1 m of the head, after 0.15 s; hidden 0.4 s after looking
+  away. Of two hands the one nearer the view's centre. In game only.
+- Off by default and shown only when switched on, as the maintainer asked. Its
+  width: `d3d9.vrButtonLegendSize` (default 0.022 m).
+- One small panel (64 x 136 pixels), drawn again only when it moves to the other
+  hand. It is the last panel: with a runtime short of layers it is the first one
+  left out.
+
 ### The wait menu closes with Y and confirms with X
 
 - The wait menu (the game's SleepWaitMenu, also for sleeping) opens with Y. While
