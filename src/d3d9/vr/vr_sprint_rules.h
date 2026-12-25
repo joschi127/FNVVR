@@ -73,6 +73,43 @@ namespace dxvk {
   using VrRightStickSneak = VrRightStickFlick;
 
   /**
+   * \brief Which way the right stick opens the quick wheel
+   */
+  enum class VrQuickWheelStick {
+    /// Pulled down, the wheel's way before the sneak shortcut
+    Down,
+    /// Pushed up, while pulling down sneaks
+    Up,
+    /// Not at all: down sneaks and up jumps
+    None,
+  };
+
+  /**
+   * \brief Chooses the way the right stick opens the quick wheel
+   *
+   * Pulling the stick down sneaks unless the player sneaks by crouching, and
+   * the wheel then opens with the stick pushed up instead, unless pushing it
+   * up jumps (d3d9.vrStickUpJump): then the stick has no way left for it.
+   *
+   * \param [in] downSneaks Whether pulling the right stick down sneaks
+   * \param [in] upJumps Whether pushing it up jumps
+   */
+  VrQuickWheelStick vrChooseQuickWheelStick(bool downSneaks, bool upJumps);
+
+  /**
+   * \brief Whether the right stick holds the quick wheel's control
+   *
+   * \param [in] stick Right stick position in [-1, 1]
+   * \param [in] way Way the stick opens the wheel
+   * \param [in] open Whether the wheel is open: it then stays open while
+   *    the stick is pushed at least \c keep any way
+   * \param [in] openDeflection Deflection the given way that opens it
+   * \param [in] keep Deflection any way that keeps it open
+   */
+  bool vrQuickWheelStickHeld(const VrVector2& stick, VrQuickWheelStick way, bool open,
+    float openDeflection, float keep);
+
+  /**
    * \brief Inputs to the sprint state machine for a single frame
    */
   struct VrSprintInput {

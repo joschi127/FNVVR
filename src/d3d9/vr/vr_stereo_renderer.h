@@ -518,6 +518,8 @@ namespace dxvk {
     bool   m_loggedLootList      = false;
     bool   m_loggedLeftLootList  = false;
     bool   m_wheelWaitsForStick  = false;
+    // Way the right stick opened the quick wheel on the last frame, to log a change
+    VrQuickWheelStick m_wheelStick = VrQuickWheelStick::Down;
     bool   m_loggedWrist      = false;
     bool   m_loggedPrompt     = false;
     bool   m_loggedLeftPrompt = false;

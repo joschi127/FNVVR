@@ -27,6 +27,21 @@ that opened it.
 - B keeps jumping. Off by default, as the maintainer asked: the push changes how
   the quick wheel is reached (below).
 
+### The quick wheel opens with the right stick up
+
+- While pulling the right stick down sneaks (always, unless the physical crouch
+  is on), the quick wheel opens with the stick pushed up (from 0.6) instead of
+  pulled down. Once open it works as before: it stays open while the stick is
+  held any way past 0.3, and the right hand picks a cell.
+- With the physical crouch the pull down does not sneak, and the wheel opens
+  with it as before.
+- With `d3d9.vrStickUpJump = True` and the sneak shortcut, both ways are taken:
+  the right stick does not open the wheel. The wheel has no other way to open,
+  so it is then effectively off; `d3d9.vrQuickWheel = False` remains the way
+  to turn it off on purpose.
+- The change is decided every frame, so switching the physical crouch in the
+  game's VR settings moves the wheel at once. The log names the way.
+
 ## Consequences
 
 - No new game addresses: the Jump control is pressed through the game's own

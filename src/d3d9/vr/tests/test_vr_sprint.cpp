@@ -104,6 +104,27 @@ TEST_CASE(right_stick_jump_triggers_once_per_up_push_and_ignores_down_pulls) {
 }
 
 
+TEST_CASE(quick_wheel_opens_up_while_down_sneaks_and_not_at_all_when_up_jumps) {
+  CHECK(vrChooseQuickWheelStick(false, false) == VrQuickWheelStick::Down);
+  CHECK(vrChooseQuickWheelStick(false, true)  == VrQuickWheelStick::Down);
+  CHECK(vrChooseQuickWheelStick(true,  false) == VrQuickWheelStick::Up);
+  CHECK(vrChooseQuickWheelStick(true,  true)  == VrQuickWheelStick::None);
+
+  // Closed: only the chosen way opens it
+  CHECK(vrQuickWheelStickHeld({ 0.0f, 0.7f }, VrQuickWheelStick::Up, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, -0.7f }, VrQuickWheelStick::Up, false, 0.6f, 0.3f));
+  CHECK(vrQuickWheelStickHeld({ 0.0f, -0.7f }, VrQuickWheelStick::Down, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, 0.7f }, VrQuickWheelStick::Down, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, 1.0f }, VrQuickWheelStick::None, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, -1.0f }, VrQuickWheelStick::None, false, 0.6f, 0.3f));
+
+  // Open: held any way past the keeping deflection, to pick a cell
+  CHECK(vrQuickWheelStickHeld({ 0.0f, -0.4f }, VrQuickWheelStick::Up, true, 0.6f, 0.3f));
+  CHECK(vrQuickWheelStickHeld({ 0.35f, 0.0f }, VrQuickWheelStick::Up, true, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.1f, 0.1f }, VrQuickWheelStick::Up, true, 0.6f, 0.3f));
+}
+
+
 TEST_CASE(sprint_toggle_starts_drains_ap_and_stops_on_release_or_second_press) {
   VrSprintRules sprint;
 

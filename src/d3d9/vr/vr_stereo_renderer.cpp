@@ -162,8 +162,9 @@ namespace dxvk {
     constexpr float   ReleaseHaptic          = 0.1f;
     constexpr int64_t GrabHapticDuration     = 20'000'000;
 
-    // The quick wheel opens with the right stick pushed this far down, and
-    // stays open while it is pushed at least this far any way
+    // The quick wheel opens with the right stick pushed this far down (or
+    // up, see vrChooseQuickWheelStick), and stays open while it is pushed
+    // at least this far any way
     constexpr float   WheelOpenDeflection    = 0.6f;
     constexpr float   WheelKeepDeflection    = 0.3f;
 
@@ -1919,21 +1920,33 @@ namespace dxvk {
 
     const VrVector2& stick = input.actions.turn;
 
+    // Pulling the stick down sneaks, so the wheel opens with it pushed up,
+    // or not at all when that jumps
+    VrQuickWheelStick way = vrChooseQuickWheelStick(m_controls.rightStickDownSneaks(), m_controls.stickUpJump());
+
+    if (way != m_wheelStick) {
+      Logger::info(way == VrQuickWheelStick::Down
+        ? "VR: The quick wheel opens with the right stick pulled down"
+        : way == VrQuickWheelStick::Up
+          ? "VR: The quick wheel opens with the right stick pushed up (pulling it down sneaks)"
+          : "VR: The right stick does not open the quick wheel (down sneaks, up jumps)");
+      m_wheelStick = way;
+    }
+
     // While Just Loot Menu's list is at the right hand, its stick scrolls
     // the list. The wheel opens again once the stick was let go, so that
-    // scrolling down to the list's end does not open it.
+    // scrolling to the list's end does not open it.
     if (m_promptShown && m_promptShowsLootList && m_promptAt == VrHand::Right)
       m_wheelWaitsForStick = true;
-    else if (stick.y > -WheelOpenDeflection)
+    else if (std::abs(stick.y) < WheelOpenDeflection)
       m_wheelWaitsForStick = false;
 
     VrQuickWheelInput wheel;
     wheel.head = tracked ? &m_headPose : nullptr;
     wheel.hand = tracked ? &right.gripPose : nullptr;
     wheel.manualReload = m_manualReload && m_manualReload->enabled();
-    wheel.held = m_quickWheel->isOpen()
-      ? std::sqrt(stick.x * stick.x + stick.y * stick.y) >= WheelKeepDeflection
-      : stick.y <= -WheelOpenDeflection && !m_wheelWaitsForStick;
+    wheel.held = vrQuickWheelStickHeld(stick, way, m_quickWheel->isOpen(), WheelOpenDeflection, WheelKeepDeflection)
+      && (m_quickWheel->isOpen() || !m_wheelWaitsForStick);
 
     switch (m_quickWheel->update(wheel)) {
       case VrQuickWheelEvent::Opened:

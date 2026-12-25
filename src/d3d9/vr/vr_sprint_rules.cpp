@@ -45,6 +45,29 @@ namespace dxvk {
   }
 
 
+  VrQuickWheelStick vrChooseQuickWheelStick(bool downSneaks, bool upJumps) {
+    if (!downSneaks)
+      return VrQuickWheelStick::Down;
+
+    return upJumps ? VrQuickWheelStick::None : VrQuickWheelStick::Up;
+  }
+
+
+  bool vrQuickWheelStickHeld(const VrVector2& stick, VrQuickWheelStick way, bool open,
+      float openDeflection, float keep) {
+    if (open)
+      return std::sqrt(stick.x * stick.x + stick.y * stick.y) >= keep;
+
+    switch (way) {
+      case VrQuickWheelStick::Down: return stick.y <= -openDeflection;
+      case VrQuickWheelStick::Up:   return stick.y >=  openDeflection;
+      case VrQuickWheelStick::None: break;
+    }
+
+    return false;
+  }
+
+
   void VrSprintRules::setConfig(const VrSprintConfig& config) {
     m_config = config;
 
