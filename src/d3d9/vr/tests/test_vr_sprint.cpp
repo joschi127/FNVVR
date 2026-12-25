@@ -65,6 +65,45 @@ TEST_CASE(right_stick_sneak_ignores_diagonal_turns_and_disallowed_pulls) {
 }
 
 
+TEST_CASE(right_stick_jump_triggers_once_per_up_push_and_ignores_down_pulls) {
+  VrRightStickFlick jump(true);
+
+  // Pulling down, slight deflection and diagonal turns do not jump
+  CHECK(!jump.update({ 0.0f, -0.9f }, true, Frame));
+  CHECK(!jump.update({ 0.0f, 0.0f }, true, Frame));
+  CHECK(!jump.update({ 0.0f, 0.5f }, true, Frame));
+  CHECK(!jump.update({ 0.7f, 0.7f }, true, Frame));
+  CHECK(!jump.update({ 0.0f, 0.0f }, true, Frame));
+
+  // Pushing straight up holds the control for one pulse
+  int held = 0;
+
+  while (jump.update({ 0.0f, 0.8f }, true, Frame))
+    held++;
+
+  CHECK(held >= int(VrRightStickFlick::PulseDuration / Frame) - 1);
+  CHECK(held <= int(VrRightStickFlick::PulseDuration / Frame) + 2);
+
+  for (int i = 0; i < 30; i++)
+    CHECK(!jump.update({ 0.0f, 0.9f }, true, Frame));
+
+  // Released past the hysteresis it jumps again
+  CHECK(!jump.update({ 0.0f, 0.2f }, true, Frame));
+  CHECK(jump.update({ 0.0f, 0.8f }, true, Frame));
+
+  // A push while not allowed waits for the stick to come back
+  VrRightStickFlick other(true);
+  CHECK(!other.update({ 0.0f, 0.9f }, false, Frame));
+  CHECK(!other.update({ 0.0f, 0.9f }, true, Frame));
+  CHECK(!other.update({ 0.0f, 0.0f }, true, Frame));
+  CHECK(other.update({ 0.0f, 0.9f }, true, Frame));
+
+  // The sneak flick ignores pushes up
+  VrRightStickSneak sneak;
+  CHECK(!sneak.update({ 0.0f, 0.9f }, true, Frame));
+}
+
+
 TEST_CASE(sprint_toggle_starts_drains_ap_and_stops_on_release_or_second_press) {
   VrSprintRules sprint;
 

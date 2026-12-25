@@ -21,34 +21,41 @@ namespace dxvk {
   };
 
   /**
-   * \brief Detects a downward flick of the right stick to toggle sneak
+   * \brief Detects a vertical flick of the right stick
    *
    * The right stick only turns left and right during gameplay, so pulling
-   * it straight down is free as a sneak shortcut. A cone check keeps
-   * diagonal turns from triggering it, and release hysteresis ensures one
-   * sneak pulse per pull. Disallowed pulls (such as menu scrolling) disarm
-   * the detector until the stick returns near centre.
+   * it straight down (sneak) or pushing it straight up (jump, see
+   * d3d9.vrStickUpJump) is free as a shortcut. A cone check keeps diagonal
+   * turns from triggering it, and release hysteresis ensures one pulse per
+   * flick. Disallowed flicks (such as menu scrolling) disarm the detector
+   * until the stick returns near centre.
    */
-  class VrRightStickSneak {
+  class VrRightStickFlick {
 
   public:
 
-    /// Downward deflection that triggers a sneak toggle (stick.y <= -PressThreshold)
+    /// Deflection that triggers a pulse (stick.y <= -PressThreshold when down)
     static constexpr float PressThreshold   = 0.65f;
-    /// Deflection above which the stick counts as released (stick.y >= -ReleaseThreshold)
+    /// Deflection under which the stick counts as released (stick.y >= -ReleaseThreshold when down)
     static constexpr float ReleaseThreshold = 0.35f;
-    /// Minimum ratio |y| / |x| so diagonal turning does not trigger sneak
+    /// Minimum ratio |y| / |x| so diagonal turning does not trigger
     static constexpr float ConeRatio        = 1.5f;
-    /// How long the sneak control is held on each trigger, in seconds
+    /// How long the game's control is held on each trigger, in seconds
     static constexpr float PulseDuration    = 0.1f;
+
+    /**
+     * \param [in] up Whether the flick goes up instead of down
+     */
+    explicit VrRightStickFlick(bool up = false)
+    : m_sign(up ? 1.0f : -1.0f) { }
 
     /**
      * \brief Updates the detector for one frame
      *
      * \param [in] stick Right stick position in [-1, 1]
-     * \param [in] allowed Whether right-stick sneak may trigger in this frame
+     * \param [in] allowed Whether the flick may trigger in this frame
      * \param [in] dt Frame duration in seconds
-     * \returns Whether the game's sneak control should be held this frame
+     * \returns Whether the game's control should be held this frame
      */
     bool update(const VrVector2& stick, bool allowed, float dt);
 
@@ -56,10 +63,14 @@ namespace dxvk {
 
   private:
 
+    float m_sign      = -1.0f;
     bool  m_armed     = true;
     float m_pulseTime = 0.0f;
 
   };
+
+  /// Right stick pulled down sneaks (always, unless crouching physically)
+  using VrRightStickSneak = VrRightStickFlick;
 
   /**
    * \brief Inputs to the sprint state machine for a single frame

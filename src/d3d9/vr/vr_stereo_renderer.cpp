@@ -371,6 +371,10 @@ namespace dxvk {
 
     renderer->m_controls.setVoiceGestureMode(panel.voiceGesture);
     renderer->m_controls.setQuicksaveGesture(panel.quicksaveGesture && VrMenuCursor::quicksaveAvailable());
+    renderer->m_controls.setStickUpJump(panel.stickUpJump);
+
+    if (panel.stickUpJump)
+      Logger::info("VR: Pushing the right stick up jumps (d3d9.vrStickUpJump)");
 
     renderer->m_recenterKey    = VrHotkey(panel.recenterKey);
     renderer->m_recenteredText = texts.text("recenter.done", "Recentered");
