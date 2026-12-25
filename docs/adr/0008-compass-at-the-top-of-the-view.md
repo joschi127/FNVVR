@@ -108,6 +108,10 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   upwards). The objective is the newest one the game shows for the active quest and has not completed (PlayerCharacter
   keeps the active quest and the list of its shown objectives, see `vr_game_addresses.h`). Long texts end in "...".
   `d3d9.vrCompassQuestText`, `d3d9.vrCompassQuestTextSize`.
+- Smaller (2026-12-26): with the meters and the quest's text more is on the panel, so the maintainer asked for
+  everything on it at about 80 percent of its size. The default width is now 0.42 of the field of view (80 percent
+  of 0.53); strip, markers, health, meters, ammunition and texts are drawn in the panel's image, so they all shrink
+  by the same factor and keep their proportions.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of
