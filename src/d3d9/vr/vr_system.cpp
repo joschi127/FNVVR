@@ -24,6 +24,8 @@
 #include "vr_panel_tracker.h"
 #include "vr_preview_window.h"
 #include "vr_spectator_window.h"
+#include "vr_status_window.h"
+#include "vr_status_window_rules.h"
 #include "vr_test_backend.h"
 #include "vr_extension_provider.h"
 #include "vr_game_console.h"
@@ -542,6 +544,10 @@ namespace dxvk {
     g_vrSystem->m_hideGameWindow = !emulated && config.getOption<bool>("d3d9.vrHideGameWindow", true);
     g_vrSystem->m_keepGameActive = g_vrSystem->m_hideGameWindow
       || (emulated && config.getOption<bool>("d3d9.vrEmulatorRunWithoutFocus", false));
+    // Without the preview's or the spectator's window, a small window on the
+    // desktop: the game's own is hidden
+    VrStatusWindow::configure(vrStatusWindowWanted(config.getOption<bool>("d3d9.vrStatusWindow", true),
+      g_vrSystem->m_hideGameWindow, showPreview, false));
     DxvkInstance::registerExtensionProvider(g_vrSystem->m_extensionProvider.get());
 
     VrOptionsMenu::install(options, g_vrSystem->m_texts, [] (const VrOptions& changed) {
@@ -674,6 +680,9 @@ namespace dxvk {
       return VrPresentMode::Game;
 
     VrGameHeap::logStatsIfDue();
+
+    // A yes to the question on the desktop: quit as the console's qqq does
+    VrStatusWindow::applyQuit();
 
     if (!g_vrSystem || !g_vrSystem->m_stereoRenderer)
       return VrPresentMode::Game;

@@ -1021,6 +1021,12 @@ namespace dxvk {
      */
     constexpr uintptr_t MainSingleton              = 0x011DEA0C;
     constexpr uintptr_t MainWindow                 = 0x8;
+    /**
+     * Byte in Main (xNVSE's OSGlobals) that the console's qqq sets: the
+     * main loop ends and the game shuts down as from the menu's Quit. Facts
+     * from xNVSE's GameOSDepend.h (quitGame at 0x01, window at 0x08).
+     */
+    constexpr uintptr_t MainQuitGame               = 0x1;
     constexpr uintptr_t RenderedMenuParentCallSite = 0x00870967;
     constexpr uintptr_t DrawRenderedMenuParent     = 0x00875BF0;
     constexpr uintptr_t GetCurrentRenderedMenu     = 0x00707AD0;
