@@ -1940,13 +1940,14 @@ namespace dxvk {
     // or not at all when that jumps
     VrQuickWheelStick way = vrChooseQuickWheelStick(m_controls.rightStickDownSneaks(), m_controls.stickUpJump());
 
-    if (way != m_wheelStick) {
+    if (way != m_wheelStick || !m_wheelStickLogged) {
       Logger::info(way == VrQuickWheelStick::Down
         ? "VR: The quick wheel opens with the right stick pulled down"
         : way == VrQuickWheelStick::Up
           ? "VR: The quick wheel opens with the right stick pushed up (pulling it down sneaks)"
           : "VR: The right stick does not open the quick wheel (down sneaks, up jumps)");
       m_wheelStick = way;
+      m_wheelStickLogged = true;
     }
 
     // While Just Loot Menu's list is at the right hand, its stick scrolls
