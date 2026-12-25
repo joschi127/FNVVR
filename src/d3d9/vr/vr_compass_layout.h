@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -124,6 +125,10 @@ namespace dxvk {
     /// radiation sickness (200, 400, 600, 800), in a yellow green like the
     /// game's RAD meter; hidden without rads. While the rads rise and for
     /// radiationFlash seconds after, it flashes.
+    /// The active quest's title and its current objective, small, at the
+    /// top left above the strip; questTextSize is a factor of its size
+    bool     questText          = true;
+    float    questTextSize      = 1.0f;
     bool     radiation          = true;
     uint32_t radiationColour    = 0xC8D860;
     float    radiationFlash     = 1.5f;
@@ -185,6 +190,9 @@ namespace dxvk {
     VrMeterState actionPoints;
     /// The player's rads of 1000, known only above 0
     VrMeterState radiation;
+    /// The active quest's title and the objective shown for it, empty when none
+    std::string  questTitle;
+    std::string  questObjective;
   };
 
   struct VrHealthState {
@@ -237,6 +245,16 @@ namespace dxvk {
    * \param [in] sinceRise Seconds since the rads last rose, negative: never
    */
   float vrRadiationGlow(const VrCompassConfig& config, double sinceRise);
+
+  /**
+   * \brief Shortens a text to a width, ending it with "..."
+   *
+   * \param [in] measure Width of a piece of text
+   * \returns The text, or as much of it as fits with "..." after it (cut
+   *    after a whole word when one ends in its last third)
+   */
+  std::string vrCompassEllipsize(const std::string& text, float width,
+    const std::function<float (const std::string&)>& measure);
 
   /// Rads of the full radiation meter, the deadly dose
   constexpr float VrRadiationFull = 1000.0f;
@@ -302,7 +320,10 @@ namespace dxvk {
     constexpr static uint32_t Width  = 768;
     /// The strip and markers at the top, the health bar and the meters
     /// just below them (lower when the markers are moved down)
-    constexpr static uint32_t Height = 256;
+    constexpr static uint32_t Height = 302;
+    /// Above the strip, a band for the active quest's title and objective;
+    /// the strip starts below it
+    constexpr static uint32_t QuestBand = 46;
   };
 
   enum class VrCompassMarkerKind : uint32_t {
@@ -406,7 +427,7 @@ namespace dxvk {
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,
    * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds),
-   * ap (on|off), rad (on|off), radflash (seconds).
+   * ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize.
    *
    * \returns \c false, the settings unchanged, for an unknown name or value
    */

@@ -4386,6 +4386,27 @@ namespace dxvk {
      *   entry is at +4 (entry: type byte at +4, next at +8). An interior's
      *   north is turned by ExtraNorthRotation, a float in radians at +0xC.
      */
+    /**
+     * The active quest's title and objectives (VrCompass), from the same
+     * headers: PlayerCharacter holds the active TESQuest at
+     * PlayerActiveQuest and, right after it, a tList of the
+     * BGSQuestObjective the game shows for it (node: data, next), which it
+     * fills together with the targets. The quest's TESFullName holds its
+     * title, a String (characters at +0, length as a 16 bit number at +4).
+     * A BGSQuestObjective (vtable below) has its index, its text (String),
+     * its quest and its status (bit 0 shown, bit 1 completed).
+     */
+    constexpr uintptr_t PlayerActiveQuest        = 0x6B8;
+    constexpr uintptr_t PlayerQuestObjectives    = 0x6BC;
+    constexpr uintptr_t QuestTitle               = 0x34;
+    constexpr uintptr_t GameStringLength         = 0x04;
+    constexpr uintptr_t QuestObjectiveVtable     = 0x01047088;
+    constexpr uintptr_t QuestObjectiveIndex      = 0x04;
+    constexpr uintptr_t QuestObjectiveText       = 0x08;
+    constexpr uintptr_t QuestObjectiveQuest      = 0x10;
+    constexpr uintptr_t QuestObjectiveStatus     = 0x20;
+    constexpr uint32_t  QuestObjectiveShown      = 0x01;
+    constexpr uint32_t  QuestObjectiveCompleted  = 0x02;
     constexpr uintptr_t PlayerQuestTargets       = 0x6C4;
     constexpr uintptr_t PlayerPlacedMarker       = 0x6E8;
     constexpr uintptr_t TargetRef                = 0x0C;

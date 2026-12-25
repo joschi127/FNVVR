@@ -103,6 +103,11 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   (C8D860). Shown only while there are rads (the maintainer chose this over always). While they rise it flashes
   (dim and bright four times a second, `d3d9.vrRadiationBarFlash` seconds after the last rise), as the flat HUD
   shows a pointer while radiation is taken. `d3d9.vrRadiationBar`, `d3d9.vrRadiationBarColour`.
+- Quest text (2026-12-26, the maintainer's wish): the active quest's title and its current objective, in a relatively
+  small font at the top left, in a band of the panel above the strip (the strip keeps its place; the panel grows
+  upwards). The objective is the newest one the game shows for the active quest and has not completed (PlayerCharacter
+  keeps the active quest and the list of its shown objectives, see `vr_game_addresses.h`). Long texts end in "...".
+  `d3d9.vrCompassQuestText`, `d3d9.vrCompassQuestTextSize`.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

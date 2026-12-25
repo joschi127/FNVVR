@@ -36,9 +36,14 @@ namespace dxvk {
     constexpr float TickBottom    = 28.0f;
 
     // Layout of the panel's image, in its pixels
-    constexpr float StripY        = 2.0f;    // top of the strip
-    constexpr float MarkerRowTop  = 98.0f;   // markers between this and the bottom
-    constexpr float MarkerRowEnd  = 146.0f;
+    constexpr float Band          = float(VrCompassImage::QuestBand);
+    constexpr float StripY        = Band + 2.0f;    // top of the strip
+    constexpr float MarkerRowTop  = Band + 98.0f;   // markers between this and the bottom
+    constexpr float MarkerRowEnd  = Band + 146.0f;
+    // The quest's title and objective in the band: their capitals' heights
+    constexpr float QuestTitleCap     = 16.0f;
+    constexpr float QuestObjectiveCap = 14.0f;
+    constexpr float QuestTextShare    = 0.75f;   // of the image's width at most
     constexpr float EdgeSpace     = 16.0f;   // markers held at an end stay this far inside
     constexpr float HeldAlpha     = 0.55f;   // a marker held at an end is fainter
 
@@ -701,6 +706,28 @@ namespace dxvk {
 
     list.clear();
 
+    // The active quest's title and objective at the top left, above the strip
+    if (config.questText && font && !extras.questTitle.empty()) {
+      float size     = std::clamp(config.questTextSize, 0.5f, 1.5f);
+      float capitals = std::max(font->metrics.glyph('A').ascent, 1.0f);
+      float titleScale = QuestTitleCap * size / capitals;
+      float textScale  = QuestObjectiveCap * size / capitals;
+      float room       = QuestTextShare * width - EdgeSpace;
+      float base       = 3.0f + QuestTitleCap * size;
+      std::string title = vrCompassEllipsize(extras.questTitle, room, [&] (const std::string& t) {
+        return VrPaintList::measureText(*font, t, titleScale);
+      });
+      list.drawText(*font, title, EdgeSpace, base, titleScale, colour);
+
+      if (!extras.questObjective.empty()) {
+        std::string objective = vrCompassEllipsize(extras.questObjective, room, [&] (const std::string& t) {
+          return VrPaintList::measureText(*font, t, textScale);
+        });
+        base += 0.55f * QuestTitleCap * size + QuestObjectiveCap * size;
+        list.drawText(*font, objective, EdgeSpace, std::min(base, Band - 3.0f), textScale, colour.faded(0.8f));
+      }
+    }
+
     // The right column: health, then the meters below it, in rows without gaps
     bool healthShown = config.health && health.known;
     bool apShown     = config.actionPoints && extras.actionPoints.known;
@@ -946,6 +973,11 @@ namespace dxvk {
       ok = value == "on" || value == "off";
       c.markerDistance = value == "on";
     }
+    else if (name == "questtext") {
+      ok = value == "on" || value == "off";
+      c.questText = value == "on";
+    }
+    else if (name == "questtextsize")  ok = number(0.5f, 1.5f, c.questTextSize);
     else if (name == "rad") {
       ok = value == "on" || value == "off";
       c.radiation = value == "on";
@@ -991,7 +1023,7 @@ namespace dxvk {
     deg(c.top, top, sizeof(top));
     std::snprintf(text, sizeof(text),
       "width=%g top=%g angle=%s topdeg=%s distance=%g span=%g backdrop=%s opacity=%g gap=%g gapnoband=%g quest=%g"
-      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g",
+      " stripheight=%g markersize=%g gamestrip=%s markerdistance=%s distancesize=%g ammo=%s ammostyle=%s ammolow=%g ammoreservelow=%g ammowidth=%g ammofill=%g compass=%s health=%s healthpicture=%s healthecg=%s healthecgscroll=%s healthecgbeat=%g healthecgperiod=%g healthalign=%s healthwidth=%g healthlow=%g healthcritical=%g pulse=%s pulseperiod=%g pulsebeat=%g pulsegap=%g ap=%s rad=%s radflash=%g questtext=%s questtextsize=%g",
       c.widthShare, c.topShare, angle, top, c.distance, c.span, c.backdrop ? "on" : "off",
       c.backdropOpacity, c.markerGap, c.markerGapNoBackdrop, c.questScale,
       c.stripHeight, c.markerSize, c.gameStrip ? "on" : "off", c.markerDistance ? "on" : "off", c.markerDistanceSize,
@@ -1000,7 +1032,7 @@ namespace dxvk {
       c.healthEcg ? "on" : "off", c.healthEcgScroll ? "on" : "off", c.healthEcgBeat, c.healthEcgPeriod, c.healthAlign == VrHealthAlign::Right ? "right" : "centre",
       c.healthWidth, c.healthLow, c.healthCritical, c.healthPulse ? "on" : "off",
       c.healthPulsePeriod, c.healthPulseBeat, c.healthPulseGap, c.actionPoints ? "on" : "off",
-      c.radiation ? "on" : "off", c.radiationFlash);
+      c.radiation ? "on" : "off", c.radiationFlash, c.questText ? "on" : "off", c.questTextSize);
     return text;
   }
 
@@ -1061,6 +1093,39 @@ namespace dxvk {
   }
 
 
+  std::string vrCompassEllipsize(const std::string& text, float width,
+      const std::function<float (const std::string&)>& measure) {
+    if (text.empty() || measure(text) <= width)
+      return text;
+
+    // The longest start that fits with the dots, found by halving
+    const std::string dots = "...";
+    size_t low = 0;
+    size_t high = text.size();
+
+    while (low < high) {
+      size_t mid = (low + high + 1) / 2;
+
+      if (measure(text.substr(0, mid) + dots) <= width)
+        low = mid;
+      else
+        high = mid - 1;
+    }
+
+    // After a whole word, if one ends in the last third of what fits
+    size_t cut = low;
+    size_t space = text.rfind(' ', low);
+
+    if (space != std::string::npos && space > 0 && space * 3 >= low * 2)
+      cut = space;
+
+    while (cut > 0 && (text[cut - 1] == ' ' || text[cut - 1] == ',' || text[cut - 1] == '.'))
+      cut--;
+
+    return text.substr(0, cut) + dots;
+  }
+
+
   float vrRadiationGlow(const VrCompassConfig& config, double sinceRise) {
     if (sinceRise < 0.0 || sinceRise >= double(config.radiationFlash))
       return 1.0f;
@@ -1104,9 +1169,11 @@ namespace dxvk {
     float top = config.top != 0.0f ? config.top
       : up > 1.0f ? std::clamp(config.topShare, -1.0f, 1.0f) * up : 30.0f;
 
-    // The strip's height as an angle, from its image's aspect
+    // The strip's height as an angle, from its image's aspect; the top edge
+    // is the strip's, the quest's band above it
     float height = place.angle * float(VrCompassImage::Height) / float(VrCompassImage::Width);
-    place.elevation = top - 0.5f * height;
+    float band   = place.angle * float(VrCompassImage::QuestBand) / float(VrCompassImage::Width);
+    place.elevation = top + band - 0.5f * height;
     return place;
   }
 

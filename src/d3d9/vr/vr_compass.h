@@ -83,6 +83,8 @@ namespace dxvk {
     std::vector<Target> m_targets;
     float             m_north = 0.0f;
     std::string       m_loggedTargets;
+    std::string       m_loggedQuest;
+    std::string       m_loggedObjective;
     // The player's health, read with the targets
     VrHealthState     m_health;
     // The meters below it and more, read with them
@@ -107,6 +109,8 @@ namespace dxvk {
     void readHealth(uintptr_t player);
 
     void readMeters(uintptr_t player);
+
+    void readQuest(uintptr_t player);
 
   };
 

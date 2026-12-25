@@ -65,7 +65,7 @@ TEST_CASE(compass_draws_markers_where_their_bearing_is) {
   vrPaintCompass(list, config, degrees(90.0f), markers, amber, nullptr, VrCompassPictures());
 
   float x = 0.75f * float(VrCompassImage::Width);
-  float y = 0.5f * (98.0f + 146.0f) + 8.0f;
+  float y = float(VrCompassImage::QuestBand) + 0.5f * (98.0f + 146.0f) + 8.0f;
   CHECK(test::probePaint(list, x + 0.3f, y).a > 0.9f);
   CHECK(test::probePaint(list, x - 0.25f * float(VrCompassImage::Width), y).a < 0.01f);
 }
@@ -83,7 +83,8 @@ TEST_CASE(compass_friend_marker_is_in_the_friend_colour) {
   std::vector<VrCompassMarker> markers = { { VrCompassMarkerKind::Friend, 0.0f, 'F' } };
   vrPaintCompass(list, config, 0.0f, markers, { 1.0f, 0.7f, 0.2f, 1.0f }, nullptr, VrCompassPictures());
 
-  test::PaintProbe p = test::probePaint(list, 0.5f * float(VrCompassImage::Width) + 0.3f, 120.0f);
+  test::PaintProbe p = test::probePaint(list, 0.5f * float(VrCompassImage::Width) + 0.3f,
+    float(VrCompassImage::QuestBand) + 120.0f);
   CHECK(p.a > 0.9f);
   CHECK(p.g > 0.9f && p.r < 0.1f);
 }
@@ -100,9 +101,11 @@ TEST_CASE(compass_size_and_place_follow_the_field_of_view) {
 
   // Shares of the view: 45 % of 100 degrees wide, top edge at 80 % of 45 degrees
   VrCompassPlacement place = vrCompassPlace(config, fov);
+  // The top edge is the strip's, the quest's band above it
   float height = 45.0f * float(VrCompassImage::Height) / float(VrCompassImage::Width);
+  float band   = 45.0f * float(VrCompassImage::QuestBand) / float(VrCompassImage::Width);
   CHECK_NEAR(place.angle, 45.0, 1.0e-3);
-  CHECK_NEAR(place.elevation, 36.0 - 0.5 * height, 1.0e-3);
+  CHECK_NEAR(place.elevation, 36.0 + band - 0.5 * height, 1.0e-3);
 
   // A narrower view (Virtual Desktop's reduced field of view): smaller and lower
   fov.angleLeft = degrees(-35.0f);
@@ -116,7 +119,8 @@ TEST_CASE(compass_size_and_place_follow_the_field_of_view) {
   config.top   = 20.0f;
   VrCompassPlacement fixed = vrCompassPlace(config, fov);
   CHECK_NEAR(fixed.angle, 50.0, 1.0e-4);
-  CHECK_NEAR(fixed.elevation, 20.0 - 25.0 * float(VrCompassImage::Height) / float(VrCompassImage::Width), 1.0e-3);
+  CHECK_NEAR(fixed.elevation, 20.0 + 50.0 * float(VrCompassImage::QuestBand) / float(VrCompassImage::Width)
+    - 25.0 * float(VrCompassImage::Height) / float(VrCompassImage::Width), 1.0e-3);
 
   // An unknown view
   VrCompassConfig unset;
@@ -267,7 +271,7 @@ TEST_CASE(compass_health_bar_draws_in_its_row_and_follows_the_alignment) {
     right = -1.0e9f;
 
     for (const VrPaintVertex& v : list.vertices()) {
-      CHECK(v.y >= 85.0f && v.y <= float(VrCompassImage::Height));
+      CHECK(v.y >= float(VrCompassImage::QuestBand) + 85.0f && v.y <= float(VrCompassImage::Height));
       left  = std::min(left, v.x);
       right = std::max(right, v.x);
     }
@@ -458,7 +462,7 @@ TEST_CASE(compass_ammo_counter_draws_at_the_left_end_in_the_health_row) {
 
   float left = 1.0e9f, right = -1.0e9f;
   for (const VrPaintVertex& v : list.vertices()) {
-    CHECK(v.y >= 85.0f && v.y <= float(VrCompassImage::Height));
+    CHECK(v.y >= float(VrCompassImage::QuestBand) + 85.0f && v.y <= float(VrCompassImage::Height));
     left  = std::min(left, v.x);
     right = std::max(right, v.x);
   }
@@ -702,4 +706,26 @@ TEST_CASE(compass_radiation_draws_below_the_action_points_and_flashes_while_risi
   CHECK(vrRadiationGlow(config, 1.6) == 1.0f);
   CHECK(vrSetCompassValue(config, "radflash", "0") && vrRadiationGlow(config, 0.0) == 1.0f);
   CHECK(vrDescribeCompass(config).find("rad=off radflash=0") != std::string::npos);
+}
+
+
+
+TEST_CASE(compass_quest_text_is_shortened_with_dots) {
+  // A character is 10 wide
+  auto measure = [] (const std::string& t) { return 10.0f * float(t.size()); };
+
+  CHECK(vrCompassEllipsize("Ain't That a Kick", 200.0f, measure) == "Ain't That a Kick");
+  std::string cut = vrCompassEllipsize("Find the man in the checkered coat somewhere", 200.0f, measure);
+  CHECK(measure(cut) <= 200.0f);
+  CHECK(cut.size() > 3 && cut.substr(cut.size() - 3) == "...");
+  // Cut after a whole word
+  CHECK(cut == "Find the man in...");
+  CHECK(vrCompassEllipsize("Supercalifragilistic", 100.0f, measure) == "Superca...");
+  CHECK(vrCompassEllipsize("", 10.0f, measure).empty());
+
+  VrCompassConfig config;
+  CHECK(config.questText);
+  CHECK(vrSetCompassValue(config, "questtext", "off") && !config.questText);
+  CHECK(vrSetCompassValue(config, "questtextsize", "1.2") && config.questTextSize == 1.2f);
+  CHECK(vrDescribeCompass(config).find("questtext=off questtextsize=1.2") != std::string::npos);
 }

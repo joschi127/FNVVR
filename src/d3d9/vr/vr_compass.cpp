@@ -42,6 +42,8 @@ namespace dxvk {
     // Most objective targets and teleport links looked at
     constexpr uint32_t MaxTargets = 8;
     constexpr uint32_t MaxLinks   = 64;
+    // Most objectives of the active quest looked at
+    constexpr uint32_t MaxObjectives = 32;
     // Most extra data entries walked on a cell
     constexpr uint32_t MaxExtraData = 256;
 
@@ -95,6 +97,27 @@ namespace dxvk {
       std::snprintf(line, sizeof(line), " [target %08X, %u door(s), shown %08X]",
         formId(ref), links, formId(shown));
       out += line;
+    }
+
+    // Copies a game String (BSStringT: characters, 16 bit length) into a
+    // text, only when it changed; empty when it cannot be read
+    constexpr size_t MaxGameText = 200;
+
+    void readGameString(uintptr_t string, std::string& out) {
+      uintptr_t chars  = VrGameMemory::readable(string, VrGame::GameStringLength + sizeof(uint16_t))
+        ? readField<uintptr_t>(string, 0) : 0;
+      size_t    length = chars ? std::min<size_t>(readField<uint16_t>(string, VrGame::GameStringLength), MaxGameText) : 0;
+
+      if (!length || !VrGameMemory::readable(chars, length)) {
+        out.clear();
+        return;
+      }
+
+      const char* text = reinterpret_cast<const char*>(chars);
+      length = std::find(text, text + length, '\0') - text;
+
+      if (out.size() != length || out.compare(0, length, text, length) != 0)
+        out.assign(text, length);
     }
 
     // The interior's north, from its ExtraNorthRotation; 0 outside
@@ -282,9 +305,67 @@ namespace dxvk {
   }
 
 
+  void VrCompass::readQuest(uintptr_t player) {
+    if (!player || !VrGameMemory::readable(player + VrGame::PlayerQuestObjectives, 2 * sizeof(uintptr_t))) {
+      m_extras.questTitle.clear();
+      m_extras.questObjective.clear();
+      return;
+    }
+
+    uintptr_t quest = readField<uintptr_t>(player, VrGame::PlayerActiveQuest);
+
+    if (!quest) {
+      m_extras.questTitle.clear();
+      m_extras.questObjective.clear();
+      return;
+    }
+
+    readGameString(quest + VrGame::QuestTitle, m_extras.questTitle);
+
+    // Of the objectives the game shows for it, the newest one not completed
+    uintptr_t shown = 0;
+    uint32_t  index = 0;
+    uintptr_t node  = player + VrGame::PlayerQuestObjectives;
+
+    for (uint32_t i = 0; node && i < MaxObjectives; i++) {
+      if (!VrGameMemory::readable(node, 2 * sizeof(uintptr_t)))
+        break;
+
+      uintptr_t objective = readField<uintptr_t>(node, 0);
+
+      if (objective && VrGameMemory::readable(objective, VrGame::QuestObjectiveStatus + sizeof(uint32_t))
+       && readField<uintptr_t>(objective, 0) == VrGame::QuestObjectiveVtable
+       && readField<uintptr_t>(objective, VrGame::QuestObjectiveQuest) == quest) {
+        uint32_t status = readField<uint32_t>(objective, VrGame::QuestObjectiveStatus);
+        uint32_t id     = readField<uint32_t>(objective, VrGame::QuestObjectiveIndex);
+
+        if ((status & (VrGame::QuestObjectiveShown | VrGame::QuestObjectiveCompleted)) == VrGame::QuestObjectiveShown
+         && (!shown || id >= index)) {
+          shown = objective;
+          index = id;
+        }
+      }
+
+      node = readField<uintptr_t>(node, sizeof(uintptr_t));
+    }
+
+    if (shown)
+      readGameString(shown + VrGame::QuestObjectiveText, m_extras.questObjective);
+    else
+      m_extras.questObjective.clear();
+
+    if (m_extras.questTitle != m_loggedQuest || m_extras.questObjective != m_loggedObjective) {
+      Logger::info(str::format("VR: Compass: active quest '", m_extras.questTitle, "', objective '",
+        m_extras.questObjective, "'"));
+      m_loggedQuest     = m_extras.questTitle;
+      m_loggedObjective = m_extras.questObjective;
+    }
+  }
+
+
   void VrCompass::show(bool shown, float heading, const std::vector<VrWorldTileInfo>& tiles, const VrFov& fov) {
     if (!shown || !m_available || m_failed || !(m_config.enabled || m_config.health || m_config.ammo
-     || m_config.actionPoints || m_config.radiation)) {
+     || m_config.actionPoints || m_config.radiation || m_config.questText)) {
       hide();
       return;
     }
@@ -299,6 +380,9 @@ namespace dxvk {
         readHealth(player);
 
       readMeters(player);
+
+      if (m_config.questText)
+        readQuest(player);
 
       m_ammo = VrAmmoState();
 
@@ -324,7 +408,8 @@ namespace dxvk {
 
     m_extras.radiation.glow = vrRadiationGlow(m_config, now - m_radsRose);
     bool metersShown = (m_config.actionPoints && m_extras.actionPoints.known)
-      || (m_config.radiation && m_extras.radiation.known);
+      || (m_config.radiation && m_extras.radiation.known)
+      || (m_config.questText && !m_extras.questTitle.empty() && m_images.font());
 
     if (!m_config.enabled && !healthShown && !ammoShown && !metersShown) {
       hide();
@@ -382,7 +467,8 @@ namespace dxvk {
     // Without the strip the heading does not matter
     bool sameHeading = !m_config.enabled || std::fabs(vrCompassOffset(compassHeading, m_shownHeading)) < redraw;
     bool sameExtras = m_extras.actionPoints == m_shownExtras.actionPoints
-      && m_extras.radiation == m_shownExtras.radiation;
+      && m_extras.radiation == m_shownExtras.radiation
+      && m_extras.questTitle == m_shownExtras.questTitle && m_extras.questObjective == m_shownExtras.questObjective;
     bool same = m_drawn && sameHealth && sameExtras && m_ammo == m_shownAmmo && sameHeading && markers.size() == m_shownMarkers.size();
 
     for (size_t i = 0; same && i < markers.size(); i++) {

@@ -392,8 +392,10 @@ namespace dxvk {
         renderer->m_worldTiles = nullptr;
     }
 
-    // The compass's panel also carries the health bar
-    if (panel.compass.enabled || panel.compass.health) {
+    // The compass's panel also carries the health bar, the meters, the
+    // ammunition and the quest's text
+    if (panel.compass.enabled || panel.compass.health || panel.compass.ammo || panel.compass.actionPoints
+     || panel.compass.radiation || panel.compass.questText) {
       renderer->m_compass = std::make_unique<VrCompass>(*renderer->m_painter, backend, renderer->m_gameImages);
       renderer->m_compass->setSubmitter(&renderer->m_submitter);
 
