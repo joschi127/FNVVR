@@ -88,6 +88,9 @@ namespace dxvk {
     WorldTile6,
     WorldTile7,
     WorldTile8,
+    /// The marker of the active quest's target, standing in the world (see
+    /// VrQuestMarker); right after the world tiles, so nearer panels draw over it
+    QuestMarker,
     /// The compass along the top of the view
     Compass,
     /// Screen-fixed HUD tiles of other mods, such as a co-op mod's lines of
@@ -113,10 +116,9 @@ namespace dxvk {
     PipBoyHint,
     /// The Pip-Boy's knobs and lamps, below the menu panel that shows it
     PipBoyLampBar,
-    /// The marker of the active quest's target, standing in the world (see VrQuestMarker)
-    QuestMarker,
-    /// The face buttons of the hand looked at, just above it (last: the
-    /// first left out when a runtime has too few layers)
+    /// The face buttons of the hand looked at, just above it (last: after
+    /// the world tiles, the first panel left out when a runtime has too
+    /// few layers)
     ButtonLegend,
   };
 

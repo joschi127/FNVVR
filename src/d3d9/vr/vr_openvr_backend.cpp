@@ -88,21 +88,21 @@ namespace dxvk {
     constexpr std::array<const char*, VrPanelCount> PanelOverlayKeys  = {
       "fnvvr.panel",
       "fnvvr.world.0", "fnvvr.world.1", "fnvvr.world.2", "fnvvr.world.3", "fnvvr.world.4",
-      "fnvvr.world.5", "fnvvr.world.6", "fnvvr.world.7", "fnvvr.world.8", "fnvvr.compass", "fnvvr.hud.stand",
+      "fnvvr.world.5", "fnvvr.world.6", "fnvvr.world.7", "fnvvr.world.8", "fnvvr.quest.marker", "fnvvr.compass", "fnvvr.hud.stand",
       "fnvvr.hud.head", "fnvvr.hud.wrist", "fnvvr.hud.prompt", "fnvvr.hud.charge",
       "fnvvr.hud.ammo", "fnvvr.quickwheel", "fnvvr.terminal",
-      "fnvvr.caravan.values", "fnvvr.pipboy.hint", "fnvvr.pipboy.lampbar", "fnvvr.quest.marker", "fnvvr.hud.buttons" };
+      "fnvvr.caravan.values", "fnvvr.pipboy.hint", "fnvvr.pipboy.lampbar", "fnvvr.hud.buttons" };
     constexpr std::array<const char*, VrPanelCount> PanelOverlayNames = {
       "Fallout: New Vegas",
       "Fallout: New Vegas world tile 1", "Fallout: New Vegas world tile 2", "Fallout: New Vegas world tile 3",
       "Fallout: New Vegas world tile 4", "Fallout: New Vegas world tile 5", "Fallout: New Vegas world tile 6",
       "Fallout: New Vegas world tile 7", "Fallout: New Vegas world tile 8", "Fallout: New Vegas world tile 9",
-      "Fallout: New Vegas compass", "Fallout: New Vegas conversation and chat",
+      "Fallout: New Vegas quest marker", "Fallout: New Vegas compass", "Fallout: New Vegas conversation and chat",
       "Fallout: New Vegas HUD", "Fallout: New Vegas wrist HUD",
       "Fallout: New Vegas interaction prompt", "Fallout: New Vegas power attack charge",
       "Fallout: New Vegas ammunition", "Fallout: New Vegas quick wheel", "Fallout: New Vegas console",
       "Fallout: New Vegas Caravan values", "Fallout: New Vegas Pip-Boy hint",
-      "Fallout: New Vegas Pip-Boy lamp bar", "Fallout: New Vegas quest marker", "Fallout: New Vegas button legend" };
+      "Fallout: New Vegas Pip-Boy lamp bar", "Fallout: New Vegas button legend" };
 
     // Overlay key and name of each hand's laser, indexed by VrHand. Lasers
     // are drawn over the panels.

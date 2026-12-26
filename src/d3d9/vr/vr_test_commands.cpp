@@ -22,8 +22,8 @@ namespace dxvk {
 
     const char* const PanelNames[VrPanelCount] = {
       "menu", "world0", "world1", "world2", "world3", "world4", "world5", "world6", "world7", "world8",
-      "compass", "hudstand", "hudhead", "hudwrist", "hudprompt", "hudcharge", "hudammo", "quickwheel", "terminal",
-      "caravanvalues", "pipboyhint", "pipboylampbar", "questmarker", "buttonlegend",
+      "questmarker", "compass", "hudstand", "hudhead", "hudwrist", "hudprompt", "hudcharge", "hudammo", "quickwheel", "terminal",
+      "caravanvalues", "pipboyhint", "pipboylampbar", "buttonlegend",
     };
 
     std::string lower(std::string_view s) {

@@ -55,8 +55,8 @@ that opened it.
 - Off by default and shown only when switched on, as the maintainer asked. Its
   width: `d3d9.vrButtonLegendSize` (default 0.022 m).
 - One small panel (64 x 136 pixels), drawn again only when it moves to the other
-  hand. It is the last panel: with a runtime short of layers it is the first one
-  left out.
+  hand. It is the last panel: with a runtime short of layers it is, after the world
+  tiles, the first one left out.
 
 ### The wait menu closes with Y and confirms with X
 
