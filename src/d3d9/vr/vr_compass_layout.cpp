@@ -39,9 +39,11 @@ namespace dxvk {
     constexpr float StripY        = 2.0f;    // top of the strip
     constexpr float MarkerRowTop  = 98.0f;   // markers between this and the bottom
     constexpr float MarkerRowEnd  = 146.0f;
-    // The quest's title and objective under the ammo counter: their capitals' heights
-    constexpr float QuestTitleCap     = 13.0f;
-    constexpr float QuestObjectiveCap = 11.0f;
+    // The quest's title and objective under the ammo counter: one capital
+    // height for both lines, the space above the title and the line pitch
+    constexpr float QuestTextCap  = 10.0f;
+    constexpr float QuestGap      = 9.0f;
+    constexpr float QuestLine     = 1.6f;
     constexpr float EdgeSpace     = 16.0f;   // markers held at an end stay this far inside
     constexpr float HeldAlpha     = 0.55f;   // a marker held at an end is fainter
     constexpr float DotRadius     = 6.0f;    // an actor's dot, at the full marker size
@@ -142,7 +144,7 @@ namespace dxvk {
       float light = std::clamp(config.stripHeight, 0.5f, 1.0f);
       // Below the health bar the meters' row, and left of it the quest's
       // text under the ammo counter, whichever is taller
-      float quest = 1.55f * QuestTitleCap + QuestObjectiveCap + 3.0f;
+      float quest = QuestGap + (1.0f + QuestLine) * QuestTextCap + 3.0f;
       float rows  = HealthRowHeight * light + MeterRowGap * light
                   + std::max(MeterShare * HealthRowHeight * light, quest);
       return std::min(top, float(VrCompassImage::Height) - rows - 1.0f);
@@ -739,29 +741,29 @@ namespace dxvk {
 
     list.clear();
 
-    // The active quest's title and objective in the left column, under the
-    // ammo counter's row and clear of the right column
+    // The active quest's title and objective in the left column, a little
+    // below the ammo counter's row and clear of the right column; both lines
+    // in the same font, size and colour
     if (config.questText && font && !extras.questTitle.empty()) {
       float size     = std::clamp(config.questTextSize, 0.5f, 1.5f);
       float capitals = std::max(font->metrics.glyph('A').ascent, 1.0f);
-      float titleScale = QuestTitleCap * size / capitals;
-      float textScale  = QuestObjectiveCap * size / capitals;
+      float scale      = QuestTextCap * size / capitals;
       float group      = std::clamp(config.healthWidth, 0.1f, 1.0f) * width;
       float columnLeft = config.healthAlign == VrHealthAlign::Right
         ? width - EdgeSpace - group : 0.5f * (width - group);
       float room       = columnLeft - 3.0f * EdgeSpace;
-      float base       = meterRowTop(config, width) + QuestTitleCap * size;
+      float base       = meterRowTop(config, width) + QuestGap + QuestTextCap * size;
       std::string title = vrCompassEllipsize(extras.questTitle, room, [&] (const std::string& t) {
-        return VrPaintList::measureText(*font, t, titleScale);
+        return VrPaintList::measureText(*font, t, scale);
       });
-      list.drawText(*font, title, EdgeSpace, base, titleScale, colour);
+      list.drawText(*font, title, EdgeSpace, base, scale, colour);
 
       if (!extras.questObjective.empty()) {
         std::string objective = vrCompassEllipsize(extras.questObjective, room, [&] (const std::string& t) {
-          return VrPaintList::measureText(*font, t, textScale);
+          return VrPaintList::measureText(*font, t, scale);
         });
-        base += 0.55f * QuestTitleCap * size + QuestObjectiveCap * size;
-        list.drawText(*font, objective, EdgeSpace, std::min(base, height - 3.0f), textScale, colour.faded(0.8f));
+        base += QuestLine * QuestTextCap * size;
+        list.drawText(*font, objective, EdgeSpace, std::min(base, height - 3.0f), scale, colour);
       }
     }
 

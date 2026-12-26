@@ -140,7 +140,9 @@ namespace dxvk {
     /// hidden without rads (the action points keep their place). While the rads rise and for
     /// radiationFlash seconds after, it flashes.
     /// The active quest's title and its current objective, small, in the
-    /// left column under the ammo counter; questTextSize is a factor of its size
+    /// left column a little below the ammo counter, both lines in one font,
+    /// size and colour; questTextSize is a factor of its size. Off: neither
+    /// read from the game nor drawn
     bool     questText          = true;
     float    questTextSize      = 1.0f;
     bool     radiation          = true;

@@ -116,6 +116,9 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   slightly smaller font, so that the strip stays where it was; the action points and the radiation share one smaller
   row below the health bar, side by side (each half its width, action points left, radiation right; an empty half
   when there are no rads); the radiation bar is red (E0705A) instead of yellow green.
+- After the second screenshot (2026-12-26, the maintainer): the quest's text a bit smaller again, both lines (title
+  and objective) in one font, size and colour, and some space between the ammo counter and the text. It stays
+  switchable with `d3d9.vrCompassQuestText` (default on).
 - Friends' distance (2026-12-26, the maintainer's wish): friends' markers show their distance too, after the
   initial (`d3d9.vrCompassFriendDistance`). All distances a bit smaller: `d3d9.vrCompassDistanceSize` 1.2 instead
   of 1.5 (with the smaller panel about two thirds of their size before).
