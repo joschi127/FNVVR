@@ -146,6 +146,11 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   Then a thin bar under the friend's name on the world tile and under their mark on the compass shows it, in the
   player's health bar colours (green, yellow below 50 %, red below 25 %, the same options). Drawn anew in steps
   of 2 %. `d3d9.vrFriendHealth`.
+- Friend's mark as a figure (2026-12-26, the maintainer, after a screenshot where the mark, the initial, the distance
+  and the health bar sat on top of each other): instead of the game's mark of a person, a small person drawn by FNVVR,
+  a round head over shoulders, with the initial small and dark inside the upper body; the health bar thin and as wide
+  as the figure right under it; the distance beside it with the same gap as the quest arrow's. The name plates over
+  friends show the same figure under the name.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

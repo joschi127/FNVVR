@@ -42,7 +42,7 @@ SetUIFloat "HUDMainMenu/MyMark/user5" 1
   phosphor screen, the same as their mark on the compass); in a colour of its own (a downed friend's red) it is
   drawn in `d3d9.vrFriendAlertColour`, a red like the Pip-Boy's lamps. The image stands on the anchor: text and
   mark are above it. A last line that is only `v` (the flat screen's pointer under a name) is
-  replaced by the friend's mark of the compass.
+  replaced by the friend's mark of the compass (a small person with the initial of the first line).
 - A person's health (`user7` from 0 to 1) is a thin bar under the name and under their mark on the compass, in the
   colours of the player's health bar: green, yellow below half (`d3d9.vrHealthBarLow`), red below a quarter
   (`d3d9.vrHealthBarCritical`); a faint track shows the rest. Without `user7`, or with a negative value, there is no

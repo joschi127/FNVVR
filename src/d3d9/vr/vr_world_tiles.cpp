@@ -5,6 +5,7 @@
 
 #include "../../util/log/log.h"
 
+#include "vr_compass_layout.h"
 #include "vr_game_addresses.h"
 #include "vr_game_memory.h"
 #include "vr_math.h"
@@ -22,13 +23,6 @@ namespace dxvk {
     constexpr uint32_t ImageWidth  = 512;
     constexpr uint32_t ImageHeight = 160;
 
-    // A person's mark: the compass's mark of a friend, the game's mark of a
-    // person (32 x 32, the mark covers x 3 to 13, y 3 to 28)
-    constexpr char     PersonPicture[] = "interface\\hud\\glow_hud_tick_mark.dds";
-    constexpr float    MarkCentreX = 8.0f;
-    constexpr float    MarkTop     = 3.0f;
-    constexpr float    MarkBottom  = 28.0f;
-    constexpr float    MarkSize    = 32.0f;
     // Height of the capitals, in pixels of the image
     constexpr float    Capitals    = 30.0f;
 
@@ -395,18 +389,21 @@ namespace dxvk {
     }
 
     if (mark) {
-      const VrImage* picture = m_images.picture(PersonPicture);
+      // The compass's mark of a friend, with the initial of their name
       float height = 0.8f * lineStep;
       float top    = bottom + 0.1f * lineStep;
-      float x      = 0.5f * float(ImageWidth);
+      char initial = 0;
 
-      if (picture) {
-        float s = height / (MarkBottom - MarkTop);
-        m_list.drawImage(*picture, VrPaintImageUse::Shape, x - MarkCentreX * s, top - MarkTop * s,
-          x + (MarkSize - MarkCentreX) * s, top + (MarkSize - MarkTop) * s, 0.0f, 0.0f, 1.0f, 1.0f, info.colour);
-      } else {
-        m_list.fillRect(x - 0.06f * height, top, x + 0.06f * height, top + height, info.colour);
+      if (!lines.empty()) {
+        for (char ch : lines.front()) {
+          if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
+            initial = (ch >= 'a' && ch <= 'z') ? char(ch - 'a' + 'A') : ch;
+            break;
+          }
+        }
       }
+
+      vrPaintFriendFigure(m_list, 0.5f * float(ImageWidth), top, height, info.colour, font, initial);
     }
 
     if (!slot.panel->paint(m_list)) {

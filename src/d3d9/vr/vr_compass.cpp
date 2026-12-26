@@ -19,7 +19,6 @@ namespace dxvk {
     constexpr char StripPicture[]  = "interface\\hud\\glow_hud_comp_direction_strip.dds";
     constexpr char QuestPicture[]  = "interface\\hud\\glow_hud_compass_objective_marker.dds";
     constexpr char CustomPicture[] = "interface\\hud\\glow_hud_compass_pc_marker.dds";
-    constexpr char PersonPicture[] = "interface\\hud\\glow_hud_tick_mark.dds";
     constexpr char HealthPicture[] = "interface\\main\\glow_hp_bar.dds";
 
     // ActorValueOwner::GetActorFloatValue and GetBaseActorFloatValue
@@ -638,7 +637,6 @@ namespace dxvk {
       pictures.strip  = m_config.gameStrip ? m_images.picture(StripPicture) : nullptr;
       pictures.quest  = m_images.picture(QuestPicture);
       pictures.custom = m_images.picture(CustomPicture);
-      pictures.person = m_images.picture(PersonPicture);
       pictures.healthBar = m_config.health && m_config.healthPicture ? m_images.picture(HealthPicture) : nullptr;
 
       vrPaintCompass(m_list, m_config, compassHeading, markers, VrGameImages::hudColour(), m_images.font(),

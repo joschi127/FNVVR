@@ -323,8 +323,6 @@ namespace dxvk {
     const VrImage* quest  = nullptr;
     /// The player's own marker, the same arrow hollow
     const VrImage* custom = nullptr;
-    /// The mark of a person (the game tints it per kind of actor)
-    const VrImage* person = nullptr;
     /// The HP meter: a line with tick marks
     const VrImage* healthBar = nullptr;
   };
@@ -345,7 +343,7 @@ namespace dxvk {
     Quest,
     /// The marker the player placed on the map: the game's hollow arrow
     Custom,
-    /// A friend in co-op: the game's mark of a person, in green, with their initial
+    /// A friend in co-op: a green ring with their initial inside
     Friend,
     /// Another living actor near by: a small dot, red when hostile to the player
     Hostile,
@@ -408,6 +406,24 @@ namespace dxvk {
    * decimal ("1.2km"); empty for a negative distance.
    */
   std::string vrCompassDistanceText(int32_t metres);
+
+  /**
+   * \brief A friend's mark: a small person, a round head over shoulders,
+   *    with the initial small and dark inside the upper body
+   *
+   * The compass and the name plates over friends draw the same mark.
+   * \param [in] cx Horizontal centre, in pixels
+   * \param [in] top Top of the head, in pixels
+   * \param [in] height Height of the whole mark; it is vrFriendFigureWidth wide
+   * \param [in] initial The initial, or 0 for none
+   */
+  void vrPaintFriendFigure(VrPaintList& list, float cx, float top, float height, const VrColour& colour,
+    const VrPaintFont* font, char initial);
+
+  /**
+   * \brief Width of a friend's mark of the given height
+   */
+  float vrFriendFigureWidth(float height);
 
   /**
    * \brief The distance as the compass redraws it: whole metres below 100,
