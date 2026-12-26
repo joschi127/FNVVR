@@ -10,7 +10,7 @@ game actions only work during gameplay, and menu actions only work in menus.
 | --- | --- |
 | Left stick | Move |
 | Left stick click | Sneak |
-| Right stick | Turn; hold downward to open the quick wheel, move the right hand to an item and release to use it |
+| Right stick | Turn; pull down to toggle sneaking; hold upward to open the quick wheel (downward with physical crouching), move the right hand to an item and release to use it; with `d3d9.vrStickUpJump` pushing up jumps instead |
 | Right stick click | V.A.T.S. |
 | Right trigger | Attack |
 | Left trigger | Manual magazine handling: take the magazine out, reach behind the left shoulder for a new one, then guide it into the weapon |
@@ -31,7 +31,8 @@ press B to go back. The left stick navigates, the right stick scrolls or perform
 secondary menu actions, X is alternate, and Y is option. Use the left grip for
 the previous tab or the right grip for the next tab. In the Pip-Boy inventory,
 hold the right grip (the game's RB input) and use the left stick to assign a
-highlighted item to a hotkey slot.
+highlighted item to a hotkey slot. In the wait menu, Y closes it as B does and X
+waits as A does.
 
 ## Trigger and grip sensitivity
 

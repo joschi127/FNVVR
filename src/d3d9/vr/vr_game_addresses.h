@@ -1072,6 +1072,12 @@ namespace dxvk {
     constexpr uint32_t  CompanionWheelMenuId = 0x433;
 
     /**
+     * SleepWaitMenu, the menu to wait or sleep, which the Wait control opens
+     * (kMenuType_SleepWait in xNVSE, 1012).
+     */
+    constexpr uint32_t  SleepWaitMenuId      = 0x3F4;
+
+    /**
      * The mini-games' scenes shown in the eye images, see
      * findings/minigames.md: each menu's instance, its camera (NiCamera*,
      * from the model of the casino tables) and the state field of each.

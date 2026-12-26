@@ -162,8 +162,9 @@ namespace dxvk {
     constexpr float   ReleaseHaptic          = 0.1f;
     constexpr int64_t GrabHapticDuration     = 20'000'000;
 
-    // The quick wheel opens with the right stick pushed this far down, and
-    // stays open while it is pushed at least this far any way
+    // The quick wheel opens with the right stick pushed this far down (or
+    // up, see vrChooseQuickWheelStick), and stays open while it is pushed
+    // at least this far any way
     constexpr float   WheelOpenDeflection    = 0.6f;
     constexpr float   WheelKeepDeflection    = 0.3f;
 
@@ -366,11 +367,22 @@ namespace dxvk {
     renderer->m_pipBoyHint->setSubmitter(&renderer->m_submitter);
     renderer->m_pipBoyLampBar = std::make_unique<VrPipBoyLampBar>(*renderer->m_painter, backend, renderer->m_gameImages);
     renderer->m_pipBoyLampBar->setSubmitter(&renderer->m_submitter);
+
+    if (panel.buttonLegend) {
+      renderer->m_buttonLegend = std::make_unique<VrButtonLegend>(*renderer->m_painter, backend,
+        renderer->m_gameImages, panel.buttonLegendSize);
+      renderer->m_buttonLegend->setSubmitter(&renderer->m_submitter);
+      Logger::info("VR: The button legend is on (d3d9.vrButtonLegend), it shows above the hand looked at");
+    }
     renderer->m_pipBoyArmTexture = std::make_unique<VrPipBoyArmTexture>(device);
     renderer->m_caravanValues = std::make_unique<VrCaravanValues>(*renderer->m_painter, backend, renderer->m_gameImages);
 
     renderer->m_controls.setVoiceGestureMode(panel.voiceGesture);
     renderer->m_controls.setQuicksaveGesture(panel.quicksaveGesture && VrMenuCursor::quicksaveAvailable());
+    renderer->m_controls.setStickUpJump(panel.stickUpJump);
+
+    if (panel.stickUpJump)
+      Logger::info("VR: Pushing the right stick up jumps (d3d9.vrStickUpJump)");
 
     renderer->m_recenterKey    = VrHotkey(panel.recenterKey);
     renderer->m_recenteredText = texts.text("recenter.done", "Recentered");
@@ -1098,6 +1110,14 @@ namespace dxvk {
     else
       hideHandHud();
 
+    // In game only: the menus have their own button hints
+    if (m_buttonLegend) {
+      if (state == VrGameStateKind::InGame && input.hasActions)
+        m_buttonLegend->update(m_hasHeadPose ? &m_headPose : nullptr, input.controllers.data(), dt);
+      else
+        m_buttonLegend->hide();
+    }
+
     showWorldHud(views);
 
     // A menu keeps its last image for a frame where it was not drawn. The
@@ -1293,6 +1313,7 @@ namespace dxvk {
 
     m_controls.setDialogueShown(stereo && m_dialogueSpeaker);
     m_controls.setCompanionWheelShown(stereo && VrMenuCursor::companionWheelShown());
+    m_controls.setWaitMenuShown(VrMenuCursor::sleepWaitShown());
     m_controls.setTerminalPanel(terminal);
 
     // The fingertip measured on the Pip-Boy drawn in the previous frame;
@@ -1915,21 +1936,34 @@ namespace dxvk {
 
     const VrVector2& stick = input.actions.turn;
 
+    // Pulling the stick down sneaks, so the wheel opens with it pushed up,
+    // or not at all when that jumps
+    VrQuickWheelStick way = vrChooseQuickWheelStick(m_controls.rightStickDownSneaks(), m_controls.stickUpJump());
+
+    if (way != m_wheelStick || !m_wheelStickLogged) {
+      Logger::info(way == VrQuickWheelStick::Down
+        ? "VR: The quick wheel opens with the right stick pulled down"
+        : way == VrQuickWheelStick::Up
+          ? "VR: The quick wheel opens with the right stick pushed up (pulling it down sneaks)"
+          : "VR: The right stick does not open the quick wheel (down sneaks, up jumps)");
+      m_wheelStick = way;
+      m_wheelStickLogged = true;
+    }
+
     // While Just Loot Menu's list is at the right hand, its stick scrolls
     // the list. The wheel opens again once the stick was let go, so that
-    // scrolling down to the list's end does not open it.
+    // scrolling to the list's end does not open it.
     if (m_promptShown && m_promptShowsLootList && m_promptAt == VrHand::Right)
       m_wheelWaitsForStick = true;
-    else if (stick.y > -WheelOpenDeflection)
+    else if (std::abs(stick.y) < WheelOpenDeflection)
       m_wheelWaitsForStick = false;
 
     VrQuickWheelInput wheel;
     wheel.head = tracked ? &m_headPose : nullptr;
     wheel.hand = tracked ? &right.gripPose : nullptr;
     wheel.manualReload = m_manualReload && m_manualReload->enabled();
-    wheel.held = m_quickWheel->isOpen()
-      ? std::sqrt(stick.x * stick.x + stick.y * stick.y) >= WheelKeepDeflection
-      : stick.y <= -WheelOpenDeflection && !m_wheelWaitsForStick;
+    wheel.held = vrQuickWheelStickHeld(stick, way, m_quickWheel->isOpen(), WheelOpenDeflection, WheelKeepDeflection)
+      && (m_quickWheel->isOpen() || !m_wheelWaitsForStick);
 
     switch (m_quickWheel->update(wheel)) {
       case VrQuickWheelEvent::Opened:

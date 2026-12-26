@@ -35,6 +35,7 @@
 #include "vr_hand_throw.h"
 #include "vr_holster.h"
 #include "vr_ammo_label.h"
+#include "vr_button_legend.h"
 #include "vr_pipboy_hint.h"
 #include "vr_pipboy_lamp_bar.h"
 #include "vr_pipboy_lamp_bar_layout.h"
@@ -133,6 +134,12 @@ namespace dxvk {
     bool                     quicksaveGesture = true;
     /// The quick wheel on the right stick pulled down (d3d9.vrQuickWheel)
     bool                     quickWheel = true;
+    /// The right stick pushed up jumps (d3d9.vrStickUpJump)
+    bool                     stickUpJump = false;
+    /// The face buttons above the hand looked at (d3d9.vrButtonLegend), and
+    /// their width in metres (d3d9.vrButtonLegendSize)
+    bool                     buttonLegend = false;
+    float                    buttonLegendSize = VrButtonLegendLayout::DefaultWidth;
     /// Keys FNVVR reads itself (virtual-key codes, 0 = none): recenter the view,
     /// quicksave (d3d9.vrRecenterKey, d3d9.vrQuicksaveKey)
     int                      recenterKey  = 0;
@@ -516,6 +523,9 @@ namespace dxvk {
     bool   m_loggedLootList      = false;
     bool   m_loggedLeftLootList  = false;
     bool   m_wheelWaitsForStick  = false;
+    // Way the right stick opened the quick wheel on the last frame, to log a change
+    VrQuickWheelStick m_wheelStick = VrQuickWheelStick::Down;
+    bool   m_wheelStickLogged    = false;
     bool   m_loggedWrist      = false;
     bool   m_loggedPrompt     = false;
     bool   m_loggedLeftPrompt = false;
@@ -577,6 +587,7 @@ namespace dxvk {
     std::unique_ptr<VrAmmoLabel>        m_ammoLabel;
     std::unique_ptr<VrPipBoyHint>       m_pipBoyHint;
     std::unique_ptr<VrPipBoyLampBar>    m_pipBoyLampBar;
+    std::unique_ptr<VrButtonLegend>     m_buttonLegend;
     std::unique_ptr<VrPipBoyArmTexture> m_pipBoyArmTexture;
     // The rectangle around the panel that holds the sign and the lamp bar,
     // which the lasers click, and the trigger held on it in the last frame

@@ -5,26 +5,28 @@
 
 namespace dxvk {
 
-  bool VrRightStickSneak::update(const VrVector2& stick, bool allowed, float dt) {
+  bool VrRightStickFlick::update(const VrVector2& stick, bool allowed, float dt) {
     float step = std::max(dt, 0.0f);
+    // Deflection along the flick's direction, and across it
+    float along = m_sign * stick.y;
 
     if (!allowed) {
       m_pulseTime = 0.0f;
 
-      if (stick.y <= -PressThreshold)
+      if (along >= PressThreshold)
         m_armed = false;
-      else if (stick.y >= -ReleaseThreshold)
+      else if (along <= ReleaseThreshold)
         m_armed = true;
 
       return false;
     }
 
     if (m_armed
-     && stick.y <= -PressThreshold
-     && -stick.y >= ConeRatio * std::abs(stick.x)) {
+     && along >= PressThreshold
+     && along >= ConeRatio * std::abs(stick.x)) {
       m_armed     = false;
       m_pulseTime = PulseDuration;
-    } else if (!m_armed && stick.y >= -ReleaseThreshold) {
+    } else if (!m_armed && along <= ReleaseThreshold) {
       m_armed = true;
     }
 
@@ -37,9 +39,32 @@ namespace dxvk {
   }
 
 
-  void VrRightStickSneak::reset() {
+  void VrRightStickFlick::reset() {
     m_armed     = true;
     m_pulseTime = 0.0f;
+  }
+
+
+  VrQuickWheelStick vrChooseQuickWheelStick(bool downSneaks, bool upJumps) {
+    if (!downSneaks)
+      return VrQuickWheelStick::Down;
+
+    return upJumps ? VrQuickWheelStick::None : VrQuickWheelStick::Up;
+  }
+
+
+  bool vrQuickWheelStickHeld(const VrVector2& stick, VrQuickWheelStick way, bool open,
+      float openDeflection, float keep) {
+    if (open)
+      return std::sqrt(stick.x * stick.x + stick.y * stick.y) >= keep;
+
+    switch (way) {
+      case VrQuickWheelStick::Down: return stick.y <= -openDeflection;
+      case VrQuickWheelStick::Up:   return stick.y >=  openDeflection;
+      case VrQuickWheelStick::None: break;
+    }
+
+    return false;
   }
 
 

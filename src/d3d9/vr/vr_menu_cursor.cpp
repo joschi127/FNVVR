@@ -266,6 +266,11 @@ namespace dxvk {
   }
 
 
+  bool VrMenuCursor::sleepWaitShown() {
+    return g_installed && isMenuActive(VrGame::SleepWaitMenuId);
+  }
+
+
   bool VrMenuCursor::quicksaveAvailable() {
     return g_installed && g_quicksaveFound;
   }

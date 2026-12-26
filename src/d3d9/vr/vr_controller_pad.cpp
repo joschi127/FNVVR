@@ -222,6 +222,19 @@ namespace dxvk {
   }
 
 
+  void vrApplyWaitMenuButtons(VrActionState& actions) {
+    if (actions.isPressed(VrAction::MenuOption)) {
+      actions.setPressed(VrAction::MenuOption, false);
+      actions.setPressed(VrAction::MenuBack,   true);
+    }
+
+    if (actions.isPressed(VrAction::MenuAlternate)) {
+      actions.setPressed(VrAction::MenuAlternate, false);
+      actions.setPressed(VrAction::MenuSelect,    true);
+    }
+  }
+
+
   void vrApplyMinigamePad(VrPadState& pad, const VrMinigamePad& minigame) {
     if (minigame.noShoulders)
       pad.buttons &= ~uint16_t(VrGamepadButton::LeftShoulder | VrGamepadButton::RightShoulder);

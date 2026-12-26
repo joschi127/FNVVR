@@ -194,6 +194,15 @@ namespace dxvk {
     }
 
     /**
+     * \brief Makes Y close and X confirm, see vrApplyWaitMenuButtons
+     *
+     * \param [in] shown Whether the menu to wait or sleep is shown
+     */
+    void setWaitMenuShown(bool shown) {
+      m_waitMenuShown = shown;
+    }
+
+    /**
      * \brief Makes A and X click with the right and left lasers
      *
      * \param [in] shown Whether the companion wheel is shown, where A
@@ -327,6 +336,28 @@ namespace dxvk {
     /**
      * \brief Switches the quicksave gesture on or off (d3d9.vrQuicksaveGesture)
      */
+    /**
+     * \brief Makes the right stick pushed up jump, as pulling it down sneaks
+     *
+     * \param [in] on Whether the flick jumps (d3d9.vrStickUpJump)
+     */
+    void setStickUpJump(bool on) {
+      m_stickUpJump = on;
+    }
+
+    bool stickUpJump() const {
+      return m_stickUpJump;
+    }
+
+    /**
+     * \brief Whether pulling the right stick down sneaks
+     *
+     * It does unless the player sneaks by crouching (d3d9.vrPhysicalSneak).
+     */
+    bool rightStickDownSneaks() const {
+      return !(m_sneak && m_sneak->physical());
+    }
+
     void setQuicksaveGesture(bool on) {
       m_quicksaveGesture = on;
     }
@@ -483,6 +514,8 @@ namespace dxvk {
     std::unique_ptr<VrSneak>    m_sneak;
     std::unique_ptr<VrSprint>   m_sprint;
     VrRightStickSneak           m_rightStickSneak;
+    VrRightStickFlick           m_rightStickJump { true };
+    bool                        m_stickUpJump = false;
     bool                        m_cameraFollowsHead = false;
     VrActionFilter              m_filter;
     VrVoiceGesture              m_voice;
@@ -508,6 +541,7 @@ namespace dxvk {
     VrPointerSurfaceState       m_pointerSurfaceState;
     bool                        m_hotKeyWheelShown = false;
     bool                        m_dialogueShown = false;
+    bool                        m_waitMenuShown = false;
     bool                        m_companionWheelShown = false;
     bool                        m_menuBack = false;
     bool                        m_menuBackDown = false;

@@ -161,6 +161,15 @@ namespace dxvk {
       && !(m_lootListShown && m_lootListHand == VrHand::Right);
     bool rightStickSneak = m_rightStickSneak.update(actions.turn, rightStickFree, dt);
 
+    // Pushing the right stick up jumps under the same rules, also with the
+    // physical crouch, but not while the head is down in it
+    bool rightStickJumpFree = inGame
+      && m_stickUpJump
+      && !(m_sneak && m_sneak->crouched())
+      && !m_rightStickTaken
+      && !(m_lootListShown && m_lootListHand == VrHand::Right);
+    bool rightStickJump = m_rightStickJump.update(actions.turn, rightStickJumpFree, dt);
+
     const VrPanelPlacement* panel = nullptr;
 
     if (m_context == VrInputContext::Menu && input.hasActions && VrMenuCursor::pointerAllowed())
@@ -171,6 +180,10 @@ namespace dxvk {
     // game as that trigger while the left laser points at the panel; A
     // stays the gamepad's A away from the wheel's options.
     bool menu = m_context == VrInputContext::Menu;
+
+    if (menu && m_waitMenuShown)
+      vrApplyWaitMenuButtons(actions);
+
     bool leftTrigger  = actions.isPressed(VrAction::MenuLeftTrigger);
     bool rightTrigger = actions.isPressed(VrAction::MenuRightTrigger);
     bool xClicks = menu && (m_dialogueShown || m_companionWheelShown)
@@ -293,6 +306,9 @@ namespace dxvk {
       || (m_sprint && m_sprint->holdsStandUp())))
       vrPressGameControl(pad, VrGameControl::Sneak, gameBindings());
 
+    if (m_context == VrInputContext::Game && rightStickJump)
+      vrPressGameControl(pad, VrGameControl::Jump, gameBindings());
+
     // The game switches the light once its Pip-Boy control is held long
     // enough, and does not open the Pip-Boy on that release
     if (m_filter.holdsPipBoyControl() && m_context == VrInputContext::Game)
@@ -307,6 +323,7 @@ namespace dxvk {
           VrActionState&        actions,
           float                 dt) {
     m_rightStickSneak.update(actions.turn, false, dt);
+    m_rightStickJump.update(actions.turn, false, dt);
 
     bool back = actions.isPressed(VrAction::MenuBack);
     m_terminalBack     = back && !m_terminalBackDown;

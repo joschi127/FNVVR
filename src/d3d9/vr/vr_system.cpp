@@ -239,6 +239,13 @@ namespace dxvk {
     // The quick wheel; off, pulling the right stick down only sneaks
     panel.quickWheel = config.getOption<bool>("d3d9.vrQuickWheel", panel.quickWheel);
 
+    // Pushing the right stick up jumps, as pulling it down sneaks
+    panel.stickUpJump = config.getOption<bool>("d3d9.vrStickUpJump", panel.stickUpJump);
+
+    // The face buttons above the hand looked at, for players new to the controllers
+    panel.buttonLegend     = config.getOption<bool>("d3d9.vrButtonLegend", panel.buttonLegend);
+    panel.buttonLegendSize = std::clamp(config.getOption<float>("d3d9.vrButtonLegendSize", panel.buttonLegendSize), 0.01f, 0.1f);
+
     // Keys FNVVR reads itself, whatever window is in front: recenter the view, quicksave
     auto hotkey = [&] (const char* name) {
       std::string text = config.getOption<std::string>(name, "");

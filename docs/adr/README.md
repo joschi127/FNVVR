@@ -36,3 +36,4 @@ reverse-engineering material.
 | [0009](0009-spectator-view.md) | A spectator view on the monitor: one eye, cropped, with the HUD off, in 2D or as in VR | Accepted |
 | [0010](0010-sprint-and-right-stick-sneak.md) | VR sprinting on left stick click and right-stick-down sneak shortcut | Accepted |
 | [0011](0011-keys-read-by-fnvvr.md) | Recenter and quicksave keys read by FNVVR | Accepted |
+| [0012](0012-more-controller-shortcuts.md) | More controller shortcuts: right stick up jumps, quick wheel up, button legend, wait menu buttons | Accepted |

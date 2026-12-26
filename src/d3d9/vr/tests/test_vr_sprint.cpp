@@ -65,6 +65,66 @@ TEST_CASE(right_stick_sneak_ignores_diagonal_turns_and_disallowed_pulls) {
 }
 
 
+TEST_CASE(right_stick_jump_triggers_once_per_up_push_and_ignores_down_pulls) {
+  VrRightStickFlick jump(true);
+
+  // Pulling down, slight deflection and diagonal turns do not jump
+  CHECK(!jump.update({ 0.0f, -0.9f }, true, Frame));
+  CHECK(!jump.update({ 0.0f, 0.0f }, true, Frame));
+  CHECK(!jump.update({ 0.0f, 0.5f }, true, Frame));
+  CHECK(!jump.update({ 0.7f, 0.7f }, true, Frame));
+  CHECK(!jump.update({ 0.0f, 0.0f }, true, Frame));
+
+  // Pushing straight up holds the control for one pulse
+  int held = 0;
+
+  while (jump.update({ 0.0f, 0.8f }, true, Frame))
+    held++;
+
+  CHECK(held >= int(VrRightStickFlick::PulseDuration / Frame) - 1);
+  CHECK(held <= int(VrRightStickFlick::PulseDuration / Frame) + 2);
+
+  for (int i = 0; i < 30; i++)
+    CHECK(!jump.update({ 0.0f, 0.9f }, true, Frame));
+
+  // Released past the hysteresis it jumps again
+  CHECK(!jump.update({ 0.0f, 0.2f }, true, Frame));
+  CHECK(jump.update({ 0.0f, 0.8f }, true, Frame));
+
+  // A push while not allowed waits for the stick to come back
+  VrRightStickFlick other(true);
+  CHECK(!other.update({ 0.0f, 0.9f }, false, Frame));
+  CHECK(!other.update({ 0.0f, 0.9f }, true, Frame));
+  CHECK(!other.update({ 0.0f, 0.0f }, true, Frame));
+  CHECK(other.update({ 0.0f, 0.9f }, true, Frame));
+
+  // The sneak flick ignores pushes up
+  VrRightStickSneak sneak;
+  CHECK(!sneak.update({ 0.0f, 0.9f }, true, Frame));
+}
+
+
+TEST_CASE(quick_wheel_opens_up_while_down_sneaks_and_not_at_all_when_up_jumps) {
+  CHECK(vrChooseQuickWheelStick(false, false) == VrQuickWheelStick::Down);
+  CHECK(vrChooseQuickWheelStick(false, true)  == VrQuickWheelStick::Down);
+  CHECK(vrChooseQuickWheelStick(true,  false) == VrQuickWheelStick::Up);
+  CHECK(vrChooseQuickWheelStick(true,  true)  == VrQuickWheelStick::None);
+
+  // Closed: only the chosen way opens it
+  CHECK(vrQuickWheelStickHeld({ 0.0f, 0.7f }, VrQuickWheelStick::Up, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, -0.7f }, VrQuickWheelStick::Up, false, 0.6f, 0.3f));
+  CHECK(vrQuickWheelStickHeld({ 0.0f, -0.7f }, VrQuickWheelStick::Down, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, 0.7f }, VrQuickWheelStick::Down, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, 1.0f }, VrQuickWheelStick::None, false, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.0f, -1.0f }, VrQuickWheelStick::None, false, 0.6f, 0.3f));
+
+  // Open: held any way past the keeping deflection, to pick a cell
+  CHECK(vrQuickWheelStickHeld({ 0.0f, -0.4f }, VrQuickWheelStick::Up, true, 0.6f, 0.3f));
+  CHECK(vrQuickWheelStickHeld({ 0.35f, 0.0f }, VrQuickWheelStick::Up, true, 0.6f, 0.3f));
+  CHECK(!vrQuickWheelStickHeld({ 0.1f, 0.1f }, VrQuickWheelStick::Up, true, 0.6f, 0.3f));
+}
+
+
 TEST_CASE(sprint_toggle_starts_drains_ap_and_stops_on_release_or_second_press) {
   VrSprintRules sprint;
 

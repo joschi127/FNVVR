@@ -52,6 +52,13 @@ namespace dxvk {
     }
 
     /**
+     * \brief Whether the player sneaks by crouching and the head is down
+     */
+    bool crouched() const {
+      return m_config.physical && m_crouch.crouched();
+    }
+
+    /**
      * \brief Takes the head's height for a frame
      *
      * Called once per frame, before the next player update.
