@@ -104,14 +104,18 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   (dim and bright four times a second, `d3d9.vrRadiationBarFlash` seconds after the last rise), as the flat HUD
   shows a pointer while radiation is taken. `d3d9.vrRadiationBar`, `d3d9.vrRadiationBarColour`.
 - Quest text (2026-12-26, the maintainer's wish): the active quest's title and its current objective, in a relatively
-  small font at the top left, in a band of the panel above the strip (the strip keeps its place; the panel grows
-  upwards). The objective is the newest one the game shows for the active quest and has not completed (PlayerCharacter
+  small font in the left column under the ammo counter (first planned above the strip; the maintainer moved it there
+  after the first screenshot so that the compass keeps its place, and asked for a slightly smaller font). The objective is the newest one the game shows for the active quest and has not completed (PlayerCharacter
   keeps the active quest and the list of its shown objectives, see `vr_game_addresses.h`). Long texts end in "...".
   `d3d9.vrCompassQuestText`, `d3d9.vrCompassQuestTextSize`.
 - Smaller (2026-12-26): with the meters and the quest's text more is on the panel, so the maintainer asked for
   everything on it at about 80 percent of its size. The default width is now 0.42 of the field of view (80 percent
   of 0.53); strip, markers, health, meters, ammunition and texts are drawn in the panel's image, so they all shrink
   by the same factor and keep their proportions.
+- After the first screenshot (2026-12-26, the maintainer): the quest's text moved under the ammo counter in a
+  slightly smaller font, so that the strip stays where it was; the action points and the radiation share one smaller
+  row below the health bar, side by side (each half its width, action points left, radiation right; an empty half
+  when there are no rads); the radiation bar is red (E0705A) instead of yellow green.
 - Friends' distance (2026-12-26, the maintainer's wish): friends' markers show their distance too, after the
   initial (`d3d9.vrCompassFriendDistance`). All distances a bit smaller: `d3d9.vrCompassDistanceSize` 1.2 instead
   of 1.5 (with the smaller panel about two thirds of their size before).
@@ -127,8 +131,8 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   target is a floor up or down): the compass's arrow, pointing down, stands in the world 2.2 m over the nearest
   target of the active objective (or the door that leads there, as on the compass), always (decided: "always, with
   distance, in the room"), with the distance above it. Panels are drawn over the scene, so a target a floor up or
-  down is seen through the floor at its place, in perspective. It has a width of 0.5 m in the world and keeps at
-  least 2.5 degrees in the view far away; it stands at most 50 m from the head (farther targets along the line,
+  down is seen through the floor at its place, in perspective. It has a width of 0.6 m in the world and keeps at
+  least 4 degrees in the view far away (2.5 made its distance unreadable in the emulator run c113); it stands at most 50 m from the head (farther targets along the line,
   as much smaller) and is hidden nearer than 3 m. A target more than 3 m higher or lower than the player gets a
   small triangle pointing up or down beside its distance, on the marker and on the compass
   (`d3d9.vrQuestLevelMetres`). `d3d9.vrQuestWorldMarker`, `...Height`, `...Width`, `...MinAngle`,

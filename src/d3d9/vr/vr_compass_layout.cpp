@@ -36,14 +36,12 @@ namespace dxvk {
     constexpr float TickBottom    = 28.0f;
 
     // Layout of the panel's image, in its pixels
-    constexpr float Band          = float(VrCompassImage::QuestBand);
-    constexpr float StripY        = Band + 2.0f;    // top of the strip
-    constexpr float MarkerRowTop  = Band + 98.0f;   // markers between this and the bottom
-    constexpr float MarkerRowEnd  = Band + 146.0f;
-    // The quest's title and objective in the band: their capitals' heights
-    constexpr float QuestTitleCap     = 16.0f;
-    constexpr float QuestObjectiveCap = 14.0f;
-    constexpr float QuestTextShare    = 0.75f;   // of the image's width at most
+    constexpr float StripY        = 2.0f;    // top of the strip
+    constexpr float MarkerRowTop  = 98.0f;   // markers between this and the bottom
+    constexpr float MarkerRowEnd  = 146.0f;
+    // The quest's title and objective under the ammo counter: their capitals' heights
+    constexpr float QuestTitleCap     = 13.0f;
+    constexpr float QuestObjectiveCap = 11.0f;
     constexpr float EdgeSpace     = 16.0f;   // markers held at an end stay this far inside
     constexpr float HeldAlpha     = 0.55f;   // a marker held at an end is fainter
     constexpr float DotRadius     = 6.0f;    // an actor's dot, at the full marker size
@@ -59,7 +57,8 @@ namespace dxvk {
     constexpr float HealthSpace     = 8.0f;    // between the markers' bottom and the bar
     constexpr float HealthRowHeight = 30.0f;
     constexpr float MeterRowGap     = 5.0f;    // between the rows of health and meters
-    constexpr uint32_t MeterRowCount = 3;       // health, action points, radiation
+    constexpr float MeterShare      = 0.7f;    // the meters' row against the health bar's
+    constexpr float MeterHalfGap    = 16.0f;   // between action points and radiation
     constexpr float HealthCapFull   = 17.0f;   // height of the "HP" label's capitals
     constexpr float HealthLabelGap  = 8.0f;
     constexpr float HealthEmpty     = 0.22f;   // brightness of the meter's empty part
@@ -141,14 +140,19 @@ namespace dxvk {
       float gap   = config.backdrop ? config.markerGap : config.markerGapNoBackdrop;
       float top   = markerRowTop(config, width) + markerRowHeight(config) + std::min(gap, 14.0f) + HealthSpace;
       float light = std::clamp(config.stripHeight, 0.5f, 1.0f);
-      float rows  = float(MeterRowCount) * HealthRowHeight * light + float(MeterRowCount - 1) * MeterRowGap * light;
+      // Below the health bar the meters' row, and left of it the quest's
+      // text under the ammo counter, whichever is taller
+      float quest = 1.55f * QuestTitleCap + QuestObjectiveCap + 3.0f;
+      float rows  = HealthRowHeight * light + MeterRowGap * light
+                  + std::max(MeterShare * HealthRowHeight * light, quest);
       return std::min(top, float(VrCompassImage::Height) - rows - 1.0f);
     }
 
-    // Top of the n-th row of the right column: the health bar, then the meters
-    float meterRowTop(const VrCompassConfig& config, float width, uint32_t row) {
+    // Top of the row below the health bar: the meters on the right, the
+    // quest's text on the left
+    float meterRowTop(const VrCompassConfig& config, float width) {
       float light = std::clamp(config.stripHeight, 0.5f, 1.0f);
-      return healthRowTop(config, width) + float(row) * (HealthRowHeight + MeterRowGap) * light;
+      return healthRowTop(config, width) + (HealthRowHeight + MeterRowGap) * light;
     }
 
     // The right column of health and meters: where it is and how wide its
@@ -188,6 +192,26 @@ namespace dxvk {
       return column;
     }
 
+    // Half of the right column for one meter, smaller than the health bar:
+    // action points on the left, radiation on the right
+    MeterColumn meterHalf(const MeterColumn& column, const VrPaintFont* font, const char* label, bool right) {
+      MeterColumn half = column;
+      float mid = 0.5f * (column.left + column.right);
+      half.left       = right ? mid + 0.5f * MeterHalfGap : column.left;
+      half.right      = right ? column.right : mid - 0.5f * MeterHalfGap;
+      half.cap        = MeterShare * column.cap;
+      half.rowHeight  = MeterShare * column.rowHeight;
+      half.labelWidth = 0.0f;
+
+      if (font) {
+        float capitals = std::max(font->metrics.glyph('H').ascent, 1.0f);
+        half.labelScale = half.cap / capitals;
+        half.labelWidth = VrPaintList::measureText(*font, label, half.labelScale) + MeterShare * HealthLabelGap;
+      }
+
+      return half;
+    }
+
     // A meter's row below the health bar, in its look: the label, a thin line
     // with a faint glow, its full part bright and the rest faint, and tick
     // marks rising from it (as dense as on the HP meter, or at the given
@@ -209,7 +233,7 @@ namespace dxvk {
       fraction = std::clamp(fraction, 0.0f, 1.0f);
       float xs   = x0 + (x1 - x0) * fraction;
       float line = top + 0.75f * column.rowHeight;
-      float rise = 0.75f * OwnTickRise * light;
+      float rise = 0.75f * OwnTickRise * light * column.rowHeight / (HealthRowHeight * light);
 
       auto part = [&] (float a, float b, const VrColour& colour) {
         if (b <= a)
@@ -228,7 +252,7 @@ namespace dxvk {
       };
 
       if (!marks) {
-        constexpr uint32_t Ticks = 14;
+        constexpr uint32_t Ticks = 7;
 
         for (uint32_t i = 0; i <= Ticks; i++)
           tick(float(i) / float(Ticks), rise);
@@ -715,14 +739,18 @@ namespace dxvk {
 
     list.clear();
 
-    // The active quest's title and objective at the top left, above the strip
+    // The active quest's title and objective in the left column, under the
+    // ammo counter's row and clear of the right column
     if (config.questText && font && !extras.questTitle.empty()) {
       float size     = std::clamp(config.questTextSize, 0.5f, 1.5f);
       float capitals = std::max(font->metrics.glyph('A').ascent, 1.0f);
       float titleScale = QuestTitleCap * size / capitals;
       float textScale  = QuestObjectiveCap * size / capitals;
-      float room       = QuestTextShare * width - EdgeSpace;
-      float base       = 3.0f + QuestTitleCap * size;
+      float group      = std::clamp(config.healthWidth, 0.1f, 1.0f) * width;
+      float columnLeft = config.healthAlign == VrHealthAlign::Right
+        ? width - EdgeSpace - group : 0.5f * (width - group);
+      float room       = columnLeft - 3.0f * EdgeSpace;
+      float base       = meterRowTop(config, width) + QuestTitleCap * size;
       std::string title = vrCompassEllipsize(extras.questTitle, room, [&] (const std::string& t) {
         return VrPaintList::measureText(*font, t, titleScale);
       });
@@ -733,31 +761,25 @@ namespace dxvk {
           return VrPaintList::measureText(*font, t, textScale);
         });
         base += 0.55f * QuestTitleCap * size + QuestObjectiveCap * size;
-        list.drawText(*font, objective, EdgeSpace, std::min(base, Band - 3.0f), textScale, colour.faded(0.8f));
+        list.drawText(*font, objective, EdgeSpace, std::min(base, height - 3.0f), textScale, colour.faded(0.8f));
       }
     }
 
-    // The right column: health, then the meters below it, in rows without gaps
+    // The right column: health, and below it a smaller row with the action
+    // points on the left half and the radiation on the right; each keeps its
+    // place when the other is not shown
     bool healthShown = config.health && health.known;
     bool apShown     = config.actionPoints && extras.actionPoints.known;
     bool radShown    = config.radiation && extras.radiation.known;
-    const char* labels[3];
-    uint32_t labelCount = 0;
+    const char* labels[] = { "HP" };
 
-    if (healthShown) labels[labelCount++] = "HP";
-    if (apShown)     labels[labelCount++] = "AP";
-    if (radShown)    labels[labelCount++] = "RAD";
+    MeterColumn column = meterColumn(config, width, font, labels, 1);
 
-    MeterColumn column = meterColumn(config, width, font, labels, labelCount);
-    uint32_t row = 0;
-
-    if (healthShown) {
+    if (healthShown)
       paintHealth(list, config, font, pictures.healthBar, health, column);
-      row++;
-    }
 
     if (apShown) {
-      paintMeterRow(list, config, font, column, meterRowTop(config, width, row++), "AP",
+      paintMeterRow(list, config, font, meterHalf(column, font, "AP", false), meterRowTop(config, width), "AP",
         extras.actionPoints.fraction, rgb(config.actionPointsColour).faded(std::clamp(extras.actionPoints.glow, 0.0f, 1.0f)),
         nullptr, 0);
     }
@@ -765,7 +787,7 @@ namespace dxvk {
     if (radShown) {
       // Ticks at the stages of radiation sickness: minor, advanced, critical, deadly
       static const float Stages[] = { 0.2f, 0.4f, 0.6f, 0.8f };
-      paintMeterRow(list, config, font, column, meterRowTop(config, width, row++), "RAD",
+      paintMeterRow(list, config, font, meterHalf(column, font, "RAD", true), meterRowTop(config, width), "RAD",
         extras.radiation.fraction, rgb(config.radiationColour).faded(std::clamp(extras.radiation.glow, 0.0f, 1.0f)),
         Stages, 4);
     }
@@ -872,7 +894,7 @@ namespace dxvk {
             float barLeft  = x - 6.0f * size;
             float barRight = x + 30.0f * size;
             float barTop   = rowEnd + 1.0f;
-            float thick    = 3.0f * size;
+            float thick    = 4.0f * size;
             list.fillRect(barLeft, barTop, barRight, barTop + thick, hc.faded(0.3f));
             list.fillRect(barLeft, barTop, barLeft + (barRight - barLeft) * std::clamp(marker.health, 0.0f, 1.0f),
               barTop + thick, hc);
@@ -1309,10 +1331,9 @@ namespace dxvk {
       : up > 1.0f ? std::clamp(config.topShare, -1.0f, 1.0f) * up : 30.0f;
 
     // The strip's height as an angle, from its image's aspect; the top edge
-    // is the strip's, the quest's band above it
+    // is the strip's
     float height = place.angle * float(VrCompassImage::Height) / float(VrCompassImage::Width);
-    float band   = place.angle * float(VrCompassImage::QuestBand) / float(VrCompassImage::Width);
-    place.elevation = top + band - 0.5f * height;
+    place.elevation = top - 0.5f * height;
     return place;
   }
 

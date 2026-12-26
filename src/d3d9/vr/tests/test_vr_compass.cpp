@@ -65,7 +65,7 @@ TEST_CASE(compass_draws_markers_where_their_bearing_is) {
   vrPaintCompass(list, config, degrees(90.0f), markers, amber, nullptr, VrCompassPictures());
 
   float x = 0.75f * float(VrCompassImage::Width);
-  float y = float(VrCompassImage::QuestBand) + 0.5f * (98.0f + 146.0f) + 8.0f;
+  float y = 0.5f * (98.0f + 146.0f) + 8.0f;
   CHECK(test::probePaint(list, x + 0.3f, y).a > 0.9f);
   CHECK(test::probePaint(list, x - 0.25f * float(VrCompassImage::Width), y).a < 0.01f);
 }
@@ -84,7 +84,7 @@ TEST_CASE(compass_friend_marker_is_in_the_friend_colour) {
   vrPaintCompass(list, config, 0.0f, markers, { 1.0f, 0.7f, 0.2f, 1.0f }, nullptr, VrCompassPictures());
 
   test::PaintProbe p = test::probePaint(list, 0.5f * float(VrCompassImage::Width) + 0.3f,
-    float(VrCompassImage::QuestBand) + 120.0f);
+    120.0f);
   CHECK(p.a > 0.9f);
   CHECK(p.g > 0.9f && p.r < 0.1f);
 }
@@ -101,11 +101,10 @@ TEST_CASE(compass_size_and_place_follow_the_field_of_view) {
 
   // Shares of the view: 45 % of 100 degrees wide, top edge at 80 % of 45 degrees
   VrCompassPlacement place = vrCompassPlace(config, fov);
-  // The top edge is the strip's, the quest's band above it
+  // The top edge is the strip's
   float height = 45.0f * float(VrCompassImage::Height) / float(VrCompassImage::Width);
-  float band   = 45.0f * float(VrCompassImage::QuestBand) / float(VrCompassImage::Width);
   CHECK_NEAR(place.angle, 45.0, 1.0e-3);
-  CHECK_NEAR(place.elevation, 36.0 + band - 0.5 * height, 1.0e-3);
+  CHECK_NEAR(place.elevation, 36.0 - 0.5 * height, 1.0e-3);
 
   // A narrower view (Virtual Desktop's reduced field of view): smaller and lower
   fov.angleLeft = degrees(-35.0f);
@@ -119,7 +118,7 @@ TEST_CASE(compass_size_and_place_follow_the_field_of_view) {
   config.top   = 20.0f;
   VrCompassPlacement fixed = vrCompassPlace(config, fov);
   CHECK_NEAR(fixed.angle, 50.0, 1.0e-4);
-  CHECK_NEAR(fixed.elevation, 20.0 + 50.0 * float(VrCompassImage::QuestBand) / float(VrCompassImage::Width)
+  CHECK_NEAR(fixed.elevation, 20.0
     - 25.0 * float(VrCompassImage::Height) / float(VrCompassImage::Width), 1.0e-3);
 
   // An unknown view
@@ -271,7 +270,7 @@ TEST_CASE(compass_health_bar_draws_in_its_row_and_follows_the_alignment) {
     right = -1.0e9f;
 
     for (const VrPaintVertex& v : list.vertices()) {
-      CHECK(v.y >= float(VrCompassImage::QuestBand) + 85.0f && v.y <= float(VrCompassImage::Height));
+      CHECK(v.y >= 85.0f && v.y <= float(VrCompassImage::Height));
       left  = std::min(left, v.x);
       right = std::max(right, v.x);
     }
@@ -462,7 +461,7 @@ TEST_CASE(compass_ammo_counter_draws_at_the_left_end_in_the_health_row) {
 
   float left = 1.0e9f, right = -1.0e9f;
   for (const VrPaintVertex& v : list.vertices()) {
-    CHECK(v.y >= float(VrCompassImage::QuestBand) + 85.0f && v.y <= float(VrCompassImage::Height));
+    CHECK(v.y >= 85.0f && v.y <= float(VrCompassImage::Height));
     left  = std::min(left, v.x);
     right = std::max(right, v.x);
   }
@@ -650,8 +649,8 @@ TEST_CASE(compass_action_points_draw_below_the_health_bar_in_blue) {
   CHECK(bottom > hpBottom + 10.0f);
   CHECK_NEAR(top, hpTop, 0.5);
 
-  // The full half of the meter in the pale blue, the rest faint
-  float x    = float(VrCompassImage::Width) - 16.0f - 0.75f * config.healthWidth * float(VrCompassImage::Width) + 0.3f;
+  // On the left half of the row below: its full half in the pale blue, the rest faint
+  float x    = float(VrCompassImage::Width) - 16.0f - 0.9f * config.healthWidth * float(VrCompassImage::Width) + 0.3f;
   bool  blue = false;
   for (float y = hpBottom + 0.25f; y < bottom && !blue; y += 0.5f) {
     test::PaintProbe p = test::probePaint(both, x, y);
@@ -667,7 +666,7 @@ TEST_CASE(compass_action_points_draw_below_the_health_bar_in_blue) {
 }
 
 
-TEST_CASE(compass_radiation_draws_below_the_action_points_and_flashes_while_rising) {
+TEST_CASE(compass_radiation_draws_beside_the_action_points_in_red_and_flashes_while_rising) {
   VrCompassConfig config;
   config.enabled = false;
   config.ammo    = false;
@@ -679,24 +678,39 @@ TEST_CASE(compass_radiation_draws_below_the_action_points_and_flashes_while_risi
   extras.actionPoints.fraction = 1.0f;
   VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
 
-  auto bottomOf = [&] () {
+  float right = float(VrCompassImage::Width) - 16.0f;
+  float group = config.healthWidth * float(VrCompassImage::Width);
+  auto paint = [&] (float& bottom, float& rightHalf) {
     VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
     vrPaintCompass(list, config, 0.0f, { }, amber, nullptr, VrCompassPictures(), health, VrAmmoState(), extras);
-    float bottom = -1.0e9f;
+    bottom = -1.0e9f;
+    rightHalf = 0.0f;
     for (const VrPaintVertex& v : list.vertices()) {
       CHECK(v.y <= float(VrCompassImage::Height));
       bottom = std::max(bottom, v.y);
     }
-    return bottom;
+    // Red on the right half of the row below the health bar
+    for (float y = 0.0f; y < float(VrCompassImage::Height); y += 0.5f) {
+      test::PaintProbe p = test::probePaint(list, right - 0.45f * group + 0.3f, y);
+      if (p.a > 0.8f && p.r > p.g + 0.2f && p.r > p.b + 0.2f)
+        rightHalf = std::max(rightHalf, y);
+    }
+    return list;
   };
 
-  // Without rads not shown
-  float withoutRads = bottomOf();
+  // Without rads not shown; with them in the same row as the action points, red
+  float withoutRads = 0.0f, none = 0.0f;
+  paint(withoutRads, none);
+  CHECK(none == 0.0f);
   extras.radiation.known    = true;
   extras.radiation.fraction = 0.3f;
-  CHECK(bottomOf() > withoutRads + 10.0f);
+  float withRads = 0.0f, red = 0.0f;
+  paint(withRads, red);
+  CHECK_NEAR(withRads, withoutRads, 0.5);
+  CHECK(red > 0.0f && red <= withRads);
   CHECK(vrSetCompassValue(config, "rad", "off") && !config.radiation);
-  CHECK_NEAR(bottomOf(), withoutRads, 0.5);
+  paint(withRads, red);
+  CHECK(red == 0.0f);
 
   // The flash: dim at once after a rise, then bright and dim four times a second, then steady
   CHECK(vrRadiationGlow(config, -1.0) == 1.0f);
@@ -739,7 +753,7 @@ TEST_CASE(compass_actor_dots_are_red_when_hostile_and_left_out_beyond_the_span) 
   config.stripHeight = 1.0f;
   config.markerGapNoBackdrop = 0.0f;
   VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
-  float y = float(VrCompassImage::QuestBand) + 0.5f * (98.0f + 146.0f) + 0.3f;
+  float y = 0.5f * (98.0f + 146.0f) + 0.3f;
 
   VrCompassMarker hostile;
   hostile.kind    = VrCompassMarkerKind::Hostile;
@@ -806,7 +820,7 @@ TEST_CASE(compass_friend_shows_their_health_as_a_thin_bar) {
   config.markerGapNoBackdrop = 0.0f;
   VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
   float x = 0.5f * float(VrCompassImage::Width);
-  float y = float(VrCompassImage::QuestBand) + 146.0f + 2.5f;
+  float y = 146.0f + 2.5f;
 
   VrCompassMarker friendMarker;
   friendMarker.kind    = VrCompassMarkerKind::Friend;

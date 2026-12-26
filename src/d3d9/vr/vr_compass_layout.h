@@ -130,20 +130,21 @@ namespace dxvk {
     float    healthEcgBeat   = 0.25f;
     float    healthEcgPeriod = 1.4f;
 
-    /// The player's action points in a row below the health bar, of the
-    /// same look, in a pale blue like an old display's (not a neon one)
+    /// The player's action points on the left half of a smaller row below
+    /// the health bar, of the same look, in a pale blue like an old
+    /// display's (not a neon one)
     bool     actionPoints       = true;
     uint32_t actionPointsColour = 0x8CB4D2;
-    /// The rads taken (0 to 1000) in a row below them, ticks at the stages of
-    /// radiation sickness (200, 400, 600, 800), in a yellow green like the
-    /// game's RAD meter; hidden without rads. While the rads rise and for
+    /// The rads taken (0 to 1000) on the right half of that row, ticks at the
+    /// stages of radiation sickness (200, 400, 600, 800), in the HUD's red;
+    /// hidden without rads (the action points keep their place). While the rads rise and for
     /// radiationFlash seconds after, it flashes.
-    /// The active quest's title and its current objective, small, at the
-    /// top left above the strip; questTextSize is a factor of its size
+    /// The active quest's title and its current objective, small, in the
+    /// left column under the ammo counter; questTextSize is a factor of its size
     bool     questText          = true;
     float    questTextSize      = 1.0f;
     bool     radiation          = true;
-    uint32_t radiationColour    = 0xC8D860;
+    uint32_t radiationColour    = 0xE0705A;
     float    radiationFlash     = 1.5f;
 
     /// The rounds of the drawn weapon, in the same row as the health bar at
@@ -332,11 +333,9 @@ namespace dxvk {
   struct VrCompassImage {
     constexpr static uint32_t Width  = 768;
     /// The strip and markers at the top, the health bar and the meters
-    /// just below them (lower when the markers are moved down)
-    constexpr static uint32_t Height = 302;
-    /// Above the strip, a band for the active quest's title and objective;
-    /// the strip starts below it
-    constexpr static uint32_t QuestBand = 46;
+    /// just below them (lower when the markers are moved down); the ammo
+    /// counter and the active quest's text in the left column
+    constexpr static uint32_t Height = 246;
   };
 
   enum class VrCompassMarkerKind : uint32_t {

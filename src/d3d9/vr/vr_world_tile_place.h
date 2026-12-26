@@ -102,9 +102,9 @@ namespace dxvk {
     /// Height of the arrow's tip above the target, in metres
     float height       = 2.2f;
     /// Width of the marker's image in the world, in metres
-    float width        = 0.5f;
+    float width        = 0.6f;
     /// Smallest width of the image in the view, in degrees
-    float minAngle     = 2.5f;
+    float minAngle     = 4.0f;
     /// Nearer than this to the marker it is not shown, in metres
     float minDistance  = 3.0f;
     /// Farthest the marker stands from the head, in metres: farther away it
