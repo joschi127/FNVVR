@@ -32,8 +32,8 @@ B, `VrSpectatorWindow` (`vr_spectator_window.cpp`), with the pure parts in `vr_s
   the eye's image (0 shows the widest).
 - Fullscreen by default: a borderless window over the primary monitor (`d3d9.vrSpectatorFullscreen`,
   `d3d9.vrSpectatorMonitor`), or a window (`d3d9.vrSpectatorWidth`). Its own swapchain on the game's device,
-  presented without waiting for the monitor; it never takes the focus (the game pauses without it) and
-  closing it only hides it.
+  presented without waiting for the monitor; it never takes the focus (the game pauses without it).
+  Closing it asks whether to quit the game (see "Update 2026-12-26" below); minimising it hides it.
 - On by default, also in the code (`d3d9.vrSpectator`), with OpenXR and OpenVR, also with a null runtime.
   Off with the emulator, which has its preview.
 - Three HUD modes (`d3d9.vrSpectatorHud`), the 2D HUD by default:
@@ -63,3 +63,24 @@ had them by the end of the last frame: with `d3d9.vrAsyncSubmit` a frame late, w
   texts are where the game puts them on its screen, the compass bar is FNVVR's own.
 - Loading screens can be drawn on the game's loading thread; the spectator is then presented from that thread,
   inside the game's own present.
+
+## Update 2026-12-26: a window on the desktop also without the spectator, closing quits
+
+Feedback from playing (2026-12-25): with the spectator off (`d3d9.vrSpectator = False`, as on a PC without a monitor
+switched on) the game had no window at all, so nothing on the taskbar and no way to quit it from the desktop. Decided
+by the maintainer (recommendations taken, autonomous round 2026-12-26):
+
+- `d3d9.vrStatusWindow` (default True): when FNVVR hides the game's window and neither the spectator nor the
+  emulator's preview window is shown, a small window "Fallout: New Vegas - playing in VR" with the text "Playing in
+  VR. Close this window to quit the game." It is on the taskbar, shown without activating and never activated by a
+  click (`WS_EX_NOACTIVATE`), so the game keeps the focus. It has a thread of its own that pumps its messages
+  (`VrStatusWindow`, `vr_status_window.cpp`; the decision when it is shown and the one-question-at-a-time rule are
+  pure, `vr_status_window_rules.cpp`, unit tests in `tests/test_vr_status_window.cpp`).
+- Closing this window or the spectator window asks with a Windows message box on the desktop: "Quit Fallout: New
+  Vegas? Progress that is not saved will be lost." (default button No). The box runs on a short-lived thread of its
+  own, so no game thread waits for it; one question at a time. Yes quits the game as the console's `qqq` does: the
+  game's main thread sets the quit byte of the game's `OSGlobals` (`VrGame::MainQuitGame`, from xNVSE's
+  `GameOSDepend.h`), and the main loop ends after that frame. No keeps everything as it was; the windows stay open.
+- Memory: one thread with a 256 KB stack reservation and a font while the window is shown; the question's thread
+  only while the box is open.
+

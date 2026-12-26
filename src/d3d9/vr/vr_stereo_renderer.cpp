@@ -23,6 +23,7 @@
 #include "vr_preview_panels.h"
 #include "vr_math.h"
 #include "vr_menu_cursor.h"
+#include "vr_status_window.h"
 #include "vr_stereo_renderer.h"
 #include "vr_test_hooks.h"
 #include "vr_tree_leaves.h"
@@ -1193,6 +1194,10 @@ namespace dxvk {
 
     m_spectatorTried = true;
     m_spectator = VrSpectatorWindow::create(m_device);
+
+    // Without the spectator, a small window on the desktop that says the
+    // game plays in VR and quits it when closed (unless the preview shows)
+    VrStatusWindow::start(m_spectator != nullptr);
 
     // Without the window nothing needs the panels: the recording would only
     // keep textures alive

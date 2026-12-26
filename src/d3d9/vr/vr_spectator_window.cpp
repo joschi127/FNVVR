@@ -11,6 +11,7 @@
 #include "vr_preview_panels.h"
 #include "vr_preview_projection.h"
 #include "vr_spectator_window.h"
+#include "vr_status_window.h"
 
 namespace dxvk {
 
@@ -36,9 +37,10 @@ namespace dxvk {
 
     LRESULT CALLBACK spectatorWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
       switch (message) {
-        // The swapchain needs the window, so closing it only hides it
+        // Closing the window asks whether to quit the game; it stays open
+        // either way, the game ends it when it quits. Minimise it to hide it
         case WM_CLOSE:
-          ShowWindow(window, SW_HIDE);
+          VrStatusWindow::askToQuit();
           return 0;
 
         // Nobody points at it: no cursor in front of the picture
