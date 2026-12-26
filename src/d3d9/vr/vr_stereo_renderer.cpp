@@ -834,6 +834,9 @@ namespace dxvk {
       if (m_questMarker)
         m_questMarker->hide();
 
+      if (m_buttonLegend)
+        m_buttonLegend->hide();
+
       if (m_worldTiles)
         m_worldTiles->hide();
 

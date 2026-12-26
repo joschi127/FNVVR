@@ -678,6 +678,8 @@ namespace dxvk {
   void VrCompass::hide() {
     m_panel.hide();
     m_placed = false;
+    // A save loaded with more rads is no rise: no flash after the load
+    m_lastRads = -1.0f;
     // Shown again, e.g. after a load door: the targets are read at once
     m_frame  = 0;
   }

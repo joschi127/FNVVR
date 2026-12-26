@@ -34,4 +34,9 @@ namespace dxvk {
     return true;
   }
 
+
+  void VrQuitRequest::failed() {
+    m_taken.store(false);
+  }
+
 }

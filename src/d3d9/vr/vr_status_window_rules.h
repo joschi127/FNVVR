@@ -41,6 +41,12 @@ namespace dxvk {
     /// Whether the player answered yes since the last call; true only once
     bool take();
 
+    /**
+     * \brief Gives a taken request back when the game could not be told to
+     *    quit, so closing the window asks again
+     */
+    void failed();
+
     /// Whether a question is open
     bool asking() const { return m_asking.load(); }
 

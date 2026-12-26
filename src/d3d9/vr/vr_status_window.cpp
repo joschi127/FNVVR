@@ -217,13 +217,12 @@ namespace dxvk {
     if (!g_quit.take())
       return;
 
-    if (!VrGameMemory::readable(VrGame::MainSingleton, sizeof(uintptr_t)))
-      return;
-
-    uintptr_t main = *reinterpret_cast<const uintptr_t*>(VrGame::MainSingleton);
+    uintptr_t main = VrGameMemory::readable(VrGame::MainSingleton, sizeof(uintptr_t))
+      ? *reinterpret_cast<const uintptr_t*>(VrGame::MainSingleton) : 0;
 
     if (!main || !VrGameMemory::readable(main + VrGame::MainQuitGame, 1)) {
       Logger::warn("VR: The game could not be told to quit");
+      g_quit.failed();
       return;
     }
 
