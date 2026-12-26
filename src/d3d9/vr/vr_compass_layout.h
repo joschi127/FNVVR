@@ -52,7 +52,7 @@ namespace dxvk {
     /// degrees; 0: a share of the upper half of the field of view (topShare)
     float top       = 0.0f;
     /// Width as a share of the horizontal field of view, when angle is 0
-    float widthShare = 0.42f;
+    float widthShare = 0.56f;
     /// Top edge as a share of the upper half of the field of view, when top is 0
     float topShare   = 0.8f;
     /// Distance from the head, in metres
@@ -101,7 +101,7 @@ namespace dxvk {
     bool     health          = true;
     VrHealthAlign healthAlign = VrHealthAlign::Right;
     /// Width of the label and meter together, as a share of the strip's
-    float    healthWidth     = 0.32f;
+    float    healthWidth     = 0.24f;
     float    healthLow       = 0.5f;
     float    healthCritical  = 0.25f;
     uint32_t healthColour    = 0xA6E585;
@@ -164,7 +164,7 @@ namespace dxvk {
     VrAmmoStyle ammoStyle    = VrAmmoStyle::Rounds;
     float    ammoLow         = 0.25f;
     float    ammoReserveLow  = 1.0f;
-    float    ammoWidth       = 0.22f;
+    float    ammoWidth       = 0.165f;
     float    ammoFill        = 0.4f;
   };
 
@@ -331,7 +331,10 @@ namespace dxvk {
    * \brief Image size of the compass strip, in pixels
    */
   struct VrCompassImage {
-    constexpr static uint32_t Width  = 768;
+    /// Wider than ReferenceWidth, to which the sizes of the texts, markers
+    /// and rows refer: the strip spans the full width, the rest keeps its size
+    constexpr static uint32_t Width  = 1024;
+    constexpr static uint32_t ReferenceWidth = 768;
     /// The strip and markers at the top, the health bar and the meters
     /// just below them (lower when the markers are moved down); the ammo
     /// counter and the active quest's text in the left column

@@ -543,16 +543,18 @@ namespace dxvk {
 
     // Pixels per texel up and down: as across, but never into the markers' row,
     // and flattened by the strip's height setting
+    // (from the reference width: a wider image keeps the strip's height)
     float stripRowScale(const VrCompassConfig& config, float width) {
+      float across = stripScale(config, std::min(width, float(VrCompassImage::ReferenceWidth)));
       return std::clamp(config.stripHeight, 0.5f, 1.0f)
-        * std::min(stripScale(config, width), (MarkerRowTop - StripY - 4.0f) / (StripBottom - StripTop));
+        * std::min(across, (MarkerRowTop - StripY - 4.0f) / (StripBottom - StripTop));
     }
 
     // The markers' row: below the strip, as far from it as at the full height,
     // and as high as the marker size gives
     float markerRowTop(const VrCompassConfig& config, float width) {
       float full = (MarkerRowTop - StripY - 4.0f) / (StripBottom - StripTop);
-      float k    = std::min(stripScale(config, width), full);
+      float k    = std::min(stripScale(config, std::min(width, float(VrCompassImage::ReferenceWidth))), full);
       return MarkerRowTop - (StripBottom - StripTop) * (k - stripRowScale(config, width));
     }
 

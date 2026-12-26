@@ -146,6 +146,12 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   Then a thin bar under the friend's name on the world tile and under their mark on the compass shows it, in the
   player's health bar colours (green, yellow below 50 %, red below 25 %, the same options). Drawn anew in steps
   of 2 %. `d3d9.vrFriendHealth`.
+- Wide again (2026-12-26, the maintainer): the 80 percent should not make the panel narrower. The panel is now
+  0.56 of the field of view (a little wider than the 0.53 before), its image 1024 pixels wide instead of 768, so
+  texts, markers, the friend's figure, bars and rows keep the 80 percent size while the strip spans the full width
+  with the same 120 degrees (its ticks further apart). The health bar's and the ammo counter's width shares shrink
+  by the same factor (0.24 and 0.165), so there is more room between the ammo counter on the left and health,
+  action points and radiation on the right, and the quest's text is cut less. The strip's height and its place stay.
 - Friend's mark as a figure (2026-12-26, the maintainer, after a screenshot where the mark, the initial, the distance
   and the health bar sat on top of each other): instead of the game's mark of a person, a small person drawn by FNVVR,
   a round head over shoulders, with the initial small and dark inside the upper body; the health bar thin and as wide
