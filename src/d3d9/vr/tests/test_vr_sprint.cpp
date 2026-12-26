@@ -77,8 +77,8 @@ TEST_CASE(sprint_toggle_starts_drains_ap_and_stops_on_release_or_second_press) {
   // Pressing L3 starts toggle sprint
   out = sprint.update(forwardInput(80.0f, true));
   CHECK(out.sprinting);
-  CHECK_NEAR(out.speedMult, 1.45f, 1e-6);
-  CHECK_NEAR(out.apDrain, 12.0f * Frame, 1e-5);
+  CHECK_NEAR(out.speedMult, 1.75f, 1e-6);
+  CHECK_NEAR(out.apDrain, 4.0f * Frame, 1e-5);
 
   // Releasing L3 keeps sprinting while pushing forward
   out = sprint.update(forwardInput(79.0f, false));
