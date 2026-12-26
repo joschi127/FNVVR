@@ -83,9 +83,28 @@ TEST_CASE(compass_friend_marker_is_in_the_friend_colour) {
   std::vector<VrCompassMarker> markers = { { VrCompassMarkerKind::Friend, 0.0f, 'F' } };
   vrPaintCompass(list, config, 0.0f, markers, { 1.0f, 0.7f, 0.2f, 1.0f }, nullptr, VrCompassPictures());
 
-  test::PaintProbe p = test::probePaint(list, 0.5f * float(VrCompassImage::Width) + 0.3f, 120.0f);
-  CHECK(p.a > 0.9f);
-  CHECK(p.g > 0.9f && p.r < 0.1f);
+  // A small person in the markers' row (98 to 146): the head at the top,
+  // the body below, a gap between them
+  float x = 0.5f * float(VrCompassImage::Width);
+  test::PaintProbe body = test::probePaint(list, x + 12.3f, 135.0f);
+  CHECK(body.a > 0.9f);
+  CHECK(body.g > 0.9f && body.r < 0.1f);
+  CHECK(test::probePaint(list, x + 0.3f, 108.0f).a > 0.9f);
+  CHECK(test::probePaint(list, x + 0.3f, 118.0f).a < 0.1f);
+  // The head is narrower than the shoulders
+  CHECK(test::probePaint(list, x + 12.3f, 108.0f).a < 0.1f);
+}
+
+
+TEST_CASE(friend_figure_cuts_the_initial_out_of_its_body) {
+  VrPaintList list(64, 64);
+  VrColour green = { 0.0f, 1.0f, 0.0f, 1.0f };
+  vrPaintFriendFigure(list, 32.0f, 4.0f, 50.0f, green, nullptr, 'F');
+  CHECK(std::abs(vrFriendFigureWidth(50.0f) - 45.0f) < 0.01f);
+  // Without a font no initial: the body stays whole, square at the bottom
+  CHECK(test::probePaint(list, 32.3f, 40.0f).g > 0.9f);
+  CHECK(test::probePaint(list, 10.3f, 52.0f).a > 0.9f);
+  CHECK(test::probePaint(list, 32.3f, 57.0f).a < 0.1f);
 }
 
 
@@ -100,6 +119,7 @@ TEST_CASE(compass_size_and_place_follow_the_field_of_view) {
 
   // Shares of the view: 45 % of 100 degrees wide, top edge at 80 % of 45 degrees
   VrCompassPlacement place = vrCompassPlace(config, fov);
+  // The top edge is the strip's
   float height = 45.0f * float(VrCompassImage::Height) / float(VrCompassImage::Width);
   CHECK_NEAR(place.angle, 45.0, 1.0e-3);
   CHECK_NEAR(place.elevation, 36.0 - 0.5 * height, 1.0e-3);
@@ -116,7 +136,8 @@ TEST_CASE(compass_size_and_place_follow_the_field_of_view) {
   config.top   = 20.0f;
   VrCompassPlacement fixed = vrCompassPlace(config, fov);
   CHECK_NEAR(fixed.angle, 50.0, 1.0e-4);
-  CHECK_NEAR(fixed.elevation, 20.0 - 25.0 * float(VrCompassImage::Height) / float(VrCompassImage::Width), 1.0e-3);
+  CHECK_NEAR(fixed.elevation, 20.0
+    - 25.0 * float(VrCompassImage::Height) / float(VrCompassImage::Width), 1.0e-3);
 
   // An unknown view
   VrCompassConfig unset;
@@ -609,4 +630,240 @@ TEST_CASE(compass_marker_distance_in_metres_and_kilometres) {
   CHECK(vrSetCompassValue(config, "markerdistance", "off") && !config.markerDistance);
   CHECK(!vrSetCompassValue(config, "markerdistance", "maybe"));
   CHECK(vrDescribeCompass(config).find("markerdistance=off") != std::string::npos);
+}
+
+
+TEST_CASE(compass_action_points_draw_below_the_health_bar_in_blue) {
+  VrCompassConfig config;
+  config.enabled = false;
+  config.ammo    = false;
+  config.healthEcg = false;
+  VrHealthState health;
+  health.known    = true;
+  health.fraction = 1.0f;
+  VrCompassExtras extras;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+
+  auto extent = [&] (float& top, float& bottom) {
+    VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+    vrPaintCompass(list, config, 0.0f, { }, amber, nullptr, VrCompassPictures(), health, VrAmmoState(), extras);
+    top = 1.0e9f;
+    bottom = -1.0e9f;
+    for (const VrPaintVertex& v : list.vertices()) {
+      CHECK(v.y >= 0.0f && v.y <= float(VrCompassImage::Height));
+      top    = std::min(top, v.y);
+      bottom = std::max(bottom, v.y);
+    }
+    return list;
+  };
+
+  float hpTop = 0.0f, hpBottom = 0.0f;
+  extent(hpTop, hpBottom);
+
+  extras.actionPoints.known    = true;
+  extras.actionPoints.fraction = 0.5f;
+  float top = 0.0f, bottom = 0.0f;
+  VrPaintList both = extent(top, bottom);
+  CHECK(bottom > hpBottom + 10.0f);
+  CHECK_NEAR(top, hpTop, 0.5);
+
+  // On the left half of the row below: its full half in the pale blue, the rest faint
+  float x    = float(VrCompassImage::Width) - 16.0f - 0.9f * config.healthWidth * float(VrCompassImage::Width) + 0.3f;
+  bool  blue = false;
+  for (float y = hpBottom + 0.25f; y < bottom && !blue; y += 0.5f) {
+    test::PaintProbe p = test::probePaint(both, x, y);
+    blue = p.a > 0.8f && p.b > p.r + 0.1f;
+  }
+  CHECK(blue);
+
+  // Off: only the health bar
+  CHECK(vrSetCompassValue(config, "ap", "off") && !config.actionPoints);
+  extent(top, bottom);
+  CHECK_NEAR(bottom, hpBottom, 0.5);
+  CHECK(vrDescribeCompass(config).find("ap=off") != std::string::npos);
+}
+
+
+TEST_CASE(compass_radiation_draws_beside_the_action_points_in_red_and_flashes_while_rising) {
+  VrCompassConfig config;
+  config.enabled = false;
+  config.ammo    = false;
+  config.healthEcg = false;
+  VrHealthState health;
+  health.known = true;
+  VrCompassExtras extras;
+  extras.actionPoints.known    = true;
+  extras.actionPoints.fraction = 1.0f;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+
+  float right = float(VrCompassImage::Width) - 16.0f;
+  float group = config.healthWidth * float(VrCompassImage::Width);
+  auto paint = [&] (float& bottom, float& rightHalf) {
+    VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+    vrPaintCompass(list, config, 0.0f, { }, amber, nullptr, VrCompassPictures(), health, VrAmmoState(), extras);
+    bottom = -1.0e9f;
+    rightHalf = 0.0f;
+    for (const VrPaintVertex& v : list.vertices()) {
+      CHECK(v.y <= float(VrCompassImage::Height));
+      bottom = std::max(bottom, v.y);
+    }
+    // Red on the right half of the row below the health bar
+    for (float y = 0.0f; y < float(VrCompassImage::Height); y += 0.5f) {
+      test::PaintProbe p = test::probePaint(list, right - 0.45f * group + 0.3f, y);
+      if (p.a > 0.8f && p.r > p.g + 0.2f && p.r > p.b + 0.2f)
+        rightHalf = std::max(rightHalf, y);
+    }
+    return list;
+  };
+
+  // Without rads not shown; with them in the same row as the action points, red
+  float withoutRads = 0.0f, none = 0.0f;
+  paint(withoutRads, none);
+  CHECK(none == 0.0f);
+  extras.radiation.known    = true;
+  extras.radiation.fraction = 0.3f;
+  float withRads = 0.0f, red = 0.0f;
+  paint(withRads, red);
+  CHECK_NEAR(withRads, withoutRads, 0.5);
+  CHECK(red > 0.0f && red <= withRads);
+  CHECK(vrSetCompassValue(config, "rad", "off") && !config.radiation);
+  paint(withRads, red);
+  CHECK(red == 0.0f);
+
+  // The flash: dim at once after a rise, then bright and dim four times a second, then steady
+  CHECK(vrRadiationGlow(config, -1.0) == 1.0f);
+  CHECK(vrRadiationGlow(config, 0.0) < 0.5f);
+  CHECK(vrRadiationGlow(config, 0.13) == 1.0f);
+  CHECK(vrRadiationGlow(config, 0.26) < 0.5f);
+  CHECK(vrRadiationGlow(config, 1.6) == 1.0f);
+  CHECK(vrSetCompassValue(config, "radflash", "0") && vrRadiationGlow(config, 0.0) == 1.0f);
+  CHECK(vrDescribeCompass(config).find("rad=off radflash=0") != std::string::npos);
+}
+
+
+
+TEST_CASE(compass_quest_text_is_shortened_with_dots) {
+  // A character is 10 wide
+  auto measure = [] (const std::string& t) { return 10.0f * float(t.size()); };
+
+  CHECK(vrCompassEllipsize("Ain't That a Kick", 200.0f, measure) == "Ain't That a Kick");
+  std::string cut = vrCompassEllipsize("Find the man in the checkered coat somewhere", 200.0f, measure);
+  CHECK(measure(cut) <= 200.0f);
+  CHECK(cut.size() > 3 && cut.substr(cut.size() - 3) == "...");
+  // Cut after a whole word
+  CHECK(cut == "Find the man in...");
+  CHECK(vrCompassEllipsize("Supercalifragilistic", 100.0f, measure) == "Superca...");
+  CHECK(vrCompassEllipsize("", 10.0f, measure).empty());
+
+  VrCompassConfig config;
+  CHECK(config.questText);
+  CHECK(vrSetCompassValue(config, "questtext", "off") && !config.questText);
+  CHECK(vrSetCompassValue(config, "questtextsize", "1.2") && config.questTextSize == 1.2f);
+  CHECK(vrDescribeCompass(config).find("questtext=off questtextsize=1.2") != std::string::npos);
+}
+
+
+TEST_CASE(compass_actor_dots_are_red_when_hostile_and_left_out_beyond_the_span) {
+  VrCompassConfig config;
+  config.health = false;
+  config.ammo   = false;
+  config.markerSize = 1.0f;
+  config.stripHeight = 1.0f;
+  config.markerGapNoBackdrop = 0.0f;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+  float y = 0.5f * (98.0f + 146.0f) + 0.3f;
+
+  VrCompassMarker hostile;
+  hostile.kind    = VrCompassMarkerKind::Hostile;
+  hostile.bearing = degrees(30.0f);
+  VrCompassMarker neutral;
+  neutral.kind    = VrCompassMarkerKind::Neutral;
+  neutral.bearing = degrees(-30.0f);
+  VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+  vrPaintCompass(list, config, 0.0f, { hostile, neutral }, amber, nullptr, VrCompassPictures());
+
+  test::PaintProbe red  = test::probePaint(list, 0.75f * float(VrCompassImage::Width) + 0.3f, y);
+  test::PaintProbe grey = test::probePaint(list, 0.25f * float(VrCompassImage::Width) + 0.3f, y);
+  CHECK(red.a > 0.9f && red.r > red.g + 0.2f);
+  CHECK(grey.a > 0.9f && std::fabs(grey.r - grey.b) < 0.1f);
+
+  // Beyond the span: not held at the end like the others
+  VrPaintList strip(VrCompassImage::Width, VrCompassImage::Height);
+  vrPaintCompass(strip, config, 0.0f, { }, amber, nullptr, VrCompassPictures());
+  hostile.bearing = degrees(100.0f);
+  vrPaintCompass(list, config, 0.0f, { hostile }, amber, nullptr, VrCompassPictures());
+  CHECK(list.vertices().size() == strip.vertices().size());
+
+  CHECK(config.actors && config.actorRange == 100.0f);
+  CHECK(vrSetCompassValue(config, "actorrange", "60") && config.actorRange == 60.0f);
+  CHECK(vrSetCompassValue(config, "actors", "off") && !config.actors);
+  CHECK(vrDescribeCompass(config).find("actors=off actorrange=60") != std::string::npos);
+}
+
+
+TEST_CASE(quest_marker_image_points_down_and_shows_the_level) {
+  VrPaintList list(VrQuestMarkerImage::Width, VrQuestMarkerImage::Height);
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+  constexpr float W = float(VrQuestMarkerImage::Width);
+  constexpr float H = float(VrQuestMarkerImage::Height);
+
+  // Without the game's picture and font: the drawn arrow, its point at the bottom middle
+  vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, 0);
+  CHECK(test::probePaint(list, 0.5f * W + 0.5f, H - 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W - 40.0f, H - 12.0f).a < 0.1f);   // narrow at the point
+  CHECK(test::probePaint(list, 0.5f * W - 40.0f, H - 130.0f).a > 0.5f);  // wide at the top
+  // Nothing above the arrow without a level
+  CHECK(test::probePaint(list, 0.5f * W + 0.5f, 40.0f).a < 0.1f);
+
+  // Above: a triangle above the arrow, wide at its bottom, pointed at its top
+  vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, 1);
+  float cy = H - 3.0f - 140.0f - 18.0f - 20.0f;
+  CHECK(test::probePaint(list, 0.5f * W + 0.5f, cy + 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy + 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy - 12.0f).a < 0.1f);
+
+  // Below: the other way round
+  vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, -1);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy - 12.0f).a > 0.5f);
+  CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy + 12.0f).a < 0.1f);
+}
+
+
+TEST_CASE(compass_friend_shows_their_health_as_a_thin_bar) {
+  VrCompassConfig config;
+  config.health = false;
+  config.ammo   = false;
+  config.markerSize = 1.0f;
+  config.stripHeight = 1.0f;
+  config.markerGapNoBackdrop = 0.0f;
+  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
+  float x = 0.5f * float(VrCompassImage::Width);
+  float y = 146.0f + 2.5f;
+
+  VrCompassMarker friendMarker;
+  friendMarker.kind    = VrCompassMarkerKind::Friend;
+  friendMarker.bearing = 0.0f;
+  VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
+
+  // Not known: no bar
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  CHECK(test::probePaint(list, x + 10.3f, y).a < 0.1f);
+
+  // Well: green up to its share, the rest faint
+  friendMarker.health = 0.8f;
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  test::PaintProbe full  = test::probePaint(list, x + 10.3f, y);
+  test::PaintProbe faint = test::probePaint(list, x + 17.3f, y);
+  CHECK(full.a > 0.9f && full.g > full.r);
+  CHECK(faint.a > 0.1f && faint.a < 0.5f);
+
+  // Low: yellow; critical: red
+  friendMarker.health = 0.4f;
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  test::PaintProbe yellow = test::probePaint(list, x - 18.3f, y);
+  CHECK(yellow.a > 0.9f && yellow.r > 0.8f && yellow.g > 0.7f && yellow.b < 0.4f);
+  friendMarker.health = 0.1f;
+  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
+  test::PaintProbe red = test::probePaint(list, x - 18.3f, y);
+  CHECK(red.a > 0.9f && red.r > red.g + 0.2f);
 }

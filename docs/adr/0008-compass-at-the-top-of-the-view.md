@@ -93,6 +93,70 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   Headset session h16 (2026-11-29): too small; its own size `d3d9.vrCompassDistanceSize` (factor, default 1.5
   for now), the default to be chosen from emulator images of 1.25, 1.5 and 2. Headset session h19 (2026-11-29): 1.5
   chosen over 1.25 and 2, so it stays the default.
+- Action points (2026-12-26, the maintainer's wish after playing): a row below the health bar, in its look and
+  width, with the label "AP" and the player's action points of their full value (the permanent value, with perks
+  and worn items), in a pale blue like an old display's (8CB4D2, not neon), beside the health's green and the
+  Pip-Boy's amber. The labels of the rows share one width, so that the bars line up. Off with
+  `d3d9.vrActionPointsBar = False`, colour `d3d9.vrActionPointsBarColour`.
+- Radiation (2026-12-26, same wish): a row "RAD" below the action points with the rads taken of the deadly 1000,
+  tick marks at the stages of radiation sickness (200, 400, 600, 800), in a yellow green like the game's RAD meter
+  (C8D860). Shown only while there are rads (the maintainer chose this over always). While they rise it flashes
+  (dim and bright four times a second, `d3d9.vrRadiationBarFlash` seconds after the last rise), as the flat HUD
+  shows a pointer while radiation is taken. `d3d9.vrRadiationBar`, `d3d9.vrRadiationBarColour`.
+- Quest text (2026-12-26, the maintainer's wish): the active quest's title and its current objective, in a relatively
+  small font in the left column under the ammo counter (first planned above the strip; the maintainer moved it there
+  after the first screenshot so that the compass keeps its place, and asked for a slightly smaller font). The objective is the newest one the game shows for the active quest and has not completed (PlayerCharacter
+  keeps the active quest and the list of its shown objectives, see `vr_game_addresses.h`). Long texts end in "...".
+  `d3d9.vrCompassQuestText`, `d3d9.vrCompassQuestTextSize`.
+- Smaller (2026-12-26): with the meters and the quest's text more is on the panel, so the maintainer asked for
+  everything on it at about 80 percent of its size. The default width is now 0.42 of the field of view (80 percent
+  of 0.53); strip, markers, health, meters, ammunition and texts are drawn in the panel's image, so they all shrink
+  by the same factor and keep their proportions.
+- After the first screenshot (2026-12-26, the maintainer): the quest's text moved under the ammo counter in a
+  slightly smaller font, so that the strip stays where it was; the action points and the radiation share one smaller
+  row below the health bar, side by side (each half its width, action points left, radiation right; an empty half
+  when there are no rads); the radiation bar is red (E0705A) instead of yellow green.
+- After the second screenshot (2026-12-26, the maintainer): the quest's text a bit smaller again, both lines (title
+  and objective) in one font, size and colour, and some space between the ammo counter and the text. It stays
+  switchable with `d3d9.vrCompassQuestText` (default on).
+- Friends' distance (2026-12-26, the maintainer's wish): friends' markers show their distance too, after the
+  initial (`d3d9.vrCompassFriendDistance`). All distances a bit smaller: `d3d9.vrCompassDistanceSize` 1.2 instead
+  of 1.5 (with the smaller panel about two thirds of their size before).
+- Actors (2026-12-26, the maintainer's wish, as on the game's compass): every living actor within 100 m
+  (`d3d9.vrCompassActorRange`; the game keeps actors only in the cells loaded around the player, about 117 m each
+  way) is a small dot in the markers' row: red (E0705A) when it fights the player (in combat with the player as its
+  target or one of its targets), grey otherwise. Companions (the game's teammates) and co-op friends' stand-ins
+  (an actor right below a person's tile) are left out; there is no line of sight test. The game's process lists
+  (high and middle-high level) are read a few times a second into room kept for at most 40 dots; their bearings
+  follow the player each frame. Dots beyond the strip's span are not held at its ends. `d3d9.vrCompassActors`,
+  `...ActorDotSize`, `...HostileColour`, `...NeutralColour`.
+- Quest target in the world and its level (2026-12-26, the maintainer's wish: the compass did not tell when a
+  target is a floor up or down): the compass's arrow, pointing down, stands in the world 2.2 m over the nearest
+  target of the active objective (or the door that leads there, as on the compass), always (decided: "always, with
+  distance, in the room"), with the distance above it. Panels are drawn over the scene, so a target a floor up or
+  down is seen through the floor at its place, in perspective. It has a width of 0.6 m in the world and keeps at
+  least 4 degrees in the view far away (2.5 made its distance unreadable in the emulator run c113); it stands at most 50 m from the head (farther targets along the line,
+  as much smaller) and is hidden nearer than 3 m. A target more than 3 m higher or lower than the player gets a
+  small triangle pointing up or down beside its distance, on the marker and on the compass
+  (`d3d9.vrQuestLevelMetres`). `d3d9.vrQuestWorldMarker`, `...Height`, `...Width`, `...MinAngle`,
+  `...MinDistance`, `...MaxDistance`, `...HideDistance`. One marker, for the nearest target: an objective with
+  several targets shows the others on the compass only.
+- Friends' health (2026-12-26, the maintainer's wish: "a small bar at the name plate and the compass"): a person's
+  tile may carry the health as a share in trait `user7` (docs/hud-world-tiles.md; FNVVR-Coop-Compat writes it).
+  Then a thin bar under the friend's name on the world tile and under their mark on the compass shows it, in the
+  player's health bar colours (green, yellow below 50 %, red below 25 %, the same options). Drawn anew in steps
+  of 2 %. `d3d9.vrFriendHealth`.
+- Wide again (2026-12-26, the maintainer): the 80 percent should not make the panel narrower. The panel is now
+  0.56 of the field of view (a little wider than the 0.53 before), its image 1024 pixels wide instead of 768, so
+  texts, markers, the friend's figure, bars and rows keep the 80 percent size while the strip spans the full width
+  with the same 120 degrees (its ticks further apart). The health bar's and the ammo counter's width shares shrink
+  by the same factor (0.24 and 0.165), so there is more room between the ammo counter on the left and health,
+  action points and radiation on the right, and the quest's text is cut less. The strip's height and its place stay.
+- Friend's mark as a figure (2026-12-26, the maintainer, after a screenshot where the mark, the initial, the distance
+  and the health bar sat on top of each other): instead of the game's mark of a person, a small person drawn by FNVVR,
+  a round head over shoulders, with the initial small and dark inside the upper body; the health bar thin and as wide
+  as the figure right under it; the distance beside it with the same gap as the quest arrow's. The name plates over
+  friends show the same figure under the name.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of
@@ -112,7 +176,8 @@ JIP LN NVSE.
 ## Consequences
 
 - The compass turns with the head at once and is right in V.A.T.S., on furniture and in dialogues.
-- It shows fewer markers than the game's (no enemies, map markers or companions of the player).
+- It shows fewer markers than the game's (no map markers or companions of the player; since 2026-12-26 dots for
+  the actors near by).
 - The sign of an interior's north rotation is taken from public plugin sources and has to be checked against
   the game's compass in an interior.
 - Test: emulator runs that turn the head to known headings, with a quest target, a placed marker and a

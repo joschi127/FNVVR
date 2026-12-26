@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cmath>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -50,7 +52,7 @@ namespace dxvk {
     /// degrees; 0: a share of the upper half of the field of view (topShare)
     float top       = 0.0f;
     /// Width as a share of the horizontal field of view, when angle is 0
-    float widthShare = 0.53f;
+    float widthShare = 0.56f;
     /// Top edge as a share of the upper half of the field of view, when top is 0
     float topShare   = 0.8f;
     /// Distance from the head, in metres
@@ -76,6 +78,19 @@ namespace dxvk {
     /// The distance to the quest's target and the own map marker, small
     /// beside the marker ("237m", "1.2km" from a kilometre)
     bool  markerDistance = true;
+    /// The distance to friends too, after their initial
+    bool  friendDistance = true;
+    /// A target of the quest or the own marker this much higher or lower
+    /// than the player, in metres, gets a small triangle pointing up or
+    /// down beside its distance (a floor up or down); 0: never
+    float levelMetres  = 3.0f;
+    /// Small dots for the living actors within actorRange metres: red when
+    /// fighting the player, grey otherwise (not companions and friends)
+    bool  actors       = true;
+    float actorRange   = 100.0f;
+    float actorDotSize = 1.0f;
+    uint32_t hostileColour = 0xE0705A;
+    uint32_t neutralColour = 0xA8A8A0;
     /// Colour of friends' markers, 0xRRGGBB: a phosphor green, as their name
     /// plates (VrWorldTileConfig::personColour); the others take the HUD's colour
     uint32_t friendColour = 0xA6E585;
@@ -86,7 +101,7 @@ namespace dxvk {
     bool     health          = true;
     VrHealthAlign healthAlign = VrHealthAlign::Right;
     /// Width of the label and meter together, as a share of the strip's
-    float    healthWidth     = 0.32f;
+    float    healthWidth     = 0.24f;
     float    healthLow       = 0.5f;
     float    healthCritical  = 0.25f;
     uint32_t healthColour    = 0xA6E585;
@@ -115,6 +130,25 @@ namespace dxvk {
     float    healthEcgBeat   = 0.25f;
     float    healthEcgPeriod = 1.4f;
 
+    /// The player's action points on the left half of a smaller row below
+    /// the health bar, of the same look, in a pale blue like an old
+    /// display's (not a neon one)
+    bool     actionPoints       = true;
+    uint32_t actionPointsColour = 0x8CB4D2;
+    /// The rads taken (0 to 1000) on the right half of that row, ticks at the
+    /// stages of radiation sickness (200, 400, 600, 800), in the HUD's red;
+    /// hidden without rads (the action points keep their place). While the rads rise and for
+    /// radiationFlash seconds after, it flashes.
+    /// The active quest's title and its current objective, small, in the
+    /// left column a little below the ammo counter, both lines in one font,
+    /// size and colour; questTextSize is a factor of its size. Off: neither
+    /// read from the game nor drawn
+    bool     questText          = true;
+    float    questTextSize      = 1.0f;
+    bool     radiation          = true;
+    uint32_t radiationColour    = 0xE0705A;
+    float    radiationFlash     = 1.5f;
+
     /// The rounds of the drawn weapon, in the same row as the health bar at
     /// the strip's left end, in the HUD's colour: loaded of the clip's size,
     /// a row of standing cartridges, the spent ones as outlines (or a frame
@@ -124,13 +158,13 @@ namespace dxvk {
     /// (the health bar's colours).
     /// Size of the distance beside the quest and own markers, as a factor
     /// of its first size (17 image pixels at the marker size)
-    float    markerDistanceSize = 1.5f;
+    float    markerDistanceSize = 1.2f;
 
     bool     ammo            = true;
     VrAmmoStyle ammoStyle    = VrAmmoStyle::Rounds;
     float    ammoLow         = 0.25f;
     float    ammoReserveLow  = 1.0f;
-    float    ammoWidth       = 0.22f;
+    float    ammoWidth       = 0.165f;
     float    ammoFill        = 0.4f;
   };
 
@@ -146,6 +180,36 @@ namespace dxvk {
   bool vrParseAmmoStyle(const std::string& name, VrAmmoStyle& style);
 
   const char* vrAmmoStyleName(VrAmmoStyle style);
+
+  /**
+   * \brief A meter below the health bar, such as the action points
+   */
+  struct VrMeterState {
+    /// Whether it is shown: its value could be read (and, for the
+    /// radiation, is above 0)
+    bool  known    = false;
+    /// Its value as a share of the full meter, 0 to 1
+    float fraction = 0.0f;
+    /// Brightness, 1 normally; lower in the dark phase of a flash
+    float glow     = 1.0f;
+
+    bool operator == (const VrMeterState& other) const {
+      return known == other.known && glow == other.glow && std::fabs(fraction - other.fraction) < 0.005f;
+    }
+  };
+
+  /**
+   * \brief More of what the compass's panel shows besides health and ammunition
+   */
+  struct VrCompassExtras {
+    /// The player's action points, current of their full value
+    VrMeterState actionPoints;
+    /// The player's rads of 1000, known only above 0
+    VrMeterState radiation;
+    /// The active quest's title and the objective shown for it, empty when none
+    std::string  questTitle;
+    std::string  questObjective;
+  };
 
   struct VrHealthState {
     /// Whether the health could be read
@@ -187,6 +251,29 @@ namespace dxvk {
    *    than ammoReserveLow clips, 2 none
    */
   uint32_t vrAmmoReserveBand(const VrCompassConfig& config, const VrAmmoState& ammo);
+
+  /**
+   * \brief Brightness of the radiation meter while it flashes
+   *
+   * Four times a second dim and bright, for radiationFlash seconds after the
+   * rads last rose; 1 otherwise.
+   *
+   * \param [in] sinceRise Seconds since the rads last rose, negative: never
+   */
+  float vrRadiationGlow(const VrCompassConfig& config, double sinceRise);
+
+  /**
+   * \brief Shortens a text to a width, ending it with "..."
+   *
+   * \param [in] measure Width of a piece of text
+   * \returns The text, or as much of it as fits with "..." after it (cut
+   *    after a whole word when one ends in its last third)
+   */
+  std::string vrCompassEllipsize(const std::string& text, float width,
+    const std::function<float (const std::string&)>& measure);
+
+  /// Rads of the full radiation meter, the deadly dose
+  constexpr float VrRadiationFull = 1000.0f;
 
   /**
    * \brief Colour of the health bar for a share of the full health
@@ -236,8 +323,6 @@ namespace dxvk {
     const VrImage* quest  = nullptr;
     /// The player's own marker, the same arrow hollow
     const VrImage* custom = nullptr;
-    /// The mark of a person (the game tints it per kind of actor)
-    const VrImage* person = nullptr;
     /// The HP meter: a line with tick marks
     const VrImage* healthBar = nullptr;
   };
@@ -246,10 +331,14 @@ namespace dxvk {
    * \brief Image size of the compass strip, in pixels
    */
   struct VrCompassImage {
-    constexpr static uint32_t Width  = 768;
-    /// The strip and markers at the top, the health bar just below them
-    /// (lower when the markers are moved down)
-    constexpr static uint32_t Height = 206;
+    /// Wider than ReferenceWidth, to which the sizes of the texts, markers
+    /// and rows refer: the strip spans the full width, the rest keeps its size
+    constexpr static uint32_t Width  = 1024;
+    constexpr static uint32_t ReferenceWidth = 768;
+    /// The strip and markers at the top, the health bar and the meters
+    /// just below them (lower when the markers are moved down); the ammo
+    /// counter and the active quest's text in the left column
+    constexpr static uint32_t Height = 246;
   };
 
   enum class VrCompassMarkerKind : uint32_t {
@@ -257,8 +346,11 @@ namespace dxvk {
     Quest,
     /// The marker the player placed on the map: the game's hollow arrow
     Custom,
-    /// A friend in co-op: the game's mark of a person, in green, with their initial
+    /// A friend in co-op: a green ring with their initial inside
     Friend,
+    /// Another living actor near by: a small dot, red when hostile to the player
+    Hostile,
+    Neutral,
   };
 
   struct VrCompassMarker {
@@ -267,10 +359,40 @@ namespace dxvk {
     float               bearing = 0.0f;
     /// Initial written beside a friend's mark
     char                initial = 0;
-    /// Distance to it in metres, written beside a quest's or the own
-    /// marker; negative: none
+    /// Distance to it in metres, written beside the marker (after a
+    /// friend's initial); negative: none
     int32_t             metres  = -1;
+    /// Above the player (1), below (-1), or on the same level (0), see levelMetres
+    int32_t             level   = 0;
+    /// A friend's health, a share from 0 to 1, drawn as a thin bar under
+    /// their mark in the health bar's colours; negative: not known
+    float               health  = -1.0f;
   };
+
+  /**
+   * \brief The image of the quest's marker standing in the world, see VrQuestMarker
+   */
+  struct VrQuestMarkerImage {
+    constexpr static uint32_t Width  = 256;
+    constexpr static uint32_t Height = 256;
+  };
+
+  /**
+   * \brief Draws the quest's marker standing in the world
+   *
+   * The compass's arrow, pointing down, its tip at the image's bottom; the
+   * distance above it, with a triangle pointing up or down beside it when
+   * the target is on another level.
+   *
+   * \param [out] list Paint list of the image's size
+   * \param [in] arrow The game's picture of the quest's arrow, or \c nullptr for a drawn one
+   * \param [in] font Font of the distance, or \c nullptr to write none
+   * \param [in] colour The HUD's colour
+   * \param [in] metres Distance to the target; negative: none
+   * \param [in] level Above (1), below (-1) or on the same level (0)
+   */
+  void vrPaintQuestMarker(VrPaintList& list, const VrImage* arrow, const VrPaintFont* font,
+    const VrColour& colour, int32_t metres, int32_t level);
 
   /**
    * \brief Metres between two points of the game world, on the ground
@@ -287,6 +409,24 @@ namespace dxvk {
    * decimal ("1.2km"); empty for a negative distance.
    */
   std::string vrCompassDistanceText(int32_t metres);
+
+  /**
+   * \brief A friend's mark: a small person, a round head over shoulders,
+   *    with the initial small and dark inside the upper body
+   *
+   * The compass and the name plates over friends draw the same mark.
+   * \param [in] cx Horizontal centre, in pixels
+   * \param [in] top Top of the head, in pixels
+   * \param [in] height Height of the whole mark; it is vrFriendFigureWidth wide
+   * \param [in] initial The initial, or 0 for none
+   */
+  void vrPaintFriendFigure(VrPaintList& list, float cx, float top, float height, const VrColour& colour,
+    const VrPaintFont* font, char initial);
+
+  /**
+   * \brief Width of a friend's mark of the given height
+   */
+  float vrFriendFigureWidth(float height);
 
   /**
    * \brief The distance as the compass redraws it: whole metres below 100,
@@ -333,11 +473,12 @@ namespace dxvk {
    * \param [in] pictures The game's compass pictures
    * \param [in] health The player's health, drawn when known and on
    * \param [in] ammo The drawn weapon's rounds, drawn when known and on
+   * \param [in] extras The meters below the health bar and more
    */
   void vrPaintCompass(VrPaintList& list, const VrCompassConfig& config, float heading,
     const std::vector<VrCompassMarker>& markers, const VrColour& colour, const VrPaintFont* font,
     const VrCompassPictures& pictures, const VrHealthState& health = VrHealthState(),
-    const VrAmmoState& ammo = VrAmmoState());
+    const VrAmmoState& ammo = VrAmmoState(), const VrCompassExtras& extras = VrCompassExtras());
 
   /**
    * \brief Changes one setting by name, for tuning it live (VR test channel)
@@ -351,7 +492,8 @@ namespace dxvk {
    * ammowidth, ammofill,
    * health (on|off), healthpicture (on|off), healthecg (on|off), healthecgscroll (on|off),
    * healthecgbeat, healthecgperiod, healthalign (centre|right), healthwidth, healthlow,
-   * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds).
+   * healthcritical, pulse (on|off), pulseperiod, pulsebeat, pulsegap (seconds),
+   * frienddistance (on|off), actors (on|off), actorrange (metres), actordot, ap (on|off), rad (on|off), radflash (seconds), questtext (on|off), questtextsize, level (metres).
    *
    * \returns \c false, the settings unchanged, for an unknown name or value
    */

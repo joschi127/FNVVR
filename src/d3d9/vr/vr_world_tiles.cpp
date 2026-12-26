@@ -5,6 +5,7 @@
 
 #include "../../util/log/log.h"
 
+#include "vr_compass_layout.h"
 #include "vr_game_addresses.h"
 #include "vr_game_memory.h"
 #include "vr_math.h"
@@ -22,13 +23,6 @@ namespace dxvk {
     constexpr uint32_t ImageWidth  = 512;
     constexpr uint32_t ImageHeight = 160;
 
-    // A person's mark: the compass's mark of a friend, the game's mark of a
-    // person (32 x 32, the mark covers x 3 to 13, y 3 to 28)
-    constexpr char     PersonPicture[] = "interface\\hud\\glow_hud_tick_mark.dds";
-    constexpr float    MarkCentreX = 8.0f;
-    constexpr float    MarkTop     = 3.0f;
-    constexpr float    MarkBottom  = 28.0f;
-    constexpr float    MarkSize    = 32.0f;
     // Height of the capitals, in pixels of the image
     constexpr float    Capitals    = 30.0f;
 
@@ -81,6 +75,10 @@ namespace dxvk {
       return vrPremultiplied(c);
     }
 
+    int32_t healthStep(float health) {
+      return health < 0.0f ? -1 : int32_t(std::lround(health * 50.0f));
+    }
+
   }
 
 
@@ -125,6 +123,7 @@ namespace dxvk {
     m_traitY     = byName(VrGame::WorldTileYTrait, VrGame::TileTraitUser3);
     m_traitZ     = byName(VrGame::WorldTileZTrait, VrGame::TileTraitUser4);
     m_traitKind  = byName(VrGame::WorldTileKindTrait, VrGame::TileTraitUser6);
+    m_traitHealth = byName(VrGame::WorldTileHealthTrait, VrGame::TileTraitUser7);
     // Without these the tile's colour is the HUD's
     m_traitSystemColour = byName(VrGame::TileSystemColourTrait, VrGame::TileTraitUnknown);
     m_traitRed   = byName(VrGame::TileRedTrait, VrGame::TileTraitUnknown);
@@ -268,6 +267,7 @@ namespace dxvk {
         info.text   = chars;
         info.anchor = { number(tile, m_traitX, 0.0f), number(tile, m_traitY, 0.0f), number(tile, m_traitZ, 0.0f) };
         info.person = number(tile, m_traitKind, 0.0f) == 1.0f;
+        info.health = info.person && m_config.health ? vrTileHealth(number(tile, m_traitHealth, -1.0f)) : -1.0f;
 
         // A person's tile in the friends' colour, one in a colour of its own
         // (a downed friend's red) in the alert colour, phosphor green and lamp red
@@ -353,15 +353,22 @@ namespace dxvk {
       }
     }
 
-    size_t rows = mark ? 1 : 0;
-    lines.resize(std::min<size_t>(lines.size(), size_t(float(ImageHeight) / lineStep) - rows));
+    // A person's health: a thin bar under the name, in a row of its own
+    bool  bar     = info.person && info.health >= 0.0f;
+    float barRoom = bar ? 0.4f * lineStep : 0.0f;
+    float room    = float(ImageHeight) - (mark ? lineStep : 0.0f) - barRoom;
+    lines.resize(std::min<size_t>(lines.size(), size_t(std::max(room / lineStep, 1.0f))));
 
     // The lines centred, the last one's baseline near the image's bottom (or
     // the mark's row): the text stands above the anchor, as on the flat screen
     m_list.clear();
 
     float bottom   = float(ImageHeight) - (mark ? lineStep : 0.0f);
-    float baseline = bottom - 0.35f * lineStep - lineStep * float(lines.size() - 1);
+    float baseline = bottom - barRoom - 0.35f * lineStep - lineStep * float(lines.size() - 1);
+    float nameWidth = 0.0f;
+
+    for (const std::string& line : lines)
+      nameWidth = std::max(nameWidth, VrPaintList::measureText(*font, line, scale));
 
     for (const std::string& line : lines) {
       float width = VrPaintList::measureText(*font, line, scale);
@@ -369,19 +376,34 @@ namespace dxvk {
       baseline += lineStep;
     }
 
+    if (bar) {
+      VrColour c = vrColourFromRgb(vrHealthBandColour(info.health, m_config.healthLow, m_config.healthCritical,
+        m_config.healthColour, m_config.healthLowColour, m_config.healthCriticalColour));
+      float width = std::clamp(nameWidth, 0.25f * float(ImageWidth), 0.5f * float(ImageWidth));
+      float thick = std::max(0.14f * lineStep, 3.0f);
+      float left  = 0.5f * (float(ImageWidth) - width);
+      float top   = bottom - 0.5f * barRoom - 0.5f * thick;
+      // The track faint, the health in its colour from the left
+      m_list.fillRect(left, top, left + width, top + thick, c.faded(0.3f));
+      m_list.fillRect(left, top, left + width * info.health, top + thick, c);
+    }
+
     if (mark) {
-      const VrImage* picture = m_images.picture(PersonPicture);
+      // The compass's mark of a friend, with the initial of their name
       float height = 0.8f * lineStep;
       float top    = bottom + 0.1f * lineStep;
-      float x      = 0.5f * float(ImageWidth);
+      char initial = 0;
 
-      if (picture) {
-        float s = height / (MarkBottom - MarkTop);
-        m_list.drawImage(*picture, VrPaintImageUse::Shape, x - MarkCentreX * s, top - MarkTop * s,
-          x + (MarkSize - MarkCentreX) * s, top + (MarkSize - MarkTop) * s, 0.0f, 0.0f, 1.0f, 1.0f, info.colour);
-      } else {
-        m_list.fillRect(x - 0.06f * height, top, x + 0.06f * height, top + height, info.colour);
+      if (!lines.empty()) {
+        for (char ch : lines.front()) {
+          if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
+            initial = (ch >= 'a' && ch <= 'z') ? char(ch - 'a' + 'A') : ch;
+            break;
+          }
+        }
       }
+
+      vrPaintFriendFigure(m_list, 0.5f * float(ImageWidth), top, height, info.colour, font, initial);
     }
 
     if (!slot.panel->paint(m_list)) {
@@ -396,6 +418,7 @@ namespace dxvk {
     slot.tile   = info.tile;
     slot.text   = info.text;
     slot.colour = colourKey(info.colour);
+    slot.healthStep = healthStep(info.health);
     slot.drawn  = true;
     slot.placed = false;
     return true;
@@ -437,7 +460,8 @@ namespace dxvk {
 
       const VrWorldTileInfo& info = m_tiles[i];
 
-      if (!slot.drawn || slot.tile != info.tile || slot.text != info.text || slot.colour != colourKey(info.colour)) {
+      if (!slot.drawn || slot.tile != info.tile || slot.text != info.text || slot.colour != colourKey(info.colour)
+       || slot.healthStep != healthStep(info.health)) {
         if (!paintSlot(slot, info)) {
           if (slot.panel)
             slot.panel->hide();

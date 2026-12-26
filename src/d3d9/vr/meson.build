@@ -200,6 +200,7 @@ vr_dxvk_src = files([
   'vr_button_legend.cpp',
   'vr_world_tiles.cpp',
   'vr_compass.cpp',
+  'vr_quest_marker.cpp',
   'vr_pipboy_lamp_bar.cpp',
   'vr_pipboy_arm_texture.cpp',
   'vr_weapon_drawn.cpp',

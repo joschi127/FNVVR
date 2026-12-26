@@ -297,8 +297,26 @@ namespace dxvk {
     compass.markerSize  = std::clamp(config.getOption<float>("d3d9.vrCompassMarkerSize", compass.markerSize), 0.5f, 1.5f);
     compass.gameStrip   = config.getOption<bool>("d3d9.vrCompassGameStrip", compass.gameStrip);
     compass.markerDistance = config.getOption<bool>("d3d9.vrCompassMarkerDistance", compass.markerDistance);
+    compass.friendDistance = config.getOption<bool>("d3d9.vrCompassFriendDistance", compass.friendDistance);
+    compass.actors       = config.getOption<bool>("d3d9.vrCompassActors", compass.actors);
+    compass.actorRange   = std::clamp(config.getOption<float>("d3d9.vrCompassActorRange", compass.actorRange), 5.0f, 500.0f);
+    compass.actorDotSize = std::clamp(config.getOption<float>("d3d9.vrCompassActorDotSize", compass.actorDotSize), 0.3f, 3.0f);
     compass.markerDistanceSize = std::clamp(config.getOption<float>("d3d9.vrCompassDistanceSize", compass.markerDistanceSize), 0.5f, 3.0f);
+    compass.questText     = config.getOption<bool>("d3d9.vrCompassQuestText", compass.questText);
+    compass.questTextSize = std::clamp(config.getOption<float>("d3d9.vrCompassQuestTextSize", compass.questTextSize), 0.5f, 1.5f);
     compass.backdropOpacity = std::clamp(config.getOption<float>("d3d9.vrCompassBackdropOpacity", compass.backdropOpacity), 0.0f, 1.0f);
+
+    // The quest's marker standing in the world; the level of a target counts for the compass too
+    VrQuestMarkerConfig& quest = panel.questMarker;
+    quest.enabled      = config.getOption<bool>("d3d9.vrQuestWorldMarker", quest.enabled);
+    quest.height       = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerHeight", quest.height), -5.0f, 20.0f);
+    quest.width        = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerWidth", quest.width), 0.05f, 5.0f);
+    quest.minAngle     = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerMinAngle", quest.minAngle), 0.0f, 30.0f);
+    quest.minDistance  = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerMinDistance", quest.minDistance), 0.3f, 100.0f);
+    quest.maxDistance  = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerMaxDistance", quest.maxDistance), 1.0f, 1000.0f);
+    quest.hideDistance = std::clamp(config.getOption<float>("d3d9.vrQuestWorldMarkerHideDistance", quest.hideDistance), 0.0f, 100000.0f);
+    quest.levelMetres  = std::clamp(config.getOption<float>("d3d9.vrQuestLevelMetres", quest.levelMetres), 0.0f, 100.0f);
+    compass.levelMetres = quest.levelMetres;
 
     // Colours as RRGGBB; DXVK gives an empty text for an option not set
     auto colourOption = [&] (const char* name, uint32_t& colour) {
@@ -320,6 +338,8 @@ namespace dxvk {
     colourOption("d3d9.vrFriendColour", worldTiles.personColour);
     colourOption("d3d9.vrFriendAlertColour", worldTiles.alertColour);
     compass.friendColour = worldTiles.personColour;
+    colourOption("d3d9.vrCompassHostileColour", compass.hostileColour);
+    colourOption("d3d9.vrCompassNeutralColour", compass.neutralColour);
 
     // The health bar below the compass
     compass.health = config.getOption<bool>("d3d9.vrHealthBar", compass.health);
@@ -353,9 +373,24 @@ namespace dxvk {
     colourOption("d3d9.vrHealthBarLowColour", compass.healthLowColour);
     colourOption("d3d9.vrHealthBarCriticalColour", compass.healthCriticalColour);
     colourOption("d3d9.vrHealthBarPulseColour", compass.healthPulseColour);
+
+    // A friend's health in the same colours, under their name and on the compass
+    worldTiles.health          = config.getOption<bool>("d3d9.vrFriendHealth", worldTiles.health);
+    worldTiles.healthLow       = compass.healthLow;
+    worldTiles.healthCritical  = compass.healthCritical;
+    worldTiles.healthColour    = compass.healthColour;
+    worldTiles.healthLowColour = compass.healthLowColour;
+    worldTiles.healthCriticalColour = compass.healthCriticalColour;
     compass.healthPulsePeriod = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulsePeriod", compass.healthPulsePeriod), 0.2f, 10.0f);
     compass.healthPulseBeat   = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulseBeat", compass.healthPulseBeat), 0.0f, 5.0f);
     compass.healthPulseGap    = std::clamp(config.getOption<float>("d3d9.vrHealthBarPulseGap", compass.healthPulseGap), 0.0f, 5.0f);
+
+    // The meters below the health bar
+    compass.actionPoints = config.getOption<bool>("d3d9.vrActionPointsBar", compass.actionPoints);
+    colourOption("d3d9.vrActionPointsBarColour", compass.actionPointsColour);
+    compass.radiation = config.getOption<bool>("d3d9.vrRadiationBar", compass.radiation);
+    colourOption("d3d9.vrRadiationBarColour", compass.radiationColour);
+    compass.radiationFlash = std::clamp(config.getOption<float>("d3d9.vrRadiationBarFlash", compass.radiationFlash), 0.0f, 10.0f);
 
     VrTurnConfig turn;
     turn.smooth      = config.getOption<bool>("d3d9.vrSmoothTurn", turn.smooth);

@@ -120,3 +120,58 @@ TEST_CASE(tile_text_lines_break_at_cr_or_lf) {
   CHECK(vrTileTextLines(" ").empty());
   CHECK(vrTileTextLines("Name\r").size() == 1);
 }
+
+
+TEST_CASE(quest_marker_keeps_a_smallest_size_far_away_and_hides_near) {
+  VrQuestMarkerConfig config;
+  config.width       = 0.5f;
+  config.minAngle    = 2.5f;
+  config.minDistance = 3.0f;
+  config.maxDistance = 50.0f;
+  VrPose head = headAt(0.0f, 0.0f, 0.0f);
+
+  auto angleAt = [&] (float distance) {
+    VrWorldTilePlace place = vrPlaceQuestMarker(config, head, { 0.0f, 0.0f, -distance });
+    float shown = std::min(distance, config.maxDistance);
+    return place.visible ? 2.0f * std::atan(0.5f * place.width / shown) * 180.0f / 3.14159265f : -1.0f;
+  };
+
+  // Near: its own width (0.5 m at 5 m is about 5.7 degrees)
+  CHECK_NEAR(angleAt(5.0f), 5.72, 0.02);
+  // Far: never smaller than the smallest angle, also beyond the greatest distance
+  CHECK_NEAR(angleAt(200.0f), 2.5, 0.01);
+  CHECK_NEAR(angleAt(2000.0f), 2.5, 0.01);
+  // Standing at the target it is not shown
+  CHECK(angleAt(2.0f) < 0.0f);
+
+  // Far away it stands at the greatest distance, on the line to the target
+  VrWorldTilePlace far = vrPlaceQuestMarker(config, head, { 0.0f, 0.0f, -500.0f });
+  CHECK_NEAR(distanceBetween(far.pose.position, head.position), 50.0, 1.0e-3);
+
+  // Hidden beyond hideDistance when one is set
+  config.hideDistance = 100.0f;
+  CHECK(angleAt(200.0f) < 0.0f);
+  CHECK(angleAt(50.0f) > 0.0f);
+}
+
+
+TEST_CASE(quest_target_level_counts_beyond_the_threshold) {
+  CHECK(vrQuestTargetLevel(4.0f, 3.0f) == 1);
+  CHECK(vrQuestTargetLevel(-4.0f, 3.0f) == -1);
+  CHECK(vrQuestTargetLevel(2.0f, 3.0f) == 0);
+  CHECK(vrQuestTargetLevel(-2.9f, 3.0f) == 0);
+  CHECK(vrQuestTargetLevel(40.0f, 0.0f) == 0);   // off
+}
+
+
+TEST_CASE(tile_health_is_a_share_or_not_known) {
+  CHECK(vrTileHealth(0.5f) == 0.5f);
+  CHECK(vrTileHealth(1.7f) == 1.0f);
+  CHECK(vrTileHealth(0.0f) == 0.0f);
+  CHECK(vrTileHealth(-1.0f) < 0.0f);
+  CHECK(vrTileHealth(std::nanf("")) < 0.0f);
+
+  CHECK(vrHealthBandColour(0.8f, 0.5f, 0.25f, 1, 2, 3) == 1);
+  CHECK(vrHealthBandColour(0.4f, 0.5f, 0.25f, 1, 2, 3) == 2);
+  CHECK(vrHealthBandColour(0.1f, 0.5f, 0.25f, 1, 2, 3) == 3);
+}

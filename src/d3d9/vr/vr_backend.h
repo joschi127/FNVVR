@@ -113,12 +113,14 @@ namespace dxvk {
     PipBoyHint,
     /// The Pip-Boy's knobs and lamps, below the menu panel that shows it
     PipBoyLampBar,
+    /// The marker of the active quest's target, standing in the world (see VrQuestMarker)
+    QuestMarker,
     /// The face buttons of the hand looked at, just above it (last: the
     /// first left out when a runtime has too few layers)
     ButtonLegend,
   };
 
-  constexpr uint32_t VrPanelCount = 23;
+  constexpr uint32_t VrPanelCount = 24;
 
   /// How many HUD tiles anchored in the world are shown at the same time
   constexpr uint32_t VrWorldTileCount = 9;

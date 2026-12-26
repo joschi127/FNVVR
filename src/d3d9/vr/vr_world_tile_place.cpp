@@ -42,6 +42,56 @@ namespace dxvk {
   }
 
 
+  VrWorldTilePlace vrPlaceQuestMarker(const VrQuestMarkerConfig& config, const VrPose& head, const VrVector3& anchor) {
+    VrWorldTilePlace place;
+
+    VrVector3 offset = {
+      anchor.x - head.position.x,
+      anchor.y - head.position.y,
+      anchor.z - head.position.z };
+
+    float distance = vrLength(offset);
+    place.distance = distance;
+
+    if (!std::isfinite(distance) || distance < std::max(config.minDistance, 0.3f)
+     || (config.hideDistance > 0.0f && distance > config.hideDistance))
+      return place;
+
+    float shown = std::min(distance, std::max(config.maxDistance, 1.0f));
+    // At the anchor its own width, or wider when it would look smaller than
+    // the smallest angle; nearer than the anchor as much smaller
+    float angle = std::clamp(config.minAngle, 0.0f, 30.0f) * 3.14159265f / 180.0f;
+    float width = std::max(std::max(config.width, 0.01f), 2.0f * distance * std::tan(0.5f * angle));
+
+    place.pose    = vrComputePanelPoseTowards(head, anchor, shown, MaxPitch);
+    place.width   = width * shown / distance;
+    place.visible = place.width > 0.0f;
+    return place;
+  }
+
+
+  uint32_t vrHealthBandColour(float fraction, float low, float critical,
+      uint32_t good, uint32_t lowColour, uint32_t criticalColour) {
+    return fraction < critical ? criticalColour : fraction < low ? lowColour : good;
+  }
+
+
+  float vrTileHealth(float value) {
+    if (!std::isfinite(value) || value < 0.0f)
+      return -1.0f;
+
+    return std::min(value, 1.0f);
+  }
+
+
+  int32_t vrQuestTargetLevel(float rise, float threshold) {
+    if (!(threshold > 0.0f) || !std::isfinite(rise))
+      return 0;
+
+    return rise > threshold ? 1 : rise < -threshold ? -1 : 0;
+  }
+
+
   bool vrDropPointerLine(std::vector<std::string>& lines) {
     if (lines.size() < 2)
       return false;

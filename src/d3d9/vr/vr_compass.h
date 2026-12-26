@@ -63,7 +63,30 @@ namespace dxvk {
 
     void hide();
 
+    /**
+     * \brief Reads the quest's targets also while the strip is off, for
+     *    the quest's marker in the world
+     */
+    void setTargetsWanted(bool wanted) {
+      m_targetsWanted = wanted;
+    }
+
+    /**
+     * \brief The nearest target of the active quest's objective (or the
+     *    door that leads there), as last read
+     *
+     * \param [out] target Its place in the game world, in game units
+     * \param [out] player The player's place when it was read
+     * \returns \c false when there is none
+     */
+    bool nearestQuestTarget(VrVector3& target, VrVector3& player) const;
+
   private:
+
+    struct ActorDot {
+      VrVector3 position = { };
+      bool      hostile  = false;
+    };
 
     struct Target {
       VrCompassMarkerKind kind = VrCompassMarkerKind::Quest;
@@ -75,6 +98,9 @@ namespace dxvk {
     VrGameImages&     m_images;
     VrCompassConfig   m_config;
 
+    bool              m_targetsWanted = false;
+    bool              m_hasPlayer = false;
+    VrVector3         m_player = { };
     bool              m_available = false;
     bool              m_failed    = false;
     uint32_t          m_frame     = 0;
@@ -83,12 +109,26 @@ namespace dxvk {
     std::vector<Target> m_targets;
     float             m_north = 0.0f;
     std::string       m_loggedTargets;
+    std::string       m_loggedQuest;
+    std::string       m_loggedObjective;
     // The player's health, read with the targets
     VrHealthState     m_health;
+    // The meters below it and more, read with them
+    VrCompassExtras   m_extras;
+    // The rads read last and when they last rose, for the meter's flash
+    float             m_lastRads = -1.0f;
+    double            m_radsRose = -1.0e9;
 
+    // Living actors near by, read a few times a second into room kept for them
+    bool              m_actorsAvailable = false;
+    std::vector<ActorDot> m_actors;
+
+    // The markers of this frame, their room kept between frames
+    std::vector<VrCompassMarker> m_markers;
     // What the image shows, to draw it only when it changes
     std::vector<VrCompassMarker> m_shownMarkers;
     VrHealthState     m_shownHealth;
+    VrCompassExtras   m_shownExtras;
     VrAmmoState       m_ammo;
     VrAmmoState       m_shownAmmo;
     float             m_shownHeading = -100.0f;
@@ -99,6 +139,12 @@ namespace dxvk {
     void readTargets();
 
     void readHealth(uintptr_t player);
+
+    void readMeters(uintptr_t player);
+
+    void readQuest(uintptr_t player);
+
+    void readActors(uintptr_t player, const VrVector3& from, const std::vector<VrWorldTileInfo>& tiles);
 
   };
 

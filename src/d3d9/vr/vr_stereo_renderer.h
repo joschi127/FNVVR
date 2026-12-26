@@ -27,6 +27,7 @@
 #include "vr_hand_activate_pick.h"
 #include "vr_hand_hud.h"
 #include "vr_compass.h"
+#include "vr_quest_marker.h"
 #include "vr_hud_layers.h"
 #include "vr_hud_meters.h"
 #include "vr_world_tiles.h"
@@ -129,6 +130,8 @@ namespace dxvk {
     VrStandTileConfig        hudStand;
     /// The compass along the top of the view, see VrCompass
     VrCompassConfig          compass;
+    /// The quest's marker standing in the world, see VrQuestMarker
+    VrQuestMarkerConfig      questMarker;
     /// Talking switched by the right hand at the Pip-Boy and A, see VrVoiceGesture
     VrVoiceGestureMode       voiceGesture = VrVoiceGestureMode::Off;
     bool                     quicksaveGesture = true;
@@ -605,6 +608,7 @@ namespace dxvk {
     std::unique_ptr<VrCaravanValues>    m_caravanValues;
     std::unique_ptr<VrWorldTiles>       m_worldTiles;
     std::unique_ptr<VrCompass>          m_compass;
+    std::unique_ptr<VrQuestMarker>      m_questMarker;
     // Kept between frames, so that the interface pass does not allocate
     std::vector<uintptr_t>              m_cullTiles;
     // The left hand held ammunition at the last frame, and the reload

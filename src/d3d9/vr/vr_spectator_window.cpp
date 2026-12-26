@@ -27,7 +27,7 @@ namespace dxvk {
     const VrPanelId WorldPanels[] = {
       VrPanelId::WorldTile0, VrPanelId::WorldTile1, VrPanelId::WorldTile2, VrPanelId::WorldTile3,
       VrPanelId::WorldTile4, VrPanelId::WorldTile5, VrPanelId::WorldTile6, VrPanelId::WorldTile7,
-      VrPanelId::WorldTile8,
+      VrPanelId::WorldTile8, VrPanelId::QuestMarker,
     };
 
     const VrPanelId UsedPanels[] = {

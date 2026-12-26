@@ -3033,6 +3033,19 @@ namespace dxvk {
      */
     constexpr uintptr_t ProcessActors      = 0x011E0E88;
     constexpr uintptr_t ProcessHighEnd     = 0x011E0EA4;
+    /// The end index of the middle-high level, next after the high one's
+    /// (ProcessManager::endOffsets in JIP LN NVSE's GameProcess.h): the
+    /// actors of both levels together, those near the player
+    constexpr uintptr_t ProcessMidHighEnd  = 0x011E0EA8;
+
+    /**
+     * Whom an actor fights (VrCompass's dots), from JIP LN NVSE's
+     * GameObjects.h: Actor::combatTarget, and Actor::combatTargets, a
+     * BSSimpleArray<Actor*> pointer (items at +4, count at +8), as its
+     * IsInCombatWith reads it.
+     */
+    constexpr uintptr_t ActorCombatTarget  = 0x128;
+    constexpr uintptr_t ActorCombatTargets = 0x12C;
 
     /**
      * TESObjectREFR::IsActor vtable slot, __thiscall without arguments,
@@ -3092,6 +3105,10 @@ namespace dxvk {
     /// current one, next but one in the same table (IDA)
     constexpr uintptr_t AvOwnerBaseFloatSlot    = 0x04;
     constexpr uintptr_t AvOwnerFloatSlot        = 0x0C;
+    /// ActorValueOwner::GetPermanentActorValue, the base value with the
+    /// permanent modifiers (perks, worn items), the ninth entry of the table
+    /// (ActorValueOwner in JIP LN NVSE's GameForms.h)
+    constexpr uintptr_t AvOwnerPermanentFloatSlot = 0x20;
     /// ActorValue::Index of Health
     constexpr uint32_t  AvHealth                = 16;
 
@@ -3164,6 +3181,9 @@ namespace dxvk {
     constexpr uintptr_t PackRatThreshold        = 0x011C6478;
     /// ActorValue::Index of ActionPoints
     constexpr uint32_t  AvActionPoints          = 12;
+    /// ActorValue::Index of RadiationRads (0x36 in JIP LN NVSE's GameForms.h):
+    /// the rads taken, the stages of radiation sickness at 200 to 1000
+    constexpr uint32_t  AvRadiationRads         = 54;
 
     /**
      * Manual reload, see findings/reload.md. Every reload of the player goes
@@ -4391,6 +4411,27 @@ namespace dxvk {
      *   entry is at +4 (entry: type byte at +4, next at +8). An interior's
      *   north is turned by ExtraNorthRotation, a float in radians at +0xC.
      */
+    /**
+     * The active quest's title and objectives (VrCompass), from the same
+     * headers: PlayerCharacter holds the active TESQuest at
+     * PlayerActiveQuest and, right after it, a tList of the
+     * BGSQuestObjective the game shows for it (node: data, next), which it
+     * fills together with the targets. The quest's TESFullName holds its
+     * title, a String (characters at +0, length as a 16 bit number at +4).
+     * A BGSQuestObjective (vtable below) has its index, its text (String),
+     * its quest and its status (bit 0 shown, bit 1 completed).
+     */
+    constexpr uintptr_t PlayerActiveQuest        = 0x6B8;
+    constexpr uintptr_t PlayerQuestObjectives    = 0x6BC;
+    constexpr uintptr_t QuestTitle               = 0x34;
+    constexpr uintptr_t GameStringLength         = 0x04;
+    constexpr uintptr_t QuestObjectiveVtable     = 0x01047088;
+    constexpr uintptr_t QuestObjectiveIndex      = 0x04;
+    constexpr uintptr_t QuestObjectiveText       = 0x08;
+    constexpr uintptr_t QuestObjectiveQuest      = 0x10;
+    constexpr uintptr_t QuestObjectiveStatus     = 0x20;
+    constexpr uint32_t  QuestObjectiveShown      = 0x01;
+    constexpr uint32_t  QuestObjectiveCompleted  = 0x02;
     constexpr uintptr_t PlayerQuestTargets       = 0x6C4;
     constexpr uintptr_t PlayerPlacedMarker       = 0x6E8;
     constexpr uintptr_t TargetRef                = 0x0C;
@@ -4422,11 +4463,13 @@ namespace dxvk {
     constexpr uint32_t  TileTraitUser4        = 0x1008;
     constexpr uint32_t  TileTraitUser5        = 0x1009;
     constexpr uint32_t  TileTraitUser6        = 0x100A;
+    constexpr uint32_t  TileTraitUser7        = 0x100B;
     constexpr char      WorldTileFlagTrait[]  = "user5";
     constexpr char      WorldTileXTrait[]     = "user2";
     constexpr char      WorldTileYTrait[]     = "user3";
     constexpr char      WorldTileZTrait[]     = "user4";
     constexpr char      WorldTileKindTrait[]  = "user6";
+    constexpr char      WorldTileHealthTrait[] = "user7";
     constexpr char      TileSystemColourTrait[] = "systemcolor";
     constexpr char      TileRedTrait[]        = "red";
     constexpr char      TileGreenTrait[]      = "green";
