@@ -161,6 +161,9 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   texts, markers, bars and rows too small. The image is now 896 pixels wide instead of 1024, so everything on it is
   1.14 times as large (about 91 percent of the size before 2026-12-26 instead of 80) at the same total width; the
   health bar's and the ammo counter's width shares grow by the same factor (0.274 and 0.189).
+- And once more (2026-12-29, the maintainer's wish after h31): the image is 812 pixels wide, so the elements have the
+  size they had before 2026-12-26 (100 percent) again, still at the total width of 0.56; the width shares are 0.302 and
+  0.208. Between the ammo counter and the health bar 45 percent of the width stay free.
 - Quest marker in the world (2026-12-28, headset session h31): its arrow is drawn at 60 percent of its size; the
   distance keeps its size and stands right above the arrow, the tip stays where it was.
 - Friend's mark on the compass (2026-12-28, headset session h31): slimmer (0.62 of its height wide instead of 0.9)
