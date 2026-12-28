@@ -366,9 +366,6 @@ namespace dxvk {
     int32_t             metres  = -1;
     /// Above the player (1), below (-1), or on the same level (0), see levelMetres
     int32_t             level   = 0;
-    /// A friend's health, a share from 0 to 1, drawn as a thin bar under
-    /// their mark in the health bar's colours; negative: not known
-    float               health  = -1.0f;
   };
 
   /**
@@ -413,22 +410,31 @@ namespace dxvk {
   std::string vrCompassDistanceText(int32_t metres);
 
   /**
+   * \brief Width of a friend's mark as a share of its height, on the name
+   *    plates over friends and, slimmer, on the compass
+   */
+  constexpr float VrFriendFigureAspect        = 0.9f;
+  constexpr float VrCompassFriendFigureAspect = 0.62f;
+
+  /**
    * \brief A friend's mark: a small person, a round head over shoulders,
    *    with the initial small and dark inside the upper body
    *
-   * The compass and the name plates over friends draw the same mark.
+   * The compass and the name plates over friends draw the same mark, the
+   * compass a slimmer one (\c aspect).
    * \param [in] cx Horizontal centre, in pixels
    * \param [in] top Top of the head, in pixels
    * \param [in] height Height of the whole mark; it is vrFriendFigureWidth wide
    * \param [in] initial The initial, or 0 for none
+   * \param [in] aspect Its width as a share of its height
    */
   void vrPaintFriendFigure(VrPaintList& list, float cx, float top, float height, const VrColour& colour,
-    const VrPaintFont* font, char initial);
+    const VrPaintFont* font, char initial, float aspect = VrFriendFigureAspect);
 
   /**
    * \brief Width of a friend's mark of the given height
    */
-  float vrFriendFigureWidth(float height);
+  float vrFriendFigureWidth(float height, float aspect = VrFriendFigureAspect);
 
   /**
    * \brief The distance as the compass redraws it: whole metres below 100,

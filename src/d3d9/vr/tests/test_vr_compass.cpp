@@ -844,41 +844,19 @@ TEST_CASE(quest_marker_image_points_down_and_shows_the_level) {
 }
 
 
-TEST_CASE(compass_friend_shows_their_health_as_a_thin_bar) {
-  VrCompassConfig config;
-  config.health = false;
-  config.ammo   = false;
-  config.markerSize = 1.0f;
-  config.stripHeight = 1.0f;
-  config.markerGapNoBackdrop = 0.0f;
-  VrColour amber = { 1.0f, 0.7f, 0.2f, 1.0f };
-  float x = 0.5f * float(VrCompassImage::Width);
-  float y = 146.0f + 2.5f;
+TEST_CASE(friend_figure_is_slimmer_on_the_compass_than_on_the_name_plate) {
+  VrPaintList plate(64, 64), compass(64, 64);
+  VrColour green = { 0.0f, 1.0f, 0.0f, 1.0f };
+  vrPaintFriendFigure(plate, 32.0f, 4.0f, 50.0f, green, nullptr, 'F');
+  vrPaintFriendFigure(compass, 32.0f, 4.0f, 50.0f, green, nullptr, 'F', VrCompassFriendFigureAspect);
+  CHECK_NEAR(vrFriendFigureWidth(50.0f), 45.0, 1.0e-3);
+  CHECK_NEAR(vrFriendFigureWidth(50.0f, VrCompassFriendFigureAspect), 31.0, 1.0e-3);
 
-  VrCompassMarker friendMarker;
-  friendMarker.kind    = VrCompassMarkerKind::Friend;
-  friendMarker.bearing = 0.0f;
-  VrPaintList list(VrCompassImage::Width, VrCompassImage::Height);
-
-  // Not known: no bar
-  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
-  CHECK(test::probePaint(list, x + 10.3f, y).a < 0.1f);
-
-  // Well: green up to its share, the rest faint
-  friendMarker.health = 0.8f;
-  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
-  test::PaintProbe full  = test::probePaint(list, x + 10.3f, y);
-  test::PaintProbe faint = test::probePaint(list, x + 17.3f, y);
-  CHECK(full.a > 0.9f && full.g > full.r);
-  CHECK(faint.a > 0.1f && faint.a < 0.5f);
-
-  // Low: yellow; critical: red
-  friendMarker.health = 0.4f;
-  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
-  test::PaintProbe yellow = test::probePaint(list, x - 18.3f, y);
-  CHECK(yellow.a > 0.9f && yellow.r > 0.8f && yellow.g > 0.7f && yellow.b < 0.4f);
-  friendMarker.health = 0.1f;
-  vrPaintCompass(list, config, 0.0f, { friendMarker }, amber, nullptr, VrCompassPictures());
-  test::PaintProbe red = test::probePaint(list, x - 18.3f, y);
-  CHECK(red.a > 0.9f && red.r > red.g + 0.2f);
+  // The body's lower corner: on the plate, beyond the compass's body
+  CHECK(test::probePaint(plate, 12.3f, 52.0f).a > 0.9f);
+  CHECK(test::probePaint(compass, 12.3f, 52.0f).a < 0.1f);
+  CHECK(test::probePaint(compass, 19.3f, 52.0f).a > 0.9f);
+  // The same head and height
+  CHECK(test::probePaint(compass, 32.3f, 13.0f).a > 0.9f);
+  CHECK(test::probePaint(compass, 40.3f, 13.0f).a > 0.9f);
 }

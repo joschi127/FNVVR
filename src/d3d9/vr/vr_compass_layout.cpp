@@ -29,11 +29,8 @@ namespace dxvk {
     constexpr float MarkerTop     = 6.0f;
     constexpr float MarkerBottom  = 45.0f;
 
-    // A friend's marker, in shares of the markers' row height: the small
-    // person's height, the health bar's gap below it and its thickness
+    // Height of a friend's marker, the small person, as a share of the markers' row height
     constexpr float FriendFigure   = 0.9f;
-    constexpr float FriendBarGap   = 0.08f;
-    constexpr float FriendBarThick = 0.11f;
     // Between a marker's edge and its distance, as beside the quest's arrow
     constexpr float DistanceSpace  = 0.12f;
     constexpr float FullTurn       = 6.2831853f;
@@ -709,22 +706,22 @@ namespace dxvk {
   }
 
 
-  float vrFriendFigureWidth(float height) {
-    return 0.9f * height;
+  float vrFriendFigureWidth(float height, float aspect) {
+    return aspect * height;
   }
 
 
   void vrPaintFriendFigure(VrPaintList& list, float cx, float top, float height, const VrColour& colour,
-      const VrPaintFont* font, char initial) {
+      const VrPaintFont* font, char initial, float aspect) {
     // The head: a disc; below it after a small gap the shoulders and upper
     // body, round at the shoulders and square at the bottom
     float head = 0.19f * height;
     list.fillSector(cx, top + head, 0.0f, head, 0.0f, FullTurn, colour);
 
-    float half     = 0.5f * vrFriendFigureWidth(height);
+    float half     = 0.5f * vrFriendFigureWidth(height, aspect);
     float bodyTop  = top + 2.0f * head + 0.06f * height;
     float bottom   = top + height;
-    float shoulder = 0.3f * height;
+    float shoulder = std::min(0.3f * height, half);
     list.fillRoundedRect(cx - half, bodyTop, cx + half, bottom, shoulder, colour);
     list.fillRect(cx - half, std::max(bodyTop + shoulder, 0.5f * (bodyTop + bottom)), cx + half, bottom, colour);
 
@@ -891,15 +888,15 @@ namespace dxvk {
         }
 
         if (kind == VrCompassMarkerKind::Friend) {
-          // A small person with the friend's initial, their health as a
-          // thin bar right under it and their distance beside it, as far
-          // from it as the quest's distance is from its arrow
+          // A small, slim person with the friend's initial and their distance
+          // beside it, as far from it as the quest's distance is from its
+          // arrow. Their health is on the name plate over them only
           VrColour c  = friendColour.faded(alpha);
           float fig   = FriendFigure * rowHeight;
           float figTop = rowTop + 0.5f * (rowHeight - fig);
           float cy    = rowTop + 0.5f * rowHeight;
-          float r     = 0.5f * vrFriendFigureWidth(fig);
-          vrPaintFriendFigure(list, x, figTop, fig, c, font, marker.initial);
+          float r     = 0.5f * vrFriendFigureWidth(fig, VrCompassFriendFigureAspect);
+          vrPaintFriendFigure(list, x, figTop, fig, c, font, marker.initial, VrCompassFriendFigureAspect);
 
           if (font && config.friendDistance && marker.metres >= 0) {
             std::string text = vrCompassDistanceText(marker.metres);
@@ -915,17 +912,6 @@ namespace dxvk {
 
             float base = cy + 0.5f * 17.0f * size;
             list.drawText(*font, text, left, std::min(base, height - 1.0f), textScale, c);
-          }
-
-          // Their health: a thin bar as wide as the person, right under it
-          if (marker.health >= 0.0f) {
-            VrColour hc = rgb(marker.health < config.healthCritical ? config.healthCriticalColour
-              : marker.health < config.healthLow ? config.healthLowColour : config.healthColour, alpha);
-            float barTop   = std::min(figTop + fig + FriendBarGap * rowHeight, height - 4.0f);
-            float thick    = std::max(FriendBarThick * rowHeight, 2.0f);
-            list.fillRect(x - r, barTop, x + r, barTop + thick, hc.faded(0.3f));
-            list.fillRect(x - r, barTop, x - r + 2.0f * r * std::clamp(marker.health, 0.0f, 1.0f),
-              barTop + thick, hc);
           }
 
           continue;
