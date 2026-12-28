@@ -18,9 +18,11 @@ namespace dxvk {
     Scope,
     /// Faders, HUD composition and panels, after both eyes
     Panels,
+    /// Sharpening and grading of the finished eyes, see vr_post_process.h
+    PostProcess,
   };
 
-  constexpr uint32_t VrGpuFramePartCount = uint32_t(VrGpuFramePart::Panels) + 1;
+  constexpr uint32_t VrGpuFramePartCount = uint32_t(VrGpuFramePart::PostProcess) + 1;
 
   /**
    * \brief What a pair of GPU timestamps measures
@@ -114,7 +116,7 @@ namespace dxvk {
 
     /**
      * \brief Average time per frame of the frame outside of the eyes, the
-     *    scope and the panels
+     *    scope, the panels and the post-processing
      *
      * GPU idle time inside the frame counts here, as in every section.
      */

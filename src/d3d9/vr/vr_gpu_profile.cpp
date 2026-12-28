@@ -92,7 +92,8 @@ namespace dxvk {
   double VrGpuProfile::otherMs() const {
     double other = averageMs(VrGpuFramePart::Frame)
       - averageMs(VrGpuFramePart::Scope)
-      - averageMs(VrGpuFramePart::Panels);
+      - averageMs(VrGpuFramePart::Panels)
+      - averageMs(VrGpuFramePart::PostProcess);
 
     for (uint32_t eye = 0; eye < VrRenderProfile::EyeCount; eye++)
       other -= m_eyes.averageMs(eye, VrRenderPass::Eye);
@@ -116,6 +117,7 @@ namespace dxvk {
          << " Whole frame " << part(VrGpuFramePart::Frame)
          << ", scope " << part(VrGpuFramePart::Scope)
          << ", panels " << part(VrGpuFramePart::Panels)
+         << ", post-processing " << part(VrGpuFramePart::PostProcess)
          << ", outside of these " << fixed(otherMs())
          << ". Left | right eye: whole eye " << eyes(VrRenderPass::Eye)
          << ", shadow maps " << eyes(VrRenderPass::Shadows)

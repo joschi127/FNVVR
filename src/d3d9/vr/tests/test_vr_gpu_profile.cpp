@@ -32,6 +32,7 @@ TEST_CASE(gpuProfileSplitsTheFrame) {
   profile.add(VrGpuSection::part(VrGpuFramePart::Frame), 8.0);
   profile.add(VrGpuSection::part(VrGpuFramePart::Scope), 1.0);
   profile.add(VrGpuSection::part(VrGpuFramePart::Panels), 0.5);
+  profile.add(VrGpuSection::part(VrGpuFramePart::PostProcess), 0.25);
   profile.add(VrGpuSection::pass(0, VrRenderPass::Eye), 3.0);
   profile.add(VrGpuSection::pass(0, VrRenderPass::Scene), 2.0);
   profile.add(VrGpuSection::pass(1, VrRenderPass::Eye), 3.0);
@@ -48,7 +49,8 @@ TEST_CASE(gpuProfileSplitsTheFrame) {
   CHECK_NEAR(profile.averageMs(VrGpuFramePart::Frame), 7.0, 1e-9);
   CHECK_NEAR(profile.maxMs(VrGpuFramePart::Frame), 8.0, 1e-9);
   CHECK_NEAR(profile.averageMs(VrGpuFramePart::Scope), 0.5, 1e-9);
-  CHECK_NEAR(profile.otherMs(), 7.0 - 0.5 - 0.25 - 6.0, 1e-9);
+  CHECK_NEAR(profile.averageMs(VrGpuFramePart::PostProcess), 0.125, 1e-9);
+  CHECK_NEAR(profile.otherMs(), 7.0 - 0.5 - 0.25 - 0.125 - 6.0, 1e-9);
   CHECK_NEAR(profile.eyes().averageMs(1, VrRenderPass::Interface), 0.25, 1e-9);
   CHECK_NEAR(profile.eyes().maxMs(1, VrRenderPass::Interface), 0.5, 1e-9);
   CHECK_NEAR(profile.eyes().otherMs(0), 2.0, 1e-9);
