@@ -89,6 +89,7 @@ vr_src = files([
   'vr_kf_reader.cpp',
   'vr_consumable_animation.cpp',
   'vr_consumable_gesture.cpp',
+  'vr_post_process_rules.cpp',
 ])
 
 # Parts that depend on DXVK and Vulkan, only built into d3d9.dll
@@ -312,6 +313,7 @@ if add_languages('cpp', native: true, required: false)
     'tests/test_vr_compass.cpp',
     'tests/test_vr_occlusion.cpp',
     'tests/test_vr_consumables.cpp',
+    'tests/test_vr_post_process.cpp',
   ])
 
   vr_test = executable('vr_tests', vr_test_sources, vr_src,
