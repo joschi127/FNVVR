@@ -18,21 +18,21 @@ namespace dxvk {
     /// Main switch: off, nothing is created and no command is recorded
     bool        enabled        = false;
     /// Contrast adaptive sharpening, 0 (off) to 1
-    float       sharpen        = 0.4f;
+    float       sharpen        = 0.65f;
     /// Factor on the linear light, 1 is neutral
-    float       exposure       = 1.0f;
+    float       exposure       = 1.05f;
     /// S-curve around middle grey that keeps black and white, 1 is neutral
-    float       contrast       = 1.08f;
+    float       contrast       = 1.16f;
     /// 0 is grey, 1 is neutral
-    float       saturation     = 1.0f;
+    float       saturation     = 1.06f;
     /// Saturation of the pale colours only, 0 is neutral
-    float       vibrance       = 0.12f;
+    float       vibrance       = 0.24f;
     /// Share of the filmic curve, 0 (off) to 1
-    float       tonemap        = 0.2f;
+    float       tonemap        = 0.40f;
     /// Glow around bright areas, 0 (off) to 1
-    float       bloom          = 0.0f;
+    float       bloom          = 0.22f;
     /// Brightness (as displayed, 0 to 1) from which an area glows
-    float       bloomThreshold = 0.7f;
+    float       bloomThreshold = 0.65f;
     /// Colour table file, relative to the fnvvr folder or absolute, empty for none
     std::string lut;
     /// Share of the colour table, 0 (off) to 1

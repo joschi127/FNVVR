@@ -104,12 +104,14 @@ TEST_CASE(post_process_is_off_by_default) {
   CHECK(!vrPostProcessNeedsLut(config));
   CHECK(!vrPostProcessActive(config));
 
-  // The switch alone gives an effect, but no bloom images and no table
+  // The switch alone gives the modern preset (with bloom), no colour table
   config = VrPostProcessConfig();
   config.enabled = true;
   CHECK(vrPostProcessActive(config));
-  CHECK(!vrPostProcessNeedsBloom(config));
+  CHECK(vrPostProcessNeedsBloom(config));
   CHECK(!vrPostProcessNeedsLut(config));
+  config.bloom = 0.0f;
+  CHECK(!vrPostProcessNeedsBloom(config));
 }
 
 
@@ -419,7 +421,7 @@ TEST_CASE(post_process_refuses_bad_values) {
 
   // Nothing changed
   CHECK(!config.enabled && config.sharpen == VrPostProcessConfig().sharpen);
-  CHECK(config.exposure == 1.0f && config.vibrance == VrPostProcessConfig().vibrance);
+  CHECK(config.exposure == VrPostProcessConfig().exposure && config.vibrance == VrPostProcessConfig().vibrance);
 }
 
 
@@ -442,8 +444,8 @@ TEST_CASE(post_process_colour_table_is_set_by_path) {
 TEST_CASE(post_process_describes_settings_and_status) {
   VrPostProcessConfig config;
   CHECK(vrDescribePostProcess(config, { }) ==
-    "enabled=0 sharpen=0.4 exposure=1 contrast=1.08 saturation=1 vibrance=0.12 tonemap=0.2 bloom=0"
-    " bloom_threshold=0.7 lut_strength=1 state=off images=none lut_size=0 lut=none");
+    "enabled=0 sharpen=0.65 exposure=1.05 contrast=1.16 saturation=1.06 vibrance=0.24 tonemap=0.4 bloom=0.22"
+    " bloom_threshold=0.65 lut_strength=1 state=off images=none lut_size=0 lut=none");
 
   config.enabled = true;
   config.lut     = "my table.cube";
