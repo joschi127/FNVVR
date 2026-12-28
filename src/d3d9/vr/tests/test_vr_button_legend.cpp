@@ -46,6 +46,18 @@ TEST_CASE(button_legend_names_each_hands_face_buttons_upper_first) {
 }
 
 
+TEST_CASE(button_legend_holds_both_buttons_close_together) {
+  float both = 2.0f * VrButtonLegendLayout::ButtonSize + VrButtonLegendLayout::ButtonGap;
+  CHECK(both <= float(VrButtonLegendLayout::ImageHeight));
+  CHECK(VrButtonLegendLayout::ButtonSize <= float(VrButtonLegendLayout::ImageWidth));
+  // The game's button pictures fill the middle 32 pixels of their square: between
+  // them, in the room, two thirds of the 13.8 mm of before (0.022 m wide, gap 12)
+  float metres = VrButtonLegendLayout::DefaultWidth / float(VrButtonLegendLayout::ImageWidth);
+  float space  = (VrButtonLegendLayout::ButtonSize + VrButtonLegendLayout::ButtonGap - 32.0f) * metres;
+  CHECK(space > 0.007f && space < 0.010f);
+}
+
+
 TEST_CASE(button_legend_stands_above_the_controller_facing_the_head) {
   VrPose head = headAhead();
   VrControllerState hand = controllerAt({ 0.2f, 1.2f, -0.4f });

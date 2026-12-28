@@ -53,7 +53,8 @@ that opened it.
   view's centre and 1 m of the head, after 0.15 s; hidden 0.4 s after looking
   away. Of two hands the one nearer the view's centre. In game only.
 - Off by default and shown only when switched on, as the maintainer asked. Its
-  width: `d3d9.vrButtonLegendSize` (default 0.022 m).
+  width: `d3d9.vrButtonLegendSize` (default 0.026 m; 0.022 with a wider gap
+  between the two buttons was a little too small in the headset, 2026-12-28).
 - One small panel (64 x 136 pixels), drawn again only when it moves to the other
   hand. It is the last panel: with a runtime short of layers it is, after the world
   tiles, the first one left out.

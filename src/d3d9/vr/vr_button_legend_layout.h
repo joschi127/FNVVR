@@ -13,16 +13,18 @@ namespace dxvk {
   struct VrButtonLegendLayout {
     /// The image: two buttons stacked, the upper one first
     constexpr static uint32_t ImageWidth  = 64;
-    constexpr static uint32_t ImageHeight = 136;
-    /// Each button's square in the image, and the space between them
+    constexpr static uint32_t ImageHeight = 116;
+    /// Each button's square in the image, and the space between them:
+    /// negative, as the game's button pictures fill only the middle 32 of
+    /// the 60 pixels, so that 22 pixels are left between the two buttons
     constexpr static float    ButtonSize  = 60.0f;
-    constexpr static float    ButtonGap   = 12.0f;
+    constexpr static float    ButtonGap   = -6.0f;
     /// How far above the controller's grip the legend's centre is, in metres
     constexpr static float    Lift        = 0.075f;
     /// Steepest the legend tilts to face the eyes, in radians (70 degrees)
     constexpr static float    MaxPitch    = 1.22f;
     /// Default width in the room, in metres (d3d9.vrButtonLegendSize)
-    constexpr static float    DefaultWidth = 0.022f;
+    constexpr static float    DefaultWidth = 0.026f;
   };
 
   /**
