@@ -8,6 +8,46 @@ namespace dxvk {
   }
 
 
+  bool VrDesktopWindows::start() {
+    return change(State::Unmanaged, State::Status);
+  }
+
+
+  void VrDesktopWindows::stop() {
+    m_state.store(State::Unmanaged);
+  }
+
+
+  bool VrDesktopWindows::requestSpectator() {
+    return change(State::Status, State::Spectator);
+  }
+
+
+  bool VrDesktopWindows::closeSpectator() {
+    // Closed again before the main thread took the window away: still only that
+    return change(State::Spectator, State::Status) || m_state.load() == State::Status;
+  }
+
+
+  void VrDesktopWindows::spectatorFailed() {
+    change(State::Spectator, State::Status);
+  }
+
+
+  VrDesktopWindows::Step VrDesktopWindows::step(bool spectatorOpen) const {
+    switch (m_state.load()) {
+      case State::Status:    return spectatorOpen ? Step::Close : Step::None;
+      case State::Spectator: return spectatorOpen ? Step::None : Step::Open;
+      default:               return Step::None;
+    }
+  }
+
+
+  bool VrDesktopWindows::change(State from, State to) {
+    return m_state.compare_exchange_strong(from, to);
+  }
+
+
   bool VrQuitRequest::begin() {
     // After a yes the game quits: nothing more to ask
     if (m_quit.load() || m_taken.load())
