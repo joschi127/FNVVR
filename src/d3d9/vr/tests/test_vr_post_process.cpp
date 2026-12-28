@@ -444,8 +444,8 @@ TEST_CASE(post_process_colour_table_is_set_by_path) {
 TEST_CASE(post_process_describes_settings_and_status) {
   VrPostProcessConfig config;
   CHECK(vrDescribePostProcess(config, { }) ==
-    "enabled=0 sharpen=0.65 exposure=1.05 contrast=1.16 saturation=1.06 vibrance=0.24 tonemap=0.4 bloom=0.22"
-    " bloom_threshold=0.65 lut_strength=1 state=off images=none lut_size=0 lut=none");
+    "enabled=0 sharpen=0.5 exposure=1.03 contrast=1.09 saturation=1 vibrance=0.08 tonemap=0.22 bloom=0.14"
+    " bloom_threshold=0.68 lut_strength=1 state=off images=none lut_size=0 lut=none");
 
   config.enabled = true;
   config.lut     = "my table.cube";
