@@ -78,6 +78,27 @@ namespace dxvk {
 
     static const std::string& compass() { return s_compass; }
 
+    /// Asks the renderer to change one of the post-processing's settings (name, value), in memory only
+    static bool requestPostProcess(std::string name, std::string value) {
+      if (s_postProcessRequests.size() >= 32)
+        return false;
+
+      s_postProcessRequests.emplace_back(std::move(name), std::move(value));
+      return true;
+    }
+
+    /// The settings asked for since the last call
+    static std::vector<std::pair<std::string, std::string>> takePostProcessRequests() {
+      std::vector<std::pair<std::string, std::string>> requests;
+      requests.swap(s_postProcessRequests);
+      return requests;
+    }
+
+    /// The post-processing's settings and status, see vrDescribePostProcess
+    static void publishPostProcess(std::string settings) { s_postProcess = std::move(settings); }
+
+    static const std::string& postProcess() { return s_postProcess; }
+
     static const VrTestPipBoyInfo& pipBoy() { return s_pipBoy; }
 
   private:
@@ -87,6 +108,8 @@ namespace dxvk {
     static inline VrTestPipBoyInfo    s_pipBoy;
     static inline std::vector<std::pair<std::string, std::string>> s_compassRequests;
     static inline std::string         s_compass;
+    static inline std::vector<std::pair<std::string, std::string>> s_postProcessRequests;
+    static inline std::string         s_postProcess;
 
   };
 

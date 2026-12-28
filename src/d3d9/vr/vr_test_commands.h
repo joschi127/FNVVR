@@ -37,6 +37,7 @@ namespace dxvk {
     SignalOn,    ///< signal on: counts the "done" signal (both hands above the head) from now on
     SignalOff,   ///< signal off
     Compass,     ///< compass: its settings; compass <name> <value>: changes one, in memory only
+    PostProcess, ///< postprocess: its settings and status; postprocess <name> <value>: changes one, in memory only
   };
 
   /**

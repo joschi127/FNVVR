@@ -7,6 +7,7 @@
 #include "../../util/util_string.h"
 
 #include "vr_compass_layout.h"
+#include "vr_post_process_rules.h"
 #include "vr_test_commands.h"
 #include "vr_test_hooks.h"
 #include "vr_test_png.h"
@@ -361,6 +362,30 @@ namespace dxvk {
 
         VrTestHooks::requestCompass(name, value);
         return { "ok asked; see 'compass' a frame later" };
+      }
+
+      case VrTestVerb::PostProcess: {
+        const std::string& settings = VrTestHooks::postProcess();
+
+        if (settings.empty())
+          return { "err no post-processing yet (no frame in game drawn)" };
+
+        if (command.path.empty())
+          return { "ok " + settings };
+
+        size_t space = command.path.find(' ');
+        std::string name  = command.path.substr(0, space);
+        std::string value = command.path.substr(space + 1);
+        VrPostProcessConfig check;
+
+        if (!vrSetPostProcessValue(check, name, value))
+          return { "err unknown setting or value; names: enabled (0 1 true false) sharpen (0..1) exposure (0.25..4) contrast (0..2)"
+            " saturation (0..2) vibrance (-1..1) tonemap (0..1) bloom (0..1) bloom_threshold (0..1) lut (path or none) lut_strength (0..1)" };
+
+        if (!VrTestHooks::requestPostProcess(name, value))
+          return { "err too many changes wait for the next frame in game" };
+
+        return { "ok asked; see 'postprocess' a frame later" };
       }
 
       case VrTestVerb::SignalOn:

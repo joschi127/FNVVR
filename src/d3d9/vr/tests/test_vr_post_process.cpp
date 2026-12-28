@@ -376,3 +376,87 @@ TEST_CASE(post_process_rejects_bad_png) {
   std::vector<uint8_t> pixels(8 * 8 * 4, 128);
   CHECK(isRejectedPng(vrEncodePng(pixels.data(), 8, 8)));
 }
+
+
+TEST_CASE(post_process_values_are_set_by_name) {
+  VrPostProcessConfig config;
+
+  for (const char* on : { "1", "true" }) {
+    config.enabled = false;
+    CHECK(vrSetPostProcessValue(config, "enabled", on) && config.enabled);
+  }
+
+  for (const char* off : { "0", "false" }) {
+    config.enabled = true;
+    CHECK(vrSetPostProcessValue(config, "enabled", off) && !config.enabled);
+  }
+
+  CHECK(vrSetPostProcessValue(config, "sharpen", "0.6") && config.sharpen == 0.6f);
+  CHECK(vrSetPostProcessValue(config, "exposure", "1.5") && config.exposure == 1.5f);
+  CHECK(vrSetPostProcessValue(config, "contrast", "0.9") && config.contrast == 0.9f);
+  CHECK(vrSetPostProcessValue(config, "saturation", "2") && config.saturation == 2.0f);
+  CHECK(vrSetPostProcessValue(config, "vibrance", "-0.5") && config.vibrance == -0.5f);
+  CHECK(vrSetPostProcessValue(config, "tonemap", "0") && config.tonemap == 0.0f);
+  CHECK(vrSetPostProcessValue(config, "bloom", "0.25") && config.bloom == 0.25f);
+  CHECK(vrSetPostProcessValue(config, "bloom_threshold", "0.8") && config.bloomThreshold == 0.8f);
+  CHECK(vrSetPostProcessValue(config, "lut_strength", "0.5") && config.lutStrength == 0.5f);
+}
+
+
+TEST_CASE(post_process_refuses_bad_values) {
+  VrPostProcessConfig config;
+
+  CHECK(!vrSetPostProcessValue(config, "enabled", "maybe"));
+  CHECK(!vrSetPostProcessValue(config, "enabled", ""));
+  CHECK(!vrSetPostProcessValue(config, "colour", "1"));
+  CHECK(!vrSetPostProcessValue(config, "", "1"));
+
+  for (const char* bad : { "", "x", "0.5x", "1.01", "-0.1", "nan", "inf" })
+    CHECK(!vrSetPostProcessValue(config, "sharpen", bad));
+
+  CHECK(!vrSetPostProcessValue(config, "exposure", "0.2"));
+  CHECK(!vrSetPostProcessValue(config, "vibrance", "-1.5"));
+
+  // Nothing changed
+  CHECK(!config.enabled && config.sharpen == VrPostProcessConfig().sharpen);
+  CHECK(config.exposure == 1.0f && config.vibrance == VrPostProcessConfig().vibrance);
+}
+
+
+TEST_CASE(post_process_colour_table_is_set_by_path) {
+  VrPostProcessConfig config;
+  config.enabled = true;
+
+  CHECK(vrSetPostProcessValue(config, "lut", "C:/My Tables/Warm.cube") && config.lut == "C:/My Tables/Warm.cube");
+  CHECK(vrPostProcessNeedsLut(config));
+  CHECK(vrSetPostProcessValue(config, "lut", "\"Cold look.png\"") && config.lut == "Cold look.png");
+
+  for (const char* none : { "none", "\"\"", "" }) {
+    config.lut = "a.png";
+    CHECK(vrSetPostProcessValue(config, "lut", none) && config.lut.empty());
+    CHECK(!vrPostProcessNeedsLut(config));
+  }
+}
+
+
+TEST_CASE(post_process_describes_settings_and_status) {
+  VrPostProcessConfig config;
+  CHECK(vrDescribePostProcess(config, { }) ==
+    "enabled=0 sharpen=0.4 exposure=1 contrast=1.08 saturation=1 vibrance=0.12 tonemap=0.2 bloom=0"
+    " bloom_threshold=0.7 lut_strength=1 state=off images=none lut_size=0 lut=none");
+
+  config.enabled = true;
+  config.lut     = "my table.cube";
+  VrPostProcessStatus status;
+  status.active  = true;
+  status.output  = true;
+  status.bloom   = true;
+  status.lutSize = 33;
+  std::string text = vrDescribePostProcess(config, status);
+  CHECK(text.find("enabled=1 ") == 0);
+  CHECK(text.find(" state=on images=output+bloom lut_size=33 lut=my table.cube") != std::string::npos);
+
+  status = { };
+  status.failed = true;
+  CHECK(vrDescribePostProcess(config, status).find(" state=failed images=none ") != std::string::npos);
+}

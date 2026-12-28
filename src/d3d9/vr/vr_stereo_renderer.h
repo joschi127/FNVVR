@@ -417,11 +417,18 @@ namespace dxvk {
     /**
      * \brief Sets how the finished eyes are sharpened and graded (d3d9.vrPost*)
      *
-     * See VrPostProcess. Before the first stereo frame.
+     * See VrPostProcess. Before the first stereo frame; from then on the VR
+     * test channel changes it.
      */
     void setPostProcess(const VrPostProcessConfig& config);
 
   private:
+
+    /// Takes what the VR test channel asks for, before the frame is drawn
+    void updatePostProcess();
+
+    /// Tells the VR test channel the post-processing's settings and status when they changed
+    void publishPostProcess();
 
     static constexpr uint32_t NoEye = ~0u;
 
@@ -448,8 +455,11 @@ namespace dxvk {
 
     Com<IDirect3DTexture9> m_eyeTextures[VrEyeCount];
     VrPostProcessConfig m_postConfig;
-    // Null unless its settings change the eyes
+    // Made with the eyes' textures
     std::unique_ptr<VrPostProcess> m_postProcess;
+    // What the VR test channel was told last
+    VrPostProcessStatus m_postStatus;
+    bool                m_postPublished = false;
     std::unique_ptr<VrPreviewWindow> m_preview;
 
     // The window on the monitor for people watching, made on the thread

@@ -913,6 +913,8 @@ namespace dxvk {
       }
     }
 
+    updatePostProcess();
+
     // The weapon hand decided on the previous frame whether the game aims,
     // the melee guard whether it blocks (the same control), and the gaze
     // whether the Pip-Boy closes
@@ -1170,11 +1172,14 @@ namespace dxvk {
 
     // The last commands before submitFrame's flush: the backend, the preview
     // and spectator windows and captures all get the result
-    if (m_postProcess) {
+    if (m_postProcess->active()) {
       uint32_t postGpu = gpuBegin(VrGpuSection::part(VrGpuFramePart::PostProcess));
       m_postProcess->apply(eyes);
       gpuEnd(postGpu);
     }
+
+    if (VrTestHooks::enabled())
+      publishPostProcess();
 
     if (m_gpuTimer)
       m_gpuTimer->endFrame();
@@ -1497,7 +1502,7 @@ namespace dxvk {
       }
     }
 
-    m_postProcess = VrPostProcess::create(m_device, m_postConfig);
+    m_postProcess = std::make_unique<VrPostProcess>(m_device, m_postConfig);
 
     if (m_showPreview)
       m_preview = VrPreviewWindow::create(m_device, extent);
@@ -1626,6 +1631,31 @@ namespace dxvk {
 
   void VrStereoRenderer::setPostProcess(const VrPostProcessConfig& config) {
     m_postConfig = config;
+  }
+
+
+  void VrStereoRenderer::updatePostProcess() {
+    bool changed = false;
+
+    for (const auto& [name, value] : VrTestHooks::takePostProcessRequests())
+      changed |= vrSetPostProcessValue(m_postConfig, name, value);
+
+    if (changed) {
+      m_postProcess->setConfig(m_postConfig);
+      m_postPublished = false;
+    }
+  }
+
+
+  void VrStereoRenderer::publishPostProcess() {
+    VrPostProcessStatus status = m_postProcess->status();
+
+    if (m_postPublished && status == m_postStatus)
+      return;
+
+    VrTestHooks::publishPostProcess(vrDescribePostProcess(m_postProcess->config(), status));
+    m_postStatus    = status;
+    m_postPublished = true;
   }
 
 

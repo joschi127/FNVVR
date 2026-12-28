@@ -2,6 +2,7 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 #include "vr_post_process_rules.h"
@@ -10,9 +11,25 @@ namespace dxvk {
 
   namespace {
 
-    float clampSetting(float value, float low, float high, float fallback) {
-      return std::isfinite(value) ? std::clamp(value, low, high) : fallback;
-    }
+    /// A setting that is a number, and its range
+    struct Setting {
+      const char* name;
+      float VrPostProcessConfig::* value;
+      float low;
+      float high;
+    };
+
+    constexpr std::array<Setting, 9> Settings = {{
+      { "sharpen",         &VrPostProcessConfig::sharpen,         0.0f,  1.0f },
+      { "exposure",        &VrPostProcessConfig::exposure,        0.25f, 4.0f },
+      { "contrast",        &VrPostProcessConfig::contrast,        0.0f,  2.0f },
+      { "saturation",      &VrPostProcessConfig::saturation,      0.0f,  2.0f },
+      { "vibrance",        &VrPostProcessConfig::vibrance,       -1.0f,  1.0f },
+      { "tonemap",         &VrPostProcessConfig::tonemap,         0.0f,  1.0f },
+      { "bloom",           &VrPostProcessConfig::bloom,           0.0f,  1.0f },
+      { "bloom_threshold", &VrPostProcessConfig::bloomThreshold,  0.0f,  1.0f },
+      { "lut_strength",    &VrPostProcessConfig::lutStrength,     0.0f,  1.0f },
+    }};
 
   }
 
@@ -21,16 +38,73 @@ namespace dxvk {
     const VrPostProcessConfig defaults;
 
     VrPostProcessConfig result = config;
-    result.sharpen        = clampSetting(config.sharpen,        0.0f,  1.0f, defaults.sharpen);
-    result.exposure       = clampSetting(config.exposure,       0.25f, 4.0f, defaults.exposure);
-    result.contrast       = clampSetting(config.contrast,       0.0f,  2.0f, defaults.contrast);
-    result.saturation     = clampSetting(config.saturation,     0.0f,  2.0f, defaults.saturation);
-    result.vibrance       = clampSetting(config.vibrance,      -1.0f,  1.0f, defaults.vibrance);
-    result.tonemap        = clampSetting(config.tonemap,        0.0f,  1.0f, defaults.tonemap);
-    result.bloom          = clampSetting(config.bloom,          0.0f,  1.0f, defaults.bloom);
-    result.bloomThreshold = clampSetting(config.bloomThreshold, 0.0f,  1.0f, defaults.bloomThreshold);
-    result.lutStrength    = clampSetting(config.lutStrength,    0.0f,  1.0f, defaults.lutStrength);
+
+    for (const Setting& setting : Settings) {
+      float value = config.*setting.value;
+      result.*setting.value = std::isfinite(value)
+        ? std::clamp(value, setting.low, setting.high)
+        : defaults.*setting.value;
+    }
+
     return result;
+  }
+
+
+  bool vrSetPostProcessValue(VrPostProcessConfig& config, const std::string& name, const std::string& value) {
+    if (name == "enabled") {
+      bool on = value == "1" || value == "true";
+
+      if (!on && value != "0" && value != "false")
+        return false;
+
+      config.enabled = on;
+      return true;
+    }
+
+    if (name == "lut") {
+      std::string path = value;
+
+      if (path.size() >= 2 && path.front() == '"' && path.back() == '"')
+        path = path.substr(1, path.size() - 2);
+
+      config.lut = path == "none" ? std::string() : path;
+      return true;
+    }
+
+    for (const Setting& setting : Settings) {
+      if (name != setting.name)
+        continue;
+
+      float number = 0.0f;
+      const char* end = value.data() + value.size();
+      auto result = std::from_chars(value.data(), end, number);
+
+      // Written so that a value that is not a number is refused
+      if (result.ec != std::errc() || result.ptr != end || !(number >= setting.low && number <= setting.high))
+        return false;
+
+      config.*setting.value = number;
+      return true;
+    }
+
+    return false;
+  }
+
+
+  std::string vrDescribePostProcess(const VrPostProcessConfig& config, const VrPostProcessStatus& status) {
+    std::string text = config.enabled ? "enabled=1" : "enabled=0";
+
+    for (const Setting& setting : Settings) {
+      char number[32];
+      std::snprintf(number, sizeof(number), "%g", config.*setting.value);
+      text += std::string(" ") + setting.name + "=" + number;
+    }
+
+    text += std::string(" state=") + (status.failed ? "failed" : status.active ? "on" : "off");
+    text += std::string(" images=") + (status.output ? (status.bloom ? "output+bloom" : "output") : "none");
+    text += " lut_size=" + std::to_string(status.lutSize);
+    text += " lut=" + (config.lut.empty() ? std::string("none") : config.lut);
+    return text;
   }
 
 

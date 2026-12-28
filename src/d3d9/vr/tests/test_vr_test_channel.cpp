@@ -6,6 +6,7 @@
 
 #include "../vr_math.h"
 #include "../vr_test_commands.h"
+#include "../vr_test_hooks.h"
 #include "../vr_test_input.h"
 #include "../vr_test_png.h"
 #include "../vr_test_signal.h"
@@ -437,4 +438,44 @@ TEST_CASE(test_repeat_ignores_raising_both_hands) {
   for (int i = 0; i < 20; i++)
     signal.update(signalPose(1.65f, 1.2f, 1.9f), 0.1f);
   CHECK(signal.repeatCount() == 1);
+}
+
+
+TEST_CASE(test_channel_parses_postprocess) {
+  VrTestCommand get = vrParseTestCommand("postprocess");
+  CHECK(get.verb == VrTestVerb::PostProcess && get.path.empty());
+
+  VrTestCommand set = vrParseTestCommand("PostProcess Bloom_Threshold 0.8");
+  CHECK(set.verb == VrTestVerb::PostProcess && set.path == "bloom_threshold 0.8");
+  CHECK(vrParseTestCommand("postprocess enabled TRUE").path == "enabled true");
+
+  // The colour table's path keeps its case and may hold spaces
+  VrTestCommand lut = vrParseTestCommand("postprocess LUT C:/My Tables/Warm.cube\r");
+  CHECK(lut.verb == VrTestVerb::PostProcess && lut.path == "lut C:/My Tables/Warm.cube");
+  CHECK(vrParseTestCommand("postprocess lut None").path == "lut none");
+  CHECK(vrParseTestCommand("postprocess lut \"\"").path == "lut \"\"");
+
+  CHECK(vrParseTestCommand("postprocess lut").verb == VrTestVerb::Invalid);
+  CHECK(vrParseTestCommand("postprocess sharpen").verb == VrTestVerb::Invalid);
+  CHECK(vrParseTestCommand("postprocess sharpen 0.4 0.5").verb == VrTestVerb::Invalid);
+}
+
+
+TEST_CASE(test_channel_hands_postprocess_changes_over_once) {
+  CHECK(VrTestHooks::requestPostProcess("sharpen", "0.4"));
+  CHECK(VrTestHooks::requestPostProcess("bloom", "0.2"));
+
+  auto requests = VrTestHooks::takePostProcessRequests();
+  CHECK(requests.size() == 2);
+  CHECK(requests.size() == 2 && requests[0].first == "sharpen" && requests[1].second == "0.2");
+  CHECK(VrTestHooks::takePostProcessRequests().empty());
+
+  // No growth while no frame in game takes them
+  uint32_t taken = 0;
+
+  while (taken < 1000 && VrTestHooks::requestPostProcess("sharpen", "0.4"))
+    taken++;
+
+  CHECK(taken == 32);
+  VrTestHooks::takePostProcessRequests();
 }

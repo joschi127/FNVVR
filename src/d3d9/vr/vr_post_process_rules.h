@@ -55,6 +55,45 @@ namespace dxvk {
   /// Whether the clamped settings need the colour table
   bool vrPostProcessNeedsLut(const VrPostProcessConfig& config);
 
+  /**
+   * \brief Changes one setting by its name, for live tuning (VR test channel)
+   *
+   * Names: enabled (0, 1, true, false), sharpen, exposure, contrast,
+   * saturation, vibrance, tonemap, bloom, bloom_threshold, lut (a path, or
+   * none, "" or nothing for no table) and lut_strength.
+   *
+   * \returns \c false, with \p config as it was, for an unknown name or a
+   *    value outside of the setting's range
+   */
+  bool vrSetPostProcessValue(VrPostProcessConfig& config, const std::string& name, const std::string& value);
+
+  /**
+   * \brief What the pass currently does and holds on the GPU
+   */
+  struct VrPostProcessStatus {
+    /// The settings change the image and nothing failed
+    bool     active  = false;
+    /// It gave up, the log says why; changed settings are a new try
+    bool     failed  = false;
+    /// The image the result goes to exists
+    bool     output  = false;
+    bool     bloom   = false;
+    /// Entries per axis of the loaded colour table, 0 for none
+    uint32_t lutSize = 0;
+
+    bool operator == (const VrPostProcessStatus& other) const {
+      return active == other.active && failed == other.failed && output == other.output
+          && bloom == other.bloom && lutSize == other.lutSize;
+    }
+  };
+
+  /**
+   * \brief Settings and status as "name=value" words
+   *
+   * The colour table's path comes last, as it may hold spaces.
+   */
+  std::string vrDescribePostProcess(const VrPostProcessConfig& config, const VrPostProcessStatus& status);
+
   /// Whether a path is used as it is and not relative to the fnvvr folder
   bool vrIsAbsolutePath(const std::string& path);
 

@@ -296,6 +296,21 @@ namespace dxvk {
       // Name and value in path, checked by the backend
       if (n == 3)
         command.path = lower(words[1]) + " " + lower(words[2]);
+    } else if (verb == "postprocess") {
+      std::string name = n > 1 ? lower(words[1]) : std::string();
+
+      // Only the colour table's path may hold spaces
+      if (n == 2 || (n > 3 && name != "lut"))
+        return invalid("postprocess [<name> <value>]");
+
+      command.verb = VrTestVerb::PostProcess;
+
+      // Name and value in path, checked by the backend
+      if (n > 1) {
+        std::string value(restAfter(line, 2));
+        bool keepCase = name == "lut" && lower(value) != "none";
+        command.path = name + " " + (keepCase ? value : lower(value));
+      }
     } else if (verb == "signal") {
       std::string what = n == 2 ? lower(words[1]) : std::string();
 

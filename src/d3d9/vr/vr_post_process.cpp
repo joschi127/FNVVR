@@ -3,6 +3,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <utility>
 
 #include "../d3d9_device.h"
 #include "../d3d9_texture.h"
@@ -125,16 +126,11 @@ namespace dxvk {
       float           bloomThreshold = 1.0f;
     };
 
-    VrPostPipelines(DxvkDevice* device, bool bloom)
+    VrPostPipelines(DxvkDevice* device)
     : m_device(device) {
       static const std::array<DxvkDescriptorSetLayoutBinding, 4> postBindings = {{
         { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
         { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
-        { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
-        { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
-      }};
-
-      static const std::array<DxvkDescriptorSetLayoutBinding, 2> bloomBindings = {{
         { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
         { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
       }};
@@ -150,24 +146,36 @@ namespace dxvk {
         VK_SHADER_STAGE_COMPUTE_BIT, sizeof(VrPostConstants), postBindings.size(), postBindings.data());
       m_post = m_device->createBuiltInComputePipeline(m_postLayout,
         util::DxvkBuiltInShaderStage(d3d9_vr_post, nullptr));
-
-      if (!bloom)
-        return;
-
-      try {
-        m_bloomLayout = m_device->createBuiltInPipelineLayout(DxvkPipelineLayoutFlag::UsesSamplerHeap,
-          VK_SHADER_STAGE_COMPUTE_BIT, sizeof(BloomConstants), bloomBindings.size(), bloomBindings.data());
-        m_bloom = m_device->createBuiltInComputePipeline(m_bloomLayout,
-          util::DxvkBuiltInShaderStage(d3d9_vr_post_bloom, nullptr));
-      } catch (...) {
-        destroy();
-        throw;
-      }
     }
 
 
     ~VrPostPipelines() {
-      destroy();
+      auto vk = m_device->vkd();
+      vk->vkDestroyPipeline(vk->device(), m_post, nullptr);
+      vk->vkDestroyPipeline(vk->device(), m_bloom, nullptr);
+    }
+
+
+    /**
+     * \brief Creates the bloom's pipeline if it does not exist yet
+     *
+     * On the main thread, before the first eye with bloom is handed to the CS
+     * thread: commands without bloom, which may still wait there, do not look
+     * at it.
+     */
+    void prepareBloom() {
+      if (m_bloom != VK_NULL_HANDLE)
+        return;
+
+      static const std::array<DxvkDescriptorSetLayoutBinding, 2> bindings = {{
+        { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
+        { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT },
+      }};
+
+      m_bloomLayout = m_device->createBuiltInPipelineLayout(DxvkPipelineLayoutFlag::UsesSamplerHeap,
+        VK_SHADER_STAGE_COMPUTE_BIT, sizeof(BloomConstants), bindings.size(), bindings.data());
+      m_bloom = m_device->createBuiltInComputePipeline(m_bloomLayout,
+        util::DxvkBuiltInShaderStage(d3d9_vr_post_bloom, nullptr));
     }
 
 
@@ -249,13 +257,6 @@ namespace dxvk {
     VkPipeline                m_bloom       = VK_NULL_HANDLE;
 
 
-    void destroy() {
-      auto vk = m_device->vkd();
-      vk->vkDestroyPipeline(vk->device(), m_post, nullptr);
-      vk->vkDestroyPipeline(vk->device(), m_bloom, nullptr);
-    }
-
-
     /// Leaves the glow in the bloom image's largest level
     void recordBloom(const Rc<DxvkCommandList>& cmd, const Rc<DxvkImageView>& eyeView, const Eye& eye) {
       cmd->cmdBindPipeline(DxvkCmdBuffer::ExecBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_bloom);
@@ -298,51 +299,60 @@ namespace dxvk {
   };
 
 
-  VrPostProcess::VrPostProcess(D3D9DeviceEx* device, const VrPostProcessConfig& config)
-  : m_device(device), m_config(config) { }
+  VrPostProcess::VrPostProcess(IDirect3DDevice9* device, const VrPostProcessConfig& config)
+  : m_device(static_cast<D3D9DeviceEx*>(device)), m_config(vrClampPostProcess(config)) { }
 
 
   VrPostProcess::~VrPostProcess() { }
 
 
-  std::unique_ptr<VrPostProcess> VrPostProcess::create(IDirect3DDevice9* device, const VrPostProcessConfig& config) {
-    VrPostProcessConfig clamped = vrClampPostProcess(config);
+  void VrPostProcess::setConfig(const VrPostProcessConfig& config) {
+    bool wasActive = active();
+    std::string lut = std::exchange(m_config, vrClampPostProcess(config)).lut;
 
-    if (!vrPostProcessActive(clamped))
-      return nullptr;
+    m_failed = false;
+    m_logged = false;
 
-    std::unique_ptr<VrPostProcess> result(new VrPostProcess(static_cast<D3D9DeviceEx*>(device), clamped));
+    if (m_config.lut != lut || !vrPostProcessNeedsLut(m_config))
+      releaseLut();
 
-    try {
-      result->loadLut();
-      result->createPipelines();
-    } catch (const DxvkError& e) {
-      Logger::err(str::format("VR: Post-processing is off: ", e.message()));
-      return nullptr;
-    } catch (const std::exception& e) {
-      // Out of address space while the colour table is read
-      Logger::err(str::format("VR: Post-processing is off: ", e.what()));
-      return nullptr;
+    if (!vrPostProcessNeedsBloom(m_config))
+      m_bloom = nullptr;
+
+    if (!active()) {
+      releaseImages();
+
+      if (wasActive)
+        Logger::info("VR: Post-processing of the eyes: off");
     }
+  }
 
-    Logger::info(str::format("VR: Post-processing of the eyes: sharpen ", clamped.sharpen,
-      ", exposure ", clamped.exposure, ", contrast ", clamped.contrast, ", saturation ", clamped.saturation,
-      ", vibrance ", clamped.vibrance, ", tonemap ", clamped.tonemap, ", bloom ", clamped.bloom,
-      " from ", clamped.bloomThreshold, ", colour table ",
-      result->m_lutSize ? str::format(result->m_lutSize, " entries per axis, strength ", clamped.lutStrength) : "none"));
 
+  VrPostProcessStatus VrPostProcess::status() const {
+    VrPostProcessStatus result;
+    result.active  = active();
+    result.failed  = m_failed;
+    result.output  = m_output != nullptr;
+    result.bloom   = m_bloom != nullptr;
+    result.lutSize = m_lutSize;
     return result;
   }
 
 
-  void VrPostProcess::createPipelines() {
-    m_pipelines = new VrPostPipelines(m_device->GetDXVKDevice().ptr(), vrPostProcessNeedsBloom(m_config));
+  void VrPostProcess::preparePipelines() {
+    if (m_pipelines == nullptr)
+      m_pipelines = new VrPostPipelines(m_device->GetDXVKDevice().ptr());
+
+    if (vrPostProcessNeedsBloom(m_config))
+      m_pipelines->prepareBloom();
   }
 
 
-  void VrPostProcess::loadLut() {
-    if (!vrPostProcessNeedsLut(m_config))
+  void VrPostProcess::prepareLut() {
+    if (m_lutTried || !vrPostProcessNeedsLut(m_config))
       return;
+
+    m_lutTried = true;
 
     VrPostLut lut;
     std::string error;
@@ -401,14 +411,31 @@ namespace dxvk {
   }
 
 
-  bool VrPostProcess::prepareImages(const DxvkImageCreateInfo& eye) {
-    if (m_output != nullptr && m_extent == eye.extent && m_format == eye.format)
-      return true;
+  void VrPostProcess::releaseLut() {
+    m_lut      = nullptr;
+    m_lutSize  = 0;
+    m_lutTried = false;
+  }
 
-    // The old ones go first, the new ones may need their memory
-    releaseImages();
 
-    const auto& device = m_device->GetDXVKDevice();
+  void VrPostProcess::prepareImages(const DxvkImageCreateInfo& eye) {
+    if (m_extent != eye.extent || m_format != eye.format) {
+      // The old ones go first, the new ones may need their memory
+      releaseImages();
+      m_extent = eye.extent;
+      m_format = eye.format;
+    }
+
+    if (m_output == nullptr)
+      createOutput(eye);
+
+    if (m_bloom == nullptr && vrPostProcessNeedsBloom(m_config)
+     && std::min(eye.extent.width, eye.extent.height) >= VrPostBloomMinSize)
+      createBloom(eye);
+  }
+
+
+  void VrPostProcess::createOutput(const DxvkImageCreateInfo& eye) {
     VkFormat outputFormat = VK_FORMAT_UNDEFINED;
 
     m_swapRb = false;
@@ -433,8 +460,7 @@ namespace dxvk {
         break;
 
       default:
-        Logger::err(str::format("VR: Post-processing is off: it does not support eyes in the format ", eye.format));
-        return false;
+        throw DxvkError(str::format("it does not support eyes in the format ", eye.format));
     }
 
     DxvkImageCreateInfo info;
@@ -452,65 +478,77 @@ namespace dxvk {
     info.shared      = VK_TRUE;
     info.debugName   = "VR post-processing";
 
-    m_output = device->createImage(info, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    m_output = m_device->GetDXVKDevice()->createImage(info, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    initImage(m_output);
+  }
 
-    if (vrPostProcessNeedsBloom(m_config)
-     && std::min(eye.extent.width, eye.extent.height) >= VrPostBloomMinSize) {
-      // Half the memory of 16-bit floats where the GPU can write it
-      constexpr VkFormatFeatureFlags2 needed = VK_FORMAT_FEATURE_2_STORAGE_IMAGE_BIT
-        | VK_FORMAT_FEATURE_2_STORAGE_WRITE_WITHOUT_FORMAT_BIT
-        | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
 
-      auto features = device->getFormatFeatures(VK_FORMAT_B10G11R11_UFLOAT_PACK32).optimal;
+  void VrPostProcess::createBloom(const DxvkImageCreateInfo& eye) {
+    const auto& device = m_device->GetDXVKDevice();
 
-      info.format        = (features & needed) == needed
-        ? VK_FORMAT_B10G11R11_UFLOAT_PACK32
-        : VK_FORMAT_R16G16B16A16_SFLOAT;
-      info.extent.width  = eye.extent.width  / 2;
-      info.extent.height = eye.extent.height / 2;
-      info.mipLevels     = VrPostBloomLevels;
-      info.usage        |= VK_IMAGE_USAGE_SAMPLED_BIT;
-      info.access       |= VK_ACCESS_SHADER_READ_BIT;
-      info.debugName     = "VR bloom";
+    // Half the memory of 16-bit floats where the GPU can write it
+    constexpr VkFormatFeatureFlags2 needed = VK_FORMAT_FEATURE_2_STORAGE_IMAGE_BIT
+      | VK_FORMAT_FEATURE_2_STORAGE_WRITE_WITHOUT_FORMAT_BIT
+      | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
 
-      m_bloom = device->createImage(info, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    }
+    auto features = device->getFormatFeatures(VK_FORMAT_B10G11R11_UFLOAT_PACK32).optimal;
 
-    m_device->EmitVrCommand([
-      cOutput = m_output,
-      cBloom  = m_bloom
-    ] (DxvkContext* ctx) {
-      ctx->initImage(cOutput, VK_IMAGE_LAYOUT_UNDEFINED);
+    DxvkImageCreateInfo info;
+    info.type        = VK_IMAGE_TYPE_2D;
+    info.format      = (features & needed) == needed
+      ? VK_FORMAT_B10G11R11_UFLOAT_PACK32
+      : VK_FORMAT_R16G16B16A16_SFLOAT;
+    info.sampleCount = VK_SAMPLE_COUNT_1_BIT;
+    info.extent      = { eye.extent.width / 2, eye.extent.height / 2, 1u };
+    info.numLayers   = 1;
+    info.mipLevels   = VrPostBloomLevels;
+    info.usage       = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    info.stages      = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
+    info.access      = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+    info.layout      = VK_IMAGE_LAYOUT_GENERAL;
+    info.shared      = VK_TRUE;
+    info.debugName   = "VR bloom";
 
-      if (cBloom != nullptr)
-        ctx->initImage(cBloom, VK_IMAGE_LAYOUT_UNDEFINED);
+    m_bloom = device->createImage(info, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    initImage(m_bloom);
+  }
+
+
+  void VrPostProcess::initImage(const Rc<DxvkImage>& image) {
+    m_device->EmitVrCommand([cImage = image] (DxvkContext* ctx) {
+      ctx->initImage(cImage, VK_IMAGE_LAYOUT_UNDEFINED);
     });
+  }
 
-    m_extent = eye.extent;
-    m_format = eye.format;
-    return true;
+
+  void VrPostProcess::fail(const std::string& reason) {
+    Logger::err(str::format("VR: Post-processing is off: ", reason));
+    m_failed = true;
+    releaseImages();
+    releaseLut();
   }
 
 
   void VrPostProcess::apply(IDirect3DTexture9* const eyes[VrEyeCount]) {
-    if (m_failed)
+    if (!active())
       return;
 
     for (uint32_t i = 0; i < VrEyeCount; i++) {
       VrPostPipelines::Eye eye;
       eye.image = GetCommonTexture(eyes[i])->GetImage();
 
-      try {
-        m_failed = eye.image == nullptr || !prepareImages(eye.image->info());
-      } catch (const DxvkError& e) {
-        Logger::err(str::format("VR: Post-processing is off: ", e.message()));
-        m_failed = true;
-      }
+      if (eye.image == nullptr)
+        return fail("an eye has no image");
 
-      if (m_failed) {
-        releaseImages();
-        m_lut = nullptr;
-        return;
+      try {
+        preparePipelines();
+        prepareLut();
+        prepareImages(eye.image->info());
+      } catch (const DxvkError& e) {
+        return fail(e.message());
+      } catch (const std::exception& e) {
+        // Out of address space while the colour table is read
+        return fail(e.what());
       }
 
       eye.output         = m_output;
@@ -528,6 +566,11 @@ namespace dxvk {
       ] (DxvkContext* ctx) {
         cPipelines->record(ctx, cEye);
       });
+    }
+
+    if (!m_logged) {
+      Logger::info(str::format("VR: Post-processing of the eyes: ", vrDescribePostProcess(m_config, status())));
+      m_logged = true;
     }
   }
 
