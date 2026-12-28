@@ -19,7 +19,7 @@ Implement lightweight sprinting and a right-stick-down sneak shortcut directly i
    - `d3d9.vrSprint` (`True` by default): when enabled, L3 sprints instead of sneaking. When `False`, L3 sneaks as before.
    - `d3d9.vrSprintHold` (`False` by default): toggle mode by default (press L3 while pushing forward, or up to 0.3 s before; stops on stick release, 0 AP, sneaking, or a second L3 press), or hold mode when `True`.
    - `d3d9.vrSprintSpeed` (`1.75` by default since 2026-12-26, before `1.45`; clamped 1.0–3.0): scales the player's forward horizontal displacement inside the existing `MobileObject::Move` hook (`VrRoomscale::movePlayer`) before roomscale displacement is added. Vertical movement (`z`) is untouched, and `SpeedMult` is never modified, so saves cannot be corrupted.
-   - `d3d9.vrSprintApPerSecond` (`4` by default since 2026-12-26, before `12`; `0` disables AP drain) and `d3d9.vrSprintMinAp` (`10` by default): drains action points via `PlayerCharacter::DamageActionPoints` (skipped in god mode).
+   - `d3d9.vrSprintApPerSecond` (`10` by default since 2026-12-29, before `4` and first `12`; `0` disables AP drain; the game regenerates about 7 AP per second meanwhile, so `4` cost nothing visible and `10` costs about 3 per second on balance) and `d3d9.vrSprintMinAp` (`10` by default): drains action points via `PlayerCharacter::DamageActionPoints` (skipped in god mode).
    - Starting a sprint while button-sneaking automatically pulses Sneak to stand up; physical crouching blocks sprinting without pulsing Sneak.
    - Sprinting is refused while dead, sitting, knocked out, overencumbered, swimming, or when movement controls are disabled.
 

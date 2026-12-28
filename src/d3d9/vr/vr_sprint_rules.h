@@ -15,7 +15,7 @@ namespace dxvk {
     /// Horizontal movement multiplier while sprinting
     float speedMult   = 1.75f;
     /// Action points drained per second while sprinting (0 = no drain)
-    float apPerSecond = 4.0f;
+    float apPerSecond = 10.0f;
     /// Minimum action points required to start sprinting when apPerSecond > 0
     float minStartAp  = 10.0f;
   };
