@@ -568,6 +568,20 @@ TEST_CASE(compass_ammo_rounds_are_the_default_and_show_spent_ones_as_outlines) {
 }
 
 
+TEST_CASE(compass_columns_leave_room_between_them) {
+  // The ammo counter on the left and the health bar on the right, with the
+  // image's 16 pixels at each end, and the size the maintainer chose
+  VrCompassConfig config;
+  float width = float(VrCompassImage::Width);
+  CHECK_NEAR(config.widthShare, 0.56, 1.0e-6);
+  CHECK(width >= float(VrCompassImage::ReferenceWidth));
+  CHECK(width * (1.0f - config.healthWidth - config.ammoWidth) - 32.0f > 0.4f * width);
+  // About 245 and 169 pixels, as on the wider image before
+  CHECK_NEAR(width * config.healthWidth, 245.0, 1.5);
+  CHECK_NEAR(width * config.ammoWidth, 169.0, 1.5);
+}
+
+
 TEST_CASE(compass_ammo_settings_change_by_name) {
   VrCompassConfig config;
   CHECK(vrSetCompassValue(config, "ammostyle", "numbers") && config.ammoStyle == VrAmmoStyle::Numbers);

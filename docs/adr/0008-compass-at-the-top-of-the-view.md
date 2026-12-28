@@ -157,6 +157,10 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   a round head over shoulders, with the initial small and dark inside the upper body; the health bar thin and as wide
   as the figure right under it; the distance beside it with the same gap as the quest arrow's. The name plates over
   friends show the same figure under the name.
+- Larger again (2026-12-28, headset session h31): the maintainer found the panel's width right (0.56 stays) but its
+  texts, markers, bars and rows too small. The image is now 896 pixels wide instead of 1024, so everything on it is
+  1.14 times as large (about 91 percent of the size before 2026-12-26 instead of 80) at the same total width; the
+  health bar's and the ammo counter's width shares grow by the same factor (0.274 and 0.189).
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of

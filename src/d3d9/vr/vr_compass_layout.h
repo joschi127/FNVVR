@@ -101,7 +101,7 @@ namespace dxvk {
     bool     health          = true;
     VrHealthAlign healthAlign = VrHealthAlign::Right;
     /// Width of the label and meter together, as a share of the strip's
-    float    healthWidth     = 0.24f;
+    float    healthWidth     = 0.274f;
     float    healthLow       = 0.5f;
     float    healthCritical  = 0.25f;
     uint32_t healthColour    = 0xA6E585;
@@ -164,7 +164,7 @@ namespace dxvk {
     VrAmmoStyle ammoStyle    = VrAmmoStyle::Rounds;
     float    ammoLow         = 0.25f;
     float    ammoReserveLow  = 1.0f;
-    float    ammoWidth       = 0.165f;
+    float    ammoWidth       = 0.189f;
     float    ammoFill        = 0.4f;
   };
 
@@ -332,8 +332,10 @@ namespace dxvk {
    */
   struct VrCompassImage {
     /// Wider than ReferenceWidth, to which the sizes of the texts, markers
-    /// and rows refer: the strip spans the full width, the rest keeps its size
-    constexpr static uint32_t Width  = 1024;
+    /// and rows refer: the strip spans the full width, the rest keeps its size.
+    /// The panel's width is fixed (widthShare), so a narrower image draws
+    /// everything on it larger
+    constexpr static uint32_t Width  = 896;
     constexpr static uint32_t ReferenceWidth = 768;
     /// The strip and markers at the top, the health bar and the meters
     /// just below them (lower when the markers are moved down); the ammo
