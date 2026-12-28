@@ -134,6 +134,23 @@ namespace dxvk {
       return handling;
     }
 
+    /// Brought into range where they are used, see vrClampPostProcess
+    VrPostProcessConfig readPostProcess(const Config& config) {
+      VrPostProcessConfig post;
+      post.enabled        = config.getOption<bool>("d3d9.vrPostProcess", post.enabled);
+      post.sharpen        = config.getOption<float>("d3d9.vrPostSharpen", post.sharpen);
+      post.exposure       = config.getOption<float>("d3d9.vrPostExposure", post.exposure);
+      post.contrast       = config.getOption<float>("d3d9.vrPostContrast", post.contrast);
+      post.saturation     = config.getOption<float>("d3d9.vrPostSaturation", post.saturation);
+      post.vibrance       = config.getOption<float>("d3d9.vrPostVibrance", post.vibrance);
+      post.tonemap        = config.getOption<float>("d3d9.vrPostTonemap", post.tonemap);
+      post.bloom          = config.getOption<float>("d3d9.vrPostBloom", post.bloom);
+      post.bloomThreshold = config.getOption<float>("d3d9.vrPostBloomThreshold", post.bloomThreshold);
+      post.lut            = config.getOption<std::string>("d3d9.vrPostLut", "");
+      post.lutStrength    = config.getOption<float>("d3d9.vrPostLutStrength", post.lutStrength);
+      return post;
+    }
+
   }
 
 
@@ -558,6 +575,7 @@ namespace dxvk {
     g_vrSystem->m_eyeAspect = config.getOption<bool>("d3d9.vrEyeAspect", true);
     g_vrSystem->m_asyncHandOff = config.getOption<bool>("d3d9.vrAsyncHandOff", true);
     g_vrSystem->m_asyncSubmit = config.getOption<bool>("d3d9.vrAsyncSubmit", false);
+    g_vrSystem->m_postProcess = readPostProcess(config);
     g_vrSystem->m_occlusionCulling = config.getOption<bool>("d3d9.vrOcclusionCulling", true);
     g_vrSystem->m_scopes = options.scopeLens;
     g_vrSystem->m_roomscale = options.roomscale;
@@ -790,6 +808,7 @@ namespace dxvk {
       m_stereoRenderer->setSprintConfig(m_sprintConfig);
       m_stereoRenderer->setAsyncSubmit(m_asyncSubmit);
       m_stereoRenderer->setOcclusionCulling(m_occlusionCulling);
+      m_stereoRenderer->setPostProcess(m_postProcess);
     }
 
     return true;

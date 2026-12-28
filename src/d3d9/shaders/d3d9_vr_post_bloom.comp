@@ -1,0 +1,89 @@
+#version 460
+
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#include "d3d9_vr_post_common.h"
+
+// One step of a dual Kawase blur (Marius Bjorge, "Bandwidth-Efficient Rendering", SIGGRAPH 2015): down to half the
+// size with five samples, up to twice the size with eight. The first step also picks the bright areas of the eye.
+
+#define MODE_BRIGHT 0u
+#define MODE_DOWN   1u
+#define MODE_UP     2u
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler s_samplers[];
+
+layout(set = 1, binding = 0) uniform texture2D s_input;
+layout(set = 1, binding = 1) writeonly uniform image2D s_output;
+
+layout(push_constant)
+uniform push_data_t {
+  uvec2 size;
+  uint  samplerIndex;
+  uint  mode;
+  float threshold;
+};
+
+
+vec3 load(vec2 uv) {
+  return textureLod(sampler2D(s_input, s_samplers[samplerIndex]), uv, 0.0).rgb;
+}
+
+
+// The part of a colour above the threshold, with a soft start. The fourth value is the sample's weight: a single
+// very bright pixel counts less, or it would flicker as the head moves.
+vec4 bright(vec2 uv) {
+  vec3 color = clamp(load(uv), 0.0, 1.0);
+
+  float level = max(color.r, max(color.g, color.b));
+  float share = smoothstep(threshold - 0.1, min(threshold + 0.2, 1.1), level);
+
+  vec3 light = srgbToLinear(color) * share;
+  float weight = 1.0 / (1.0 + luminance(light));
+  return vec4(light * weight, weight);
+}
+
+
+void main() {
+  uvec2 pos = gl_GlobalInvocationID.xy;
+
+  if (any(greaterThanEqual(pos, size)))
+    return;
+
+  vec2 texel = 1.0 / vec2(size);
+  vec2 uv = (vec2(pos) + 0.5) * texel;
+  vec2 halfTexel = 0.5 * texel;
+  vec3 color;
+
+  if (mode == MODE_BRIGHT) {
+    vec4 sum = bright(uv) * 4.0;
+    sum += bright(uv + vec2(-halfTexel.x, -halfTexel.y));
+    sum += bright(uv + vec2( halfTexel.x, -halfTexel.y));
+    sum += bright(uv + vec2(-halfTexel.x,  halfTexel.y));
+    sum += bright(uv + vec2( halfTexel.x,  halfTexel.y));
+    color = sum.rgb / sum.a;
+  } else if (mode == MODE_DOWN) {
+    color = load(uv) * 4.0;
+    color += load(uv + vec2(-halfTexel.x, -halfTexel.y));
+    color += load(uv + vec2( halfTexel.x, -halfTexel.y));
+    color += load(uv + vec2(-halfTexel.x,  halfTexel.y));
+    color += load(uv + vec2( halfTexel.x,  halfTexel.y));
+    color /= 8.0;
+  } else {
+    // Offsets in the smaller input: one texel straight, half a texel diagonally
+    color  = load(uv + vec2(-2.0 * texel.x, 0.0));
+    color += load(uv + vec2( 2.0 * texel.x, 0.0));
+    color += load(uv + vec2(0.0, -2.0 * texel.y));
+    color += load(uv + vec2(0.0,  2.0 * texel.y));
+    color += load(uv + vec2(-texel.x, -texel.y)) * 2.0;
+    color += load(uv + vec2( texel.x, -texel.y)) * 2.0;
+    color += load(uv + vec2(-texel.x,  texel.y)) * 2.0;
+    color += load(uv + vec2( texel.x,  texel.y)) * 2.0;
+    color /= 12.0;
+  }
+
+  imageStore(s_output, ivec2(pos), vec4(color, 1.0));
+}

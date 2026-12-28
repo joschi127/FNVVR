@@ -7,6 +7,7 @@
 #include "vr_backend.h"
 #include "vr_game_resolution.h"
 #include "vr_options.h"
+#include "vr_post_process_rules.h"
 #include "vr_stereo_renderer.h"
 #include "vr_tutorials.h"
 
@@ -120,6 +121,7 @@ namespace dxvk {
     VrNpcHandling                        m_npcHandling;
     bool                                 m_asyncHandOff = true;
     bool                                 m_asyncSubmit  = false;
+    VrPostProcessConfig                  m_postProcess;
     bool                                 m_occlusionCulling = true;
     VrSneakConfig                        m_sneakConfig;
     VrSprintConfig                       m_sprintConfig;

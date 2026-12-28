@@ -1168,6 +1168,14 @@ namespace dxvk {
 
     gpuEnd(panelsGpu);
 
+    // The last commands before submitFrame's flush: the backend, the preview
+    // and spectator windows and captures all get the result
+    if (m_postProcess) {
+      uint32_t postGpu = gpuBegin(VrGpuSection::part(VrGpuFramePart::PostProcess));
+      m_postProcess->apply(eyes);
+      gpuEnd(postGpu);
+    }
+
     if (m_gpuTimer)
       m_gpuTimer->endFrame();
 
@@ -1489,6 +1497,8 @@ namespace dxvk {
       }
     }
 
+    m_postProcess = VrPostProcess::create(m_device, m_postConfig);
+
     if (m_showPreview)
       m_preview = VrPreviewWindow::create(m_device, extent);
 
@@ -1611,6 +1621,11 @@ namespace dxvk {
 
   void VrStereoRenderer::setAsyncSubmit(bool enabled) {
     m_submitter.setThreaded(enabled);
+  }
+
+
+  void VrStereoRenderer::setPostProcess(const VrPostProcessConfig& config) {
+    m_postConfig = config;
   }
 
 

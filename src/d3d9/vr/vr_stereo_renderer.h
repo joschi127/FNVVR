@@ -53,6 +53,7 @@
 #include "vr_foveation.h"
 #include "vr_frame_submitter.h"
 #include "vr_occlusion_culling.h"
+#include "vr_post_process.h"
 #include "vr_part_highlight.h"
 #include "vr_npc_gaze.h"
 #include "vr_painter.h"
@@ -413,6 +414,13 @@ namespace dxvk {
      */
     void setOcclusionCulling(bool enabled);
 
+    /**
+     * \brief Sets how the finished eyes are sharpened and graded (d3d9.vrPost*)
+     *
+     * See VrPostProcess. Before the first stereo frame.
+     */
+    void setPostProcess(const VrPostProcessConfig& config);
+
   private:
 
     static constexpr uint32_t NoEye = ~0u;
@@ -439,6 +447,9 @@ namespace dxvk {
     VrPanelConfig      m_panelConfig;
 
     Com<IDirect3DTexture9> m_eyeTextures[VrEyeCount];
+    VrPostProcessConfig m_postConfig;
+    // Null unless its settings change the eyes
+    std::unique_ptr<VrPostProcess> m_postProcess;
     std::unique_ptr<VrPreviewWindow> m_preview;
 
     // The window on the monitor for people watching, made on the thread

@@ -11,6 +11,8 @@ d3d9_shaders = files([
   'shaders/d3d9_fixed_function_vert.vert',
   'shaders/d3d9_fixed_function_frag.frag',
   'shaders/d3d9_fixed_function_frag_sample.frag',
+  'shaders/d3d9_vr_post.comp',
+  'shaders/d3d9_vr_post_bloom.comp',
 ])
 
 d3d9_src = [

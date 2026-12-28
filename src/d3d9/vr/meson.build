@@ -137,6 +137,7 @@ vr_dxvk_src = files([
   'vr_head_look.cpp',
   'vr_d3d9_bridge.cpp',
   'vr_frame_submitter.cpp',
+  'vr_post_process.cpp',
   'vr_occlusion_culling.cpp',
   'vr_emulator_keyboard.cpp',
   'vr_game_camera.cpp',
