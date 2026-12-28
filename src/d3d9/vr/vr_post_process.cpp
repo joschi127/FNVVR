@@ -233,6 +233,10 @@ namespace dxvk {
       // Through the context, which keeps track of the eye's layout from here on
       VkImageSubresourceLayers layers = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
       ctx->copyImage(eye.image, layers, VkOffset3D(), eye.output, layers, VkOffset3D(), eye.image->info().extent);
+
+      // The backend is told the eye's default layout and reads it outside of
+      // DXVK. A flush brings only shared images back to theirs.
+      ctx->releaseExternalResource(eye.image, eye.image->info().layout);
     }
 
   private:
@@ -314,6 +318,10 @@ namespace dxvk {
       result->createPipelines();
     } catch (const DxvkError& e) {
       Logger::err(str::format("VR: Post-processing is off: ", e.message()));
+      return nullptr;
+    } catch (const std::exception& e) {
+      // Out of address space while the colour table is read
+      Logger::err(str::format("VR: Post-processing is off: ", e.what()));
       return nullptr;
     }
 

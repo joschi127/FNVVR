@@ -164,7 +164,8 @@ namespace dxvk {
     lut = VrPostLut();
 
     size_t count = 0;
-    std::string line;
+    // A real line is short, a file of another kind may have no lines at all
+    std::array<char, 1024> buffer;
 
     auto fail = [&] (const std::string& text) {
       lut = VrPostLut();
@@ -172,10 +173,8 @@ namespace dxvk {
       return false;
     };
 
-    while (std::getline(file, line)) {
-      // A real line is short, a file of another kind may have no lines at all
-      if (line.size() > 1024)
-        return fail("it is not a .cube file");
+    while (file.getline(buffer.data(), buffer.size())) {
+      std::string line = buffer.data();
 
       // A byte order mark, as Windows editors write it
       if (line.compare(0, 3, "\xEF\xBB\xBF") == 0)
@@ -227,10 +226,18 @@ namespace dxvk {
         if (!words.number(r) || !words.number(g) || !words.number(b)
          || r != wanted || g != wanted || b != wanted)
           return fail("its range is not 0 to 1");
+      } else if (keyword == "LUT_3D_INPUT_RANGE") {
+        float low, high;
+
+        if (!words.number(low) || !words.number(high) || low != 0.0f || high != 1.0f)
+          return fail("its range is not 0 to 1");
       }
 
       // TITLE and what other programs add do not matter
     }
+
+    if (!file.eof())
+      return fail("it is not a .cube file");
 
     if (!lut.size)
       return fail("it has no LUT_3D_SIZE");

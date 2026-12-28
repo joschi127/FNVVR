@@ -271,6 +271,8 @@ TEST_CASE(post_process_rejects_bad_cube) {
   CHECK(isRejectedCube("LUT_3D_SIZE\n"));
   CHECK(isRejectedCube("0 0 0\nLUT_3D_SIZE 2\n"));
   CHECK(isRejectedCube("DOMAIN_MAX 2 2 2\n" + cube(2)));
+  CHECK(isRejectedCube("LUT_3D_INPUT_RANGE 0 2\n" + cube(2)));
+  CHECK(isRejectedCube(cube(2) + std::string(5000, '#')));
   CHECK(isRejectedCube(cube(2) + "0 0 0\n"));
   CHECK(isRejectedCube(cube(2) + "0 0\n"));
   CHECK(isRejectedCube(cube(2) + "0 0 nan\n"));
