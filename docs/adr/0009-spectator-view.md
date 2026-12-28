@@ -84,3 +84,26 @@ by the maintainer (recommendations taken, autonomous round 2026-12-26):
 - Memory: one thread with a 256 KB stack reservation and a font while the window is shown; the question's thread
   only while the box is open.
 
+## Update 2026-12-28: the small window from the start on, with buttons
+
+Decided by the maintainer (dialogue 2026-12-28):
+
+- With `d3d9.vrSpectator = False` (and no emulator preview) the small window opens as soon as `dxvk.conf` is read and
+  the VR backend is there, so it is on the desktop while the game still loads, not only from the first VR frame on. If
+  the VR session then cannot start, it goes again: the game plays in its own window.
+- It has two buttons. "Start spectator view" opens the spectator window with the normal `d3d9.vrSpectator*` settings and
+  hides the small window. "Quit game" asks the same question as closing the window. A yes given while the game still
+  loads is carried out as soon as the game can be told.
+- Closing a spectator window opened with the button does not ask about quitting: the window and its swapchain are
+  released, the small window comes back and the game plays on. It can be opened again. With `d3d9.vrSpectator = True`
+  nothing changes: no small window, and closing the spectator window asks whether to quit.
+- A spectator window opened with the button is on the taskbar, whose menu closes it: fullscreen it has no title bar.
+- The main thread opens and closes the spectator window, before a frame of the main loop begins. Asked for earlier
+  (intro movies, the game's start) it waits for the main loop, with the button greyed out. The rules are pure
+  (`VrDesktopWindows` in `vr_status_window_rules.cpp`).
+- While the small window is possible, the panels stay recorded (`VrPreviewPanels`), so that a spectator window opened
+  later also shows panels that are not drawn anew. This keeps references to the textures of shown panels only, no copies.
+- Measured (run c130, OpenXR null runtime, 2560x1440, AMD): 36 openings in a row leave no handles behind and memory
+  levels off. The first opening takes about 340 MB of the game's 32-bit address space once (about 1.9 GB free before),
+  which closing the window does not give back; a second opening takes no more. So with little address space left (large
+  texture mods), leave the spectator view closed.
