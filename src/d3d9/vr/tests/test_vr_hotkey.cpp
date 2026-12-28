@@ -10,6 +10,7 @@ TEST_CASE(hotkey_names_parse_to_virtual_keys) {
   CHECK(vrParseKeyName("Space", key) && key == 0x20);
   CHECK(vrParseKeyName(" space ", key) && key == 0x20);
   CHECK(vrParseKeyName("F5", key) && key == 0x74);
+  CHECK(vrParseKeyName("F3", key) && key == 0x72);
   CHECK(vrParseKeyName("f1", key) && key == 0x70);
   CHECK(vrParseKeyName("F12", key) && key == 0x7B);
   CHECK(vrParseKeyName("k", key) && key == 'K');
@@ -55,4 +56,26 @@ TEST_CASE(hotkey_counts_each_press_once) {
   VrHotkey none;
   CHECK(!none.enabled());
   CHECK(!none.update(true));
+}
+
+
+TEST_CASE(hotkey_toggles_once_per_press) {
+  // As the renderer does for d3d9.vrPostToggleKey: held over several frames
+  int code = 0;
+  CHECK(vrParseKeyName("F3", code));
+  VrHotkey key(code);
+  bool enabled = false;
+
+  for (bool down : { false, true, true, true, false })
+    enabled ^= key.update(down);
+  CHECK(enabled);
+
+  for (bool down : { true, true, false, false })
+    enabled ^= key.update(down);
+  CHECK(!enabled);
+
+  // Not set, the default
+  CHECK(vrParseKeyName("", code));
+  VrHotkey none(code);
+  CHECK(!none.enabled() && !none.update(true));
 }

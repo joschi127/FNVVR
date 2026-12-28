@@ -265,7 +265,7 @@ namespace dxvk {
     panel.buttonLegend     = config.getOption<bool>("d3d9.vrButtonLegend", panel.buttonLegend);
     panel.buttonLegendSize = std::clamp(config.getOption<float>("d3d9.vrButtonLegendSize", panel.buttonLegendSize), 0.01f, 0.1f);
 
-    // Keys FNVVR reads itself, whatever window is in front: recenter the view, quicksave
+    // Keys FNVVR reads itself, whatever window is in front: recenter the view, quicksave, post-processing on or off
     auto hotkey = [&] (const char* name) {
       std::string text = config.getOption<std::string>(name, "");
       int key = 0;
@@ -273,8 +273,9 @@ namespace dxvk {
         Logger::warn(str::format("VR: ", name, " = ", text, " is not a known key name, no key is used"));
       return key;
     };
-    panel.recenterKey  = hotkey("d3d9.vrRecenterKey");
-    panel.quicksaveKey = hotkey("d3d9.vrQuicksaveKey");
+    panel.recenterKey   = hotkey("d3d9.vrRecenterKey");
+    panel.quicksaveKey  = hotkey("d3d9.vrQuicksaveKey");
+    panel.postToggleKey = hotkey("d3d9.vrPostToggleKey");
 
     // The compass along the top of the view
     VrCompassConfig& compass = panel.compass;

@@ -254,3 +254,10 @@ Lu :
 # Message du HUD quand la touche de recentrage (d3d9.vrRecenterKey) a recentré la vue.
 [text recenter.done]
 Vue recentrée
+
+# Message du HUD quand la touche du post-traitement (d3d9.vrPostToggleKey) l'a activé ou désactivé.
+[text postprocess.on]
+Post-traitement : ACTIVÉ
+
+[text postprocess.off]
+Post-traitement : DÉSACTIVÉ

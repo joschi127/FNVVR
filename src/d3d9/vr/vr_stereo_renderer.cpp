@@ -387,6 +387,9 @@ namespace dxvk {
 
     renderer->m_recenterKey    = VrHotkey(panel.recenterKey);
     renderer->m_recenteredText = texts.text("recenter.done", "Recentered");
+    renderer->m_postToggleKey  = VrHotkey(panel.postToggleKey);
+    renderer->m_postOnText     = texts.text("postprocess.on", "Post-processing: ON");
+    renderer->m_postOffText    = texts.text("postprocess.off", "Post-processing: OFF");
     renderer->m_hudMessageFound = VrGameMemory::matches(VrGame::ShowHudMessage,
       VrGame::ShowHudMessagePrologue, sizeof(VrGame::ShowHudMessagePrologue));
 
@@ -1639,6 +1642,27 @@ namespace dxvk {
 
     for (const auto& [name, value] : VrTestHooks::takePostProcessRequests())
       changed |= vrSetPostProcessValue(m_postConfig, name, value);
+
+    if (m_postToggleKey.update(m_postToggleKey.enabled()
+     && (GetAsyncKeyState(m_postToggleKey.key()) & 0x8000) != 0)) {
+      m_postConfig.enabled = !m_postConfig.enabled;
+      m_postMessageDue = m_hudMessageFound;
+      changed = true;
+    }
+
+    // The game shows its messages one after the other. Pressed quickly to
+    // compare, one message with the state then replaces a queue of old ones.
+    constexpr float MessageSeconds = 2.0f;
+    auto now = std::chrono::steady_clock::now();
+
+    if (m_postMessageDue && now - m_postMessageTime >= std::chrono::duration<float>(MessageSeconds)) {
+      using ShowHudMessageFn = uint32_t (__cdecl*)(const char* text, uint32_t emotion, const char* image,
+        const char* sound, float seconds, uint32_t instant);
+      const std::string& text = m_postConfig.enabled ? m_postOnText : m_postOffText;
+      reinterpret_cast<ShowHudMessageFn>(VrGame::ShowHudMessage)(text.c_str(), 0, nullptr, nullptr, MessageSeconds, 0);
+      m_postMessageDue  = false;
+      m_postMessageTime = now;
+    }
 
     if (changed) {
       m_postProcess->setConfig(m_postConfig);

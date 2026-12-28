@@ -145,9 +145,11 @@ namespace dxvk {
     bool                     buttonLegend = false;
     float                    buttonLegendSize = VrButtonLegendLayout::DefaultWidth;
     /// Keys FNVVR reads itself (virtual-key codes, 0 = none): recenter the view,
-    /// quicksave (d3d9.vrRecenterKey, d3d9.vrQuicksaveKey)
-    int                      recenterKey  = 0;
-    int                      quicksaveKey = 0;
+    /// quicksave, the eyes' post-processing on or off (d3d9.vrRecenterKey,
+    /// d3d9.vrQuicksaveKey, d3d9.vrPostToggleKey)
+    int                      recenterKey   = 0;
+    int                      quicksaveKey  = 0;
+    int                      postToggleKey = 0;
   };
 
   /**
@@ -417,14 +419,14 @@ namespace dxvk {
     /**
      * \brief Sets how the finished eyes are sharpened and graded (d3d9.vrPost*)
      *
-     * See VrPostProcess. Before the first stereo frame; from then on the VR
-     * test channel changes it.
+     * See VrPostProcess. Before the first stereo frame; from then on the
+     * toggle key and the VR test channel change it.
      */
     void setPostProcess(const VrPostProcessConfig& config);
 
   private:
 
-    /// Takes what the VR test channel asks for, before the frame is drawn
+    /// Takes the toggle key and what the VR test channel asks for, before the frame is drawn
     void updatePostProcess();
 
     /// Tells the VR test channel the post-processing's settings and status when they changed
@@ -857,11 +859,16 @@ namespace dxvk {
 
     VrPose m_reference;
     bool   m_hasReference  = false;
-    // Keys read by FNVVR (d3d9.vrRecenterKey, d3d9.vrQuicksaveKey)
+    // Keys read by FNVVR (d3d9.vrRecenterKey, d3d9.vrQuicksaveKey, d3d9.vrPostToggleKey)
     VrHotkey    m_recenterKey;
     VrHotkey    m_quicksaveKey;
+    VrHotkey    m_postToggleKey;
     bool        m_hudMessageFound = false;
     std::string m_recenteredText;
+    std::string m_postOnText;
+    std::string m_postOffText;
+    bool        m_postMessageDue = false;
+    std::chrono::steady_clock::time_point m_postMessageTime = { };
     bool   m_texturesFailed = false;
     bool   m_loggedStart   = false;
     bool   m_loggedFailure = false;
