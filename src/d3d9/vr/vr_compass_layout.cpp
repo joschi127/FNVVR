@@ -1001,7 +1001,7 @@ namespace dxvk {
     constexpr float W = float(VrQuestMarkerImage::Width);
     constexpr float H = float(VrQuestMarkerImage::Height);
     // The arrow in the lower part, its tip at the bottom; the text above
-    constexpr float ArrowHeight = 140.0f;
+    constexpr float ArrowHeight = 84.0f;
     constexpr float TextCapitals = 40.0f;
     constexpr float Triangle    = 34.0f;
 

@@ -824,14 +824,15 @@ TEST_CASE(quest_marker_image_points_down_and_shows_the_level) {
   // Without the game's picture and font: the drawn arrow, its point at the bottom middle
   vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, 0);
   CHECK(test::probePaint(list, 0.5f * W + 0.5f, H - 12.0f).a > 0.5f);
-  CHECK(test::probePaint(list, 0.5f * W - 40.0f, H - 12.0f).a < 0.1f);   // narrow at the point
-  CHECK(test::probePaint(list, 0.5f * W - 40.0f, H - 130.0f).a > 0.5f);  // wide at the top
+  CHECK(test::probePaint(list, 0.5f * W - 24.0f, H - 12.0f).a < 0.1f);   // narrow at the point
+  CHECK(test::probePaint(list, 0.5f * W - 24.0f, H - 78.0f).a > 0.5f);   // wide at the top
+  CHECK(test::probePaint(list, 0.5f * W - 24.0f, H - 92.0f).a < 0.1f);   // no higher than that
   // Nothing above the arrow without a level
   CHECK(test::probePaint(list, 0.5f * W + 0.5f, 40.0f).a < 0.1f);
 
   // Above: a triangle above the arrow, wide at its bottom, pointed at its top
   vrPaintQuestMarker(list, nullptr, nullptr, amber, 120, 1);
-  float cy = H - 3.0f - 140.0f - 18.0f - 20.0f;
+  float cy = H - 3.0f - 84.0f - 18.0f - 20.0f;
   CHECK(test::probePaint(list, 0.5f * W + 0.5f, cy + 12.0f).a > 0.5f);
   CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy + 12.0f).a > 0.5f);
   CHECK(test::probePaint(list, 0.5f * W + 12.0f, cy - 12.0f).a < 0.1f);

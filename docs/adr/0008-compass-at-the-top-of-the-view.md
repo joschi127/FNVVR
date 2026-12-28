@@ -161,6 +161,8 @@ B, drawn with the game's own pictures so that it looks and feels like the game's
   texts, markers, bars and rows too small. The image is now 896 pixels wide instead of 1024, so everything on it is
   1.14 times as large (about 91 percent of the size before 2026-12-26 instead of 80) at the same total width; the
   health bar's and the ammo counter's width shares grow by the same factor (0.274 and 0.189).
+- Quest marker in the world (2026-12-28, headset session h31): its arrow is drawn at 60 percent of its size; the
+  distance keeps its size and stands right above the arrow, the tip stays where it was.
 - Not done (2026-11-27): syncing the critical pulse with the game's low-health heartbeat sound. The pulse looks
   right as it is, and the bar is small enough that the missing sync goes unnoticed.
 - Size and place follow the field of view the headset reports (the maintainer often plays with a field of
