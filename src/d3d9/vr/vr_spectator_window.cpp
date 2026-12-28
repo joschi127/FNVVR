@@ -37,10 +37,16 @@ namespace dxvk {
 
     LRESULT CALLBACK spectatorWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
       switch (message) {
-        // Closing the window asks whether to quit the game; it stays open
-        // either way, the game ends it when it quits. Minimise it to hide it
+        // Opened from the small window on the desktop, it goes and that one
+        // comes back. It is only hidden here: its swapchain is released with
+        // the window by the renderer, between two frames. Otherwise closing
+        // asks whether to quit the game; the window stays open either way,
+        // the game ends it when it quits. Minimise it to hide it
         case WM_CLOSE:
-          VrStatusWindow::askToQuit();
+          if (VrStatusWindow::closeSpectator())
+            ShowWindow(window, SW_HIDE);
+          else
+            VrStatusWindow::askToQuit();
           return 0;
 
         // Nobody points at it: no cursor in front of the picture
@@ -145,8 +151,8 @@ namespace dxvk {
   }
 
 
-  std::unique_ptr<VrSpectatorWindow> VrSpectatorWindow::create(IDirect3DDevice9* device) {
-    if (!g_config.enabled || !registerWindowClass())
+  std::unique_ptr<VrSpectatorWindow> VrSpectatorWindow::create(IDirect3DDevice9* device, bool onDemand) {
+    if (!(g_config.enabled || onDemand) || !registerWindowClass())
       return nullptr;
 
     RECT monitor = monitorRect(g_config.monitor);
@@ -179,7 +185,15 @@ namespace dxvk {
     }
 
     // The game pauses when it loses the focus, so the window must never take it
-    HWND window = CreateWindowExW(WS_EX_NOACTIVATE, WindowClassName, WindowTitle,
+    DWORD exStyle = WS_EX_NOACTIVATE;
+
+    // On the taskbar, whose menu closes it: fullscreen it has no title bar
+    if (onDemand) {
+      exStyle |= WS_EX_APPWINDOW;
+      style   |= WS_SYSMENU;
+    }
+
+    HWND window = CreateWindowExW(exStyle, WindowClassName, WindowTitle,
       style, left, top, windowWidth, windowHeight, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
 
     if (!window) {

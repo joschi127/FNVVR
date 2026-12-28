@@ -471,6 +471,9 @@ namespace dxvk {
 
     void createSpectator();
 
+    // Opens and closes it as asked on the desktop (VrStatusWindow)
+    void updateSpectator();
+
     // Every panel and frame of the renderer goes to the backend through it
     VrFrameSubmitter   m_submitter;
 

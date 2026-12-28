@@ -547,9 +547,15 @@ namespace dxvk {
 
     VrSpectatorWindow::configure(spectator);
 
+    // Without the preview's or the spectator's window, a small window on the
+    // desktop: the game's own is hidden. Its button can open the spectator
+    bool hideGameWindow = !emulated && config.getOption<bool>("d3d9.vrHideGameWindow", true);
+    VrStatusWindow::configure(vrStatusWindowWanted(config.getOption<bool>("d3d9.vrStatusWindow", true),
+      hideGameWindow, showPreview, false));
+
     // The windows draw the panels and lasers themselves: they learn which
     // are shown from the backend's calls
-    if (previewPanels || spectator.enabled) {
+    if (previewPanels || spectator.enabled || VrStatusWindow::enabled()) {
       VrPreviewPanels::enable();
       backend = std::make_unique<VrPanelTracker>(std::move(backend));
     }
@@ -602,13 +608,15 @@ namespace dxvk {
     g_vrSystem->m_sprintConfig.minStartAp  = std::clamp(config.getOption<float>("d3d9.vrSprintMinAp", 10.0f), 0.0f, 100.0f);
     g_vrSystem->m_forceGameSettings = !emulated && config.getOption<bool>("d3d9.vrForceGameSettings", true);
     g_vrSystem->m_rewriteTutorials = !emulated && config.getOption<bool>("d3d9.vrTutorials", true);
-    g_vrSystem->m_hideGameWindow = !emulated && config.getOption<bool>("d3d9.vrHideGameWindow", true);
+    g_vrSystem->m_hideGameWindow = hideGameWindow;
     g_vrSystem->m_keepGameActive = g_vrSystem->m_hideGameWindow
       || (emulated && config.getOption<bool>("d3d9.vrEmulatorRunWithoutFocus", false));
-    // Without the preview's or the spectator's window, a small window on the
-    // desktop: the game's own is hidden
-    VrStatusWindow::configure(vrStatusWindowWanted(config.getOption<bool>("d3d9.vrStatusWindow", true),
-      g_vrSystem->m_hideGameWindow, showPreview, false));
+
+    // From here on the game plays in VR: shown while it still loads. With the
+    // spectator window on, only if that cannot be created
+    if (!spectator.enabled)
+      VrStatusWindow::start();
+
     DxvkInstance::registerExtensionProvider(g_vrSystem->m_extensionProvider.get());
 
     VrOptionsMenu::install(options, g_vrSystem->m_texts, [] (const VrOptions& changed) {
@@ -770,8 +778,10 @@ namespace dxvk {
 
     VrGraphicsBinding binding;
 
-    if (!VrD3D9Bridge::queryGraphicsBinding(device, binding))
+    if (!VrD3D9Bridge::queryGraphicsBinding(device, binding)) {
+      VrStatusWindow::stop();
       return false;
+    }
 
     binding.asyncHandOff = m_asyncHandOff;
 
@@ -786,6 +796,8 @@ namespace dxvk {
 
     if (!m_hasSession) {
       Logger::err("VR: Failed to start the VR session");
+      // The game plays in its own window
+      VrStatusWindow::stop();
       return false;
     }
 
@@ -810,6 +822,9 @@ namespace dxvk {
       m_stereoRenderer->setAsyncSubmit(m_asyncSubmit);
       m_stereoRenderer->setOcclusionCulling(m_occlusionCulling);
       m_stereoRenderer->setPostProcess(m_postProcess);
+    } else {
+      // Nothing hides the game's window then
+      VrStatusWindow::stop();
     }
 
     return true;

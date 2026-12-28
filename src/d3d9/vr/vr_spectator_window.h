@@ -39,9 +39,14 @@ namespace dxvk {
 
     /**
      * \brief Creates the window and its swapchain
+     *
+     * \param [in] device The game's device
+     * \param [in] onDemand Whether the player asked for it on the desktop
+     *    (VrStatusWindow), also when d3d9.vrSpectator is off. It is on the
+     *    taskbar then, where a fullscreen window can be closed too
      * \returns \c nullptr if it is off, or the window or swapchain could not be created
      */
-    static std::unique_ptr<VrSpectatorWindow> create(IDirect3DDevice9* device);
+    static std::unique_ptr<VrSpectatorWindow> create(IDirect3DDevice9* device, bool onDemand);
 
     /**
      * \brief Shows a frame of the world

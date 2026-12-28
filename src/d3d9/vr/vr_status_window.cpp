@@ -8,7 +8,6 @@
 #include "vr_game_addresses.h"
 #include "vr_game_memory.h"
 #include "vr_status_window.h"
-#include "vr_status_window_rules.h"
 
 namespace dxvk {
 
@@ -16,14 +15,26 @@ namespace dxvk {
 
     constexpr const wchar_t* WindowClassName = L"DxvkVrStatusWindow";
     constexpr const wchar_t* WindowTitle     = L"Fallout: New Vegas - playing in VR";
-    constexpr const wchar_t* WindowText      = L"Playing in VR.\nClose this window to quit the game.";
+    constexpr const wchar_t* WindowText      = L"Playing in VR.";
+
+    constexpr const wchar_t* SpectatorButtonText = L"Start spectator view";
+    constexpr const wchar_t* QuitButtonText      = L"Quit game";
 
     constexpr const wchar_t* QuitTitle = L"Fallout: New Vegas";
     constexpr const wchar_t* QuitText  = L"Quit Fallout: New Vegas?\n\nProgress that is not saved will be lost.";
 
     /// Client area at 96 DPI, scaled to the monitor's DPI
     constexpr int ClientWidth  = 360;
-    constexpr int ClientHeight = 80;
+    constexpr int ClientHeight = 96;
+    constexpr int Margin       = 12;
+    constexpr int ButtonHeight = 32;
+    constexpr int QuitWidth    = 124;
+
+    constexpr WORD SpectatorButtonId = 101;
+    constexpr WORD QuitButtonId      = 102;
+
+    /// Posted to the window: shown if wParam is not zero, else hidden
+    constexpr UINT MessageShow = WM_APP + 1;
 
     /// The threads only show a window or a message box: a small stack is
     /// enough, and the game's 32-bit address space is scarce
@@ -31,6 +42,8 @@ namespace dxvk {
 
     bool              g_enabled = false;
     std::atomic<bool> g_started = { false };
+    std::atomic<HWND> g_window  = { nullptr };
+    VrDesktopWindows  g_windows;
     VrQuitRequest     g_quit;
     HFONT             g_font = nullptr;
 
@@ -65,9 +78,11 @@ namespace dxvk {
       if (!dc)
         return;
 
+      // The text is above the buttons
       RECT client;
       GetClientRect(window, &client);
       FillRect(dc, &client, GetSysColorBrush(COLOR_WINDOW));
+      client.bottom = MulDiv(ClientHeight - Margin - ButtonHeight, screenDpi(), 96);
 
       HGDIOBJ oldFont = SelectObject(dc, g_font ? HGDIOBJ(g_font) : GetStockObject(DEFAULT_GUI_FONT));
       SetBkMode(dc, TRANSPARENT);
@@ -86,11 +101,53 @@ namespace dxvk {
       EndPaint(window, &ps);
     }
 
+    /// Tells the window's thread, if the window exists: never waits for it
+    void postShow(bool show) {
+      if (HWND window = g_window.load())
+        PostMessageW(window, MessageShow, show, 0);
+    }
+
+    void showWindow(HWND window, bool show) {
+      // Pressed until the spectator window took this one's place
+      EnableWindow(GetDlgItem(window, SpectatorButtonId), TRUE);
+      ShowWindow(window, show ? SW_SHOWNA : SW_HIDE);
+    }
+
+    void createButton(HWND window, const wchar_t* text, WORD id, int left, int width, int dpi) {
+      HWND button = CreateWindowExW(0, L"BUTTON", text, WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+        MulDiv(left, dpi, 96), MulDiv(ClientHeight - Margin - ButtonHeight, dpi, 96),
+        MulDiv(width, dpi, 96), MulDiv(ButtonHeight, dpi, 96),
+        window, HMENU(UINT_PTR(id)), GetModuleHandleW(nullptr), nullptr);
+
+      if (!button)
+        Logger::err("VR: Failed to create a button of the window on the desktop");
+      else if (g_font)
+        SendMessageW(button, WM_SETFONT, WPARAM(g_font), TRUE);
+    }
+
     LRESULT CALLBACK statusWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
       switch (message) {
         // Stays open: the game decides, after the question
         case WM_CLOSE:
           VrStatusWindow::askToQuit();
+          return 0;
+
+        case WM_COMMAND:
+          if (HIWORD(wParam) != BN_CLICKED)
+            break;
+
+          if (LOWORD(wParam) == SpectatorButtonId && g_windows.requestSpectator()) {
+            // The game's main thread opens it at its next frame, which can
+            // take a while when the game still loads
+            EnableWindow(HWND(lParam), FALSE);
+            Logger::info("VR: The spectator window was asked for on the desktop");
+          } else if (LOWORD(wParam) == QuitButtonId) {
+            VrStatusWindow::askToQuit();
+          }
+          return 0;
+
+        case MessageShow:
+          showWindow(window, wParam != 0);
           return 0;
 
         case WM_PAINT:
@@ -141,7 +198,7 @@ namespace dxvk {
       g_font = CreateFontW(-MulDiv(11, dpi, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
         OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
 
-      DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+      DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
       // On the taskbar, but never activated by being shown or clicked
       DWORD exStyle = WS_EX_NOACTIVATE | WS_EX_APPWINDOW;
       RECT rect = { 0, 0, MulDiv(ClientWidth, dpi, 96), MulDiv(ClientHeight, dpi, 96) };
@@ -161,8 +218,18 @@ namespace dxvk {
         return 0;
       }
 
-      ShowWindow(window, SW_SHOWNA);
-      Logger::info("VR: A small window on the desktop shows that the game plays in VR, closing it asks whether to quit (d3d9.vrStatusWindow)");
+      int spectatorWidth = ClientWidth - 3 * Margin - QuitWidth;
+      createButton(window, SpectatorButtonText, SpectatorButtonId, Margin, spectatorWidth, dpi);
+      createButton(window, QuitButtonText, QuitButtonId, 2 * Margin + spectatorWidth, QuitWidth, dpi);
+
+      // Known to the other threads before the state is read: a stop is
+      // either seen here or posted
+      g_window.store(window);
+
+      if (g_windows.statusShown()) {
+        showWindow(window, true);
+        Logger::info("VR: A small window on the desktop shows that the game plays in VR, closing it asks whether to quit (d3d9.vrStatusWindow)");
+      }
 
       // Until the process ends, which ends this thread with it
       MSG msg;
@@ -193,12 +260,50 @@ namespace dxvk {
   }
 
 
-  void VrStatusWindow::start(bool spectatorShown) {
-    if (!vrStatusWindowWanted(g_enabled, true, false, spectatorShown) || g_started.exchange(true))
+  bool VrStatusWindow::enabled() {
+    return g_enabled;
+  }
+
+
+  void VrStatusWindow::start() {
+    if (!g_enabled || !g_windows.start())
       return;
 
-    if (!startThread(windowThread))
+    // The thread and its window stay for the next time once they were made
+    if (g_started.exchange(true))
+      postShow(true);
+    else if (!startThread(windowThread))
       Logger::err("VR: Failed to start the thread of the window on the desktop");
+  }
+
+
+  void VrStatusWindow::stop() {
+    g_windows.stop();
+    postShow(false);
+  }
+
+
+  VrDesktopWindows::Step VrStatusWindow::spectatorStep(bool spectatorOpen) {
+    return g_windows.step(spectatorOpen);
+  }
+
+
+  void VrStatusWindow::spectatorOpened(bool success) {
+    if (!success)
+      g_windows.spectatorFailed();
+
+    postShow(!success);
+  }
+
+
+  void VrStatusWindow::spectatorClosed() {
+    postShow(true);
+    Logger::info("VR: The spectator window was closed, the game plays on");
+  }
+
+
+  bool VrStatusWindow::closeSpectator() {
+    return g_windows.closeSpectator();
   }
 
 
@@ -214,13 +319,17 @@ namespace dxvk {
 
 
   void VrStatusWindow::applyQuit() {
-    if (!g_quit.take())
+    if (!g_quit.pending())
       return;
 
     uintptr_t main = VrGameMemory::readable(VrGame::MainSingleton, sizeof(uintptr_t))
       ? *reinterpret_cast<const uintptr_t*>(VrGame::MainSingleton) : 0;
 
-    if (!main || !VrGameMemory::readable(main + VrGame::MainQuitGame, 1)) {
+    // Still starting: asked again at the next frame
+    if (!main || !g_quit.take())
+      return;
+
+    if (!VrGameMemory::readable(main + VrGame::MainQuitGame, 1)) {
       Logger::warn("VR: The game could not be told to quit");
       g_quit.failed();
       return;

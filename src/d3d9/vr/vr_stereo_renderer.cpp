@@ -778,6 +778,9 @@ namespace dxvk {
   void VrStereoRenderer::renderFrame(void* main) {
     m_mainThread   = GetCurrentThreadId();
 
+    // Before the frame begins: nothing is drawn yet
+    updateSpectator();
+
     // The body pose for other mods holds only while frames set it again
     // (updateBodyPose): not on loading screens, menus or frames not drawn.
     // Cleared here only when the last frame did not set it, so that a reader
@@ -1226,16 +1229,46 @@ namespace dxvk {
       return;
 
     m_spectatorTried = true;
-    m_spectator = VrSpectatorWindow::create(m_device);
 
-    // Without the spectator, a small window on the desktop that says the
-    // game plays in VR and quits it when closed (unless the preview shows)
-    VrStatusWindow::start(m_spectator != nullptr);
+    // Opened from the small window on the desktop already
+    if (m_spectator)
+      return;
+
+    m_spectator = VrSpectatorWindow::create(m_device, false);
+
+    // The small window is there since the start without d3d9.vrSpectator, and
+    // takes the spectator's place if that could not be created
+    if (!m_spectator)
+      VrStatusWindow::start();
 
     // Without the window nothing needs the panels: the recording would only
-    // keep textures alive
-    if (!m_spectator && !VrPreviewWindow::panels())
+    // keep textures alive. The small window's button can still ask for it
+    if (!m_spectator && !VrStatusWindow::enabled() && !VrPreviewWindow::panels())
       VrPreviewPanels::disable();
+  }
+
+
+  void VrStereoRenderer::updateSpectator() {
+    switch (VrStatusWindow::spectatorStep(m_spectator != nullptr)) {
+      case VrDesktopWindows::Step::Open:
+        m_spectator = VrSpectatorWindow::create(m_device, true);
+        VrStatusWindow::spectatorOpened(m_spectator != nullptr);
+        break;
+
+      case VrDesktopWindows::Step::Close:
+        m_spectator = nullptr;
+        VrStatusWindow::spectatorClosed();
+        break;
+
+      case VrDesktopWindows::Step::None:
+        break;
+    }
+
+    // The panels stay recorded for a spectator window that may come: it
+    // shows those that are not drawn anew. Hidden ones are let go, as the
+    // spectator window does
+    if (!m_spectator && VrPreviewPanels::enabled())
+      VrPreviewPanels::releaseHidden();
   }
 
 
