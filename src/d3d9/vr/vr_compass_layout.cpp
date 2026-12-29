@@ -956,8 +956,10 @@ namespace dxvk {
           // Clear of the arrow, about half the row's height wide
           float space     = 0.45f * rowHeight * (kind == VrCompassMarkerKind::Quest ? std::clamp(config.questScale, 0.5f, 2.0f) : 1.0f) + 3.0f;
           float left      = x + space;
+          // The triangle for another level comes after the text
+          float levelWidth = marker.level != 0 ? 3.0f + 13.0f * size : 0.0f;
 
-          if (left + textWidth > width - 2.0f)
+          if (left + textWidth + levelWidth > width - 2.0f)
             left = std::max(x - space - textWidth, 0.0f);
 
           float base = rowTop + 0.5f * rowHeight + 0.5f * 17.0f * size;
