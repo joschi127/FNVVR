@@ -204,13 +204,25 @@ namespace dxvk {
       RECT rect = { 0, 0, MulDiv(ClientWidth, dpi, 96), MulDiv(ClientHeight, dpi, 96) };
       AdjustWindowRectEx(&rect, style, FALSE, exStyle);
 
-      // At the top left of the primary monitor's work area, clear of the edge
+      // At the bottom right of the primary monitor's work area (which already
+      // excludes the taskbar), clear of the edge and with extra room above the
+      // taskbar
       RECT work = { 0, 0, 0, 0 };
       SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
-      int margin = MulDiv(40, dpi, 96);
+      int width        = rect.right - rect.left;
+      int height       = rect.bottom - rect.top;
+      int marginRight  = MulDiv(40, dpi, 96);
+      int marginBottom = MulDiv(64, dpi, 96);
+      int x = work.right - width - marginRight;
+      int y = work.bottom - height - marginBottom;
+
+      if (x < work.left)
+        x = work.left;
+      if (y < work.top)
+        y = work.top;
 
       HWND window = CreateWindowExW(exStyle, WindowClassName, WindowTitle, style,
-        work.left + margin, work.top + margin, rect.right - rect.left, rect.bottom - rect.top,
+        x, y, width, height,
         nullptr, nullptr, instance, nullptr);
 
       if (!window) {
